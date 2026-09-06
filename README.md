@@ -4,10 +4,10 @@ A multi-tenant General Retail ERP platform backend. This repository has
 completed **Phase 01 (backend foundation)**, **Phase 02
 (multi-tenancy)**, **Phase 03 (authentication)**, **Phase 04
 (roles & permissions)**, **Phase 05 (business, branches &
-warehouses)**, **Phase 06 (product catalog)**, and **Phase 07 (product
-variants & attribute values)** — see
-[Development Rules](#development-rules) before adding anything beyond
-what's already here.
+warehouses)**, **Phase 06 (product catalog)**, **Phase 07 (product
+variants & attribute values)**, and **Phase 08 (inventory & stock
+management)** — see [Development Rules](#development-rules) before
+adding anything beyond what's already here.
 
 ## Project Overview
 
@@ -67,6 +67,18 @@ variant, and per-variant media — see
 [Product Variants](#product-variants-phase-07) below. **No inventory,
 stock levels, or order-facing modules exist yet** — Phase 07 builds what
 a *sellable unit* of a product is, not what happens to its stock.
+
+Phase 08 added inventory and stock management: warehouse-level
+`InventoryBalance` for every simple product and variant, an immutable
+`StockMovement` ledger behind every physical stock change, opening
+stock, generic receiving, adjustments, warehouse-to-warehouse
+`StockTransfer`s, `StockReservation`s (a foundation for future Sales/
+POS/E-commerce), and `StockCount` reconciliation — see
+[Inventory & Stock Management](#inventory--stock-management-phase-08)
+below. **No suppliers, purchasing, sales, POS, payments, customers, or
+accounting exist yet** — Phase 08 builds what quantity of a sellable
+item exists where, not what causes it to change (a purchase order, a
+sale) or what it's worth (accounting valuation).
 
 ## Technology Stack
 
@@ -151,13 +163,22 @@ ERPFORNEPAL/
 │   │   ├── services.py               # WarehouseService — same pattern as BranchService + branch validation
 │   │   ├── serializers.py, views.py, urls.py, admin.py
 │   │   └── tests/
-│   └── products/                  # Product catalog + variants: Product, Category, Brand, Unit, Attributes (Phase 06), ProductVariant (Phase 07)
-│       ├── models/                  # product.py, category.py, brand.py, unit.py, attribute.py (+ AttributeOption), variant.py, media.py, base.py (ProductOwnedModel), choices.py
-│       ├── services/                 # ProductService, CategoryService, BrandService, UnitService, AttributeService, AttributeOptionService, ProductVariantService, identifiers.py (shared SKU/barcode uniqueness)
+│   ├── products/                  # Product catalog + variants: Product, Category, Brand, Unit, Attributes (Phase 06), ProductVariant (Phase 07)
+│   │   ├── models/                  # product.py, category.py, brand.py, unit.py, attribute.py (+ AttributeOption), variant.py, media.py, base.py (ProductOwnedModel), choices.py
+│   │   ├── services/                 # ProductService, CategoryService, BrandService, UnitService, AttributeService, AttributeOptionService, ProductVariantService, identifiers.py (shared SKU/barcode uniqueness)
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py
+│   │   ├── management/commands/seed_units.py  # idempotent system-unit seed (PCS, KG, L, ...)
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # product/category/brand/unit/attribute/media CRUD + variant/attribute-option CRUD, combinations, media, RBAC, cross-tenant security
+│   └── inventory/                 # Inventory & stock: balances, ledger, transfers, reservations, counts (Phase 08)
+│       ├── models/                  # item.py (InventoryItem), balance.py, movement.py, transfer.py, reservation.py, count.py, settings.py, choices.py
+│       ├── services/                 # stock.py (opening/receive/adjust), transfers.py, reservations.py, counts.py
+│       ├── selectors.py               # low_stock_balances() — read-only query helpers
+│       ├── validators.py              # validate_quantity_precision() (Phase 06 Unit.decimal_precision)
 │       ├── serializers/, views/       # split into one module per resource — see each __init__.py
-│       ├── management/commands/seed_units.py  # idempotent system-unit seed (PCS, KG, L, ...)
 │       ├── urls.py, admin.py
-│       └── tests/                    # product/category/brand/unit/attribute/media CRUD + variant/attribute-option CRUD, combinations, media, RBAC, cross-tenant security
+│       └── tests/                    # opening stock/receiving/adjustments/transfers/reservations/counts,
+│                                      # precision, RBAC, cross-tenant security, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -318,6 +339,27 @@ All API routes are versioned under `/api/v1/`.
 | DELETE | `/api/v1/variants/{id}/images/{img}/`| Yes‡ | Remove an image (needs `products.variant_media.manage`) |
 | POST   | `.../variants/{id}/images/{img}/set-primary/` | Yes‡ | Atomically promote one image to primary |
 | GET    | `/api/v1/products/{id}/variants/`    | Yes‡ | Read-only, paginated list of one product's variants (nested under the parent) |
+| GET    | `/api/v1/inventory/`                 | Yes‡ | `?warehouse=` `?branch=` `?product=` `?variant=` `?sku=` `?barcode=` `?category=` `?brand=` `?is_active=` `?low_stock=true` `?search=` `?ordering=` |
+| GET    | `/api/v1/inventory/{id}/`            | Yes‡ | A single warehouse+item balance — on_hand/reserved/available, reorder level |
+| PATCH  | `/api/v1/inventory/{id}/settings/`   | Yes‡ | `reorder_level` / `reorder_quantity` / `allow_negative_stock` only — never a quantity field |
+| GET    | `/api/v1/inventory/low-stock/`       | Yes‡ | Same filters as the list, pre-filtered to `available_quantity <= reorder_level` |
+| GET    | `/api/v1/inventory/movements/`       | Yes‡ | Read-only ledger — `?warehouse=` `?product=` `?variant=` `?sku=` `?movement_type=` `?reference_type=` `?date_from=` `?date_to=` `?search=` `?ordering=` |
+| GET    | `/api/v1/inventory/movements/{id}/`  | Yes‡ | A single immutable movement row |
+| POST   | `/api/v1/inventory/opening-stock/`   | Yes‡ | `{warehouse_id, product_id\|variant_id, quantity}` — once per item per warehouse |
+| POST   | `/api/v1/inventory/receive/`         | Yes‡ | Generic receiving — NOT the Purchasing module; a future Purchasing phase calls this same service |
+| POST   | `/api/v1/inventory/adjust/`          | Yes‡ | `{..., direction: "in"\|"out", quantity, reason}` — `reason` always required |
+| GET/POST | `/api/v1/inventory/transfers/`     | Yes‡ | Warehouse-to-warehouse transfer; `lines: [{product_id\|variant_id, quantity}, ...]` |
+| GET/PATCH | `/api/v1/inventory/transfers/{id}/` | Yes‡ | PATCH (lines/notes/reference) only while `DRAFT` |
+| POST   | `.../transfers/{id}/approve/`        | Yes‡ | `DRAFT` → `APPROVED` |
+| POST   | `.../transfers/{id}/complete/`       | Yes‡ | `APPROVED` → `COMPLETED` — the atomic TRANSFER_OUT + TRANSFER_IN dual movement |
+| POST   | `.../transfers/{id}/cancel/`         | Yes‡ | From `DRAFT`/`APPROVED`/`IN_TRANSIT` — no stock effect |
+| GET/POST | `/api/v1/inventory/reservations/`  | Yes‡ | Reserves `reserved_quantity` only — never touches `on_hand_quantity` |
+| POST   | `.../reservations/{id}/release/`     | Yes‡ | Ties the release to the specific reservation |
+| GET/POST | `/api/v1/inventory/counts/`        | Yes‡ | `items: [{product_id\|variant_id}, ...]` — `counted_quantity` starts blank per line |
+| POST   | `.../counts/{id}/count-lines/`       | Yes‡ | Sets/updates `counted_quantity` per line; moves `DRAFT` → `IN_PROGRESS` |
+| POST   | `.../counts/{id}/finalize/`          | Yes‡ | Computes `expected`/`difference` fresh per line, posts an adjustment, locks against double-finalize |
+| POST   | `.../counts/{id}/cancel/`            | Yes‡ | Not possible once `COMPLETED` |
+| GET/PATCH | `/api/v1/inventory/settings/`     | Yes‡ | Per-tenant `default_allow_negative_stock` — the creation-time default new balances inherit |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed (`{mid}`, a membership's
@@ -890,6 +932,147 @@ attribute 404s before RBAC is even evaluated — the same
 defense-in-depth chain Phase 04–06 established, applied unchanged one
 level deeper into `product__tenant`.
 
+## Inventory & Stock Management (Phase 08)
+
+**Core principle**: `WAREHOUSE + SELLABLE ITEM + QUANTITY`, with every
+physical (or reserved) change recorded as an immutable ledger row.
+Reused unchanged from Phases 05-07: `Warehouse`, `Product`,
+`ProductVariant` — this phase adds no new warehouse or catalog concept,
+only what quantity of each sellable item exists where.
+
+**`InventoryItem` — the single "sellable unit" abstraction (spec
+section 5).** Rather than have `InventoryBalance`, `StockMovement`,
+`StockTransferLine`, `StockReservation`, and `StockCountLine` each carry
+their own nullable `(product, variant)` pair and their own copy of the
+"variant.product == product" consistency check, every one of them
+points at one `InventoryItem` instead — `product` alone for a simple
+product, `product` + `variant` for one specific variant. Inherits
+`apps.products.models.base.ProductOwnedModel` (the same base
+`ProductVariant` itself uses), so `.for_tenant()` resolves through
+`product__tenant` unchanged. A simple product and each of its variants
+get their own `InventoryItem` row automatically, the first time any
+stock operation references them — there's no separate "provision
+inventory for this product" step.
+
+**`InventoryBalance` — current stock, not history.** One row per
+`(warehouse, item)`, holding `on_hand_quantity`, `reserved_quantity`,
+`reorder_level`, `reorder_quantity`, and `allow_negative_stock`.
+`available_quantity` is a *computed property* (`on_hand - reserved`),
+never a stored column (spec section 7) — nothing can make it drift from
+that formula because there is nothing to drift. Tenant isolation here is
+the one place this project validates ownership across **two independent
+chains at once** (spec section 4): `warehouse.business.tenant` and
+`item.product.tenant` must agree, checked explicitly in
+`get_or_create_balance()` before a balance row can even exist —
+`InventoryBalance` deliberately does NOT inherit `TenantOwnedModel`,
+`BusinessOwnedModel`, or `ProductOwnedModel`, since none of those single
+inheritance chains could express "two paths must agree" on their own.
+
+**`StockMovement` — the immutable ledger (spec sections 8-10).** Every
+`OPENING`/`RECEIPT`/`ADJUSTMENT_IN`/`ADJUSTMENT_OUT`/`TRANSFER_IN`/
+`TRANSFER_OUT`/`RESERVATION`/`RELEASE` is one row, with a **signed**
+`quantity` — the deliberate design choice that makes "current on-hand =
+sum of applicable movements" (spec section 10) a literal `SUM()`, never
+a `CASE WHEN` reconstruction. `save()` refuses any update once a row has
+a primary key, and `delete()` is refused unconditionally, enforced at
+the model layer (not just "the service layer never edits one") — the
+only way to correct a mistake is a new, compensating movement (spec
+section 9). This is the one model in this app that inherits
+`TenantOwnedModel` **directly** rather than deriving tenant through a
+relation — a deliberate, documented exception (see the model's own
+docstring): a high-volume, directly-queried audit ledger is exactly the
+case Development Rule 11 doesn't anticipate, and paying for a
+`warehouse__business__tenant` join on every ledger query would be real,
+avoidable overhead. `StockTransfer` and `StockReservation` make the same
+choice for the same reason (both genuinely span relations that don't
+individually own them).
+
+**Negative-stock policy (spec section 13)**: `allow_negative_stock` on
+`InventoryBalance`, checked in exactly one place —
+`services/stock.py:_validate_outgoing()` — at the moment stock is
+actually being reduced. A new balance inherits its tenant's
+`InventorySettings.default_allow_negative_stock` at creation time only;
+changing that tenant-wide default later never silently alters a balance
+that was deliberately configured otherwise. A stock count's own
+reconciliation adjustment (see below) deliberately bypasses this check
+— a physical count is ground truth, not a normal decrease request.
+
+**Quantity precision (spec section 27)** reuses Phase 06's
+`Unit.decimal_precision` unchanged: `validators.py:validate_quantity_precision()`
+rejects e.g. `1.25` when the item's unit allows 0 decimal places,
+comparing against the *normalized* decimal (so `2.00` doesn't
+false-reject against a 0-decimal-place unit — trailing zeros aren't real
+precision). Silently skipped when the item's product has no `Unit`
+assigned at all (Phase 06 made that field optional) — there's no rule to
+enforce against a unit that doesn't exist. All quantities are `Decimal`
+everywhere in this app; floating-point never appears (spec section 6).
+
+**Stock transfers (spec sections 17-19)**: `DRAFT → APPROVED →
+COMPLETED` is the path Phase 08's own endpoints actually exercise;
+`IN_TRANSIT` is a real, valid status kept in the schema for the spec's
+own recommended 4-state lifecycle and a future dedicated "ship" action,
+but nothing here transitions into it — stock only actually moves at
+`complete_transfer()`, atomically posting both `TRANSFER_OUT` (source)
+and `TRANSFER_IN` (destination) together or not at all, with every
+touched balance locked up front **in a fixed order** specifically to
+prevent two concurrent transfers between the same two warehouses from
+deadlocking against each other.
+
+**Reservations (spec sections 20-22)**: a foundation for a future
+Sales/POS/E-commerce phase, not an order itself. Reserving only
+increments `reserved_quantity` — `on_hand_quantity` never moves — so
+`available_quantity` reflects the commitment without pretending goods
+have physically left the warehouse. Release is always tied to a specific
+`StockReservation`, never a bare quantity decrement.
+
+**Stock counts (spec sections 23-24)**: `expected_quantity` and
+`difference` per line are computed **at finalization time**, from
+whatever the balance's `on_hand_quantity` actually is *then* — never
+frozen at whenever the line was drafted, since real stock can legitimately
+move while a count is still in progress. Finalizing locks the
+`StockCount` row itself first (preventing a concurrent duplicate
+finalize), then each line's `InventoryBalance` while posting its
+adjustment.
+
+**Concurrency & transaction safety (spec sections 11-12, 42)**: every
+stock-changing service function is `@transaction.atomic`, and every
+balance read that precedes a write uses `select_for_update()` — a
+concurrent request for the same `(warehouse, item)` blocks until the
+first transaction commits or rolls back, so two simultaneous
+over-committing requests can never both succeed (see
+`apps/inventory/tests/test_concurrency.py` for a real two-thread test of
+this).
+
+**Idempotency (spec section 43)**: `create_opening_stock`/`receive_stock`/
+`adjust_stock` all accept an optional `idempotency_key`; a retried
+request with the same key returns the original movement rather than
+posting a second one, checked before any balance mutation.
+
+**RBAC (spec section 29)**: the spec's own suggested permission names
+(e.g. `inventory.stock.transfer.approve`, `inventory.stock.count.view`,
+`inventory.stock.settings.manage`) don't fit this project's strict
+`<module>.<resource>.<action>` convention (`Permission.code` is always
+exactly 3 segments — Development Rule 18's immutability guarantee
+depends on that shape never changing). Reshaped into their own resource
+groups instead, same capabilities: `inventory.stock.*` (view/open/
+receive/adjust/reserve/release/export), `inventory.transfer.*`
+(view/create/approve/complete/cancel), `inventory.count.*`
+(view/create/finalize), `inventory.settings.manage`. Store Manager gets
+day-to-day stock/transfer/count access (not settings — that stays
+Owner/Inventory-Manager-level, consistent with "view but don't
+restructure"); Inventory Manager gets all of it, including settings,
+since inventory configuration genuinely is their job.
+
+**Security**: identical defense-in-depth chain to every prior phase —
+`TenantScopedQuerySetMixin` means a foreign tenant's warehouse, product,
+or variant 404s before RBAC is even evaluated, and every client-supplied
+id (`warehouse_id`, `product_id`, `variant_id`) is resolved AND
+ownership-verified server-side in one shared place
+(`apps/inventory/views/resolvers.py`) rather than trusted directly. No
+inventory serializer in this app ever accepts `on_hand_quantity` or
+`reserved_quantity` from a client (spec section 41) — every quantity
+change happens exclusively through the service layer.
+
 ## Docker
 
 ```bash
@@ -1023,15 +1206,37 @@ These apply to every phase, not just this one:
     or anything like it) should be normalized into one deterministic,
     internal-only signature field before comparison — never compared as
     raw, order-sensitive rows. See `compute_combination_signature()`.
+29. Every inventory-affecting operation (opening stock, receiving,
+    adjustment, transfer, reservation, count finalization) goes through
+    `apps/inventory/services/` and posts a `StockMovement` in the same
+    transaction as the balance update — never a bare
+    `InventoryBalance.save()` from a view or serializer. A serializer in
+    this app never accepts `on_hand_quantity`/`reserved_quantity`
+    directly from a client.
+30. A `StockMovement` is never updated or deleted once created — the
+    model's own `save()`/`delete()` refuse it unconditionally. Correct a
+    mistake with a new, compensating movement, never an edit.
+31. A model spanning two independent ownership chains at once (like
+    `InventoryBalance`: warehouse's business.tenant AND item's
+    product.tenant) must validate BOTH agree explicitly — it should not
+    naively inherit just one of `TenantOwnedModel`/`BusinessOwnedModel`/
+    `ProductOwnedModel`, which can only express a single chain.
+32. Any balance mutation that reads-then-writes a quantity must lock the
+    row first (`select_for_update()`) inside a `transaction.atomic()`
+    block — see `apps/inventory/services/stock.py:get_or_create_balance()`
+    for the pattern every future quantity-mutating service should follow.
 
 ## Current Phase
 
-**Phase 07 — Product Variants & Attribute Values** is complete (see the
-Phase 07 report for full details: the `AttributeOption`/`choices`
-coexistence decision, the combination-signature uniqueness strategy,
-price inheritance, RBAC integration, security tests). No inventory,
-stock-level, or order-facing modules exist yet — Phase 07 built what a
-*sellable unit* of a product is (a specific Color/Size/Storage
-combination, its own optional price and media), not what happens to its
-stock or how it's sold. Do not start implementing later-phase modules
-against this foundation without confirming the plan.
+**Phase 08 — Inventory & Stock Management** is complete (see the Phase
+08 report for full details: the `InventoryItem` sellable-unit
+abstraction, the dual-tenant-chain validation on `InventoryBalance`,
+the immutable ledger, transfer/reservation/count lifecycles, negative-
+stock policy, quantity precision, concurrency handling, RBAC
+integration, security tests). No suppliers, purchasing, sales, POS,
+payments, customers, returns, expenses, or accounting exist yet — Phase
+08 built what quantity of a sellable item exists where and a full
+audit trail of how it got there, not what causes that quantity to
+change in the real world (a purchase, a sale) or what it's worth
+financially. Do not start implementing later-phase modules against this
+foundation without confirming the plan.

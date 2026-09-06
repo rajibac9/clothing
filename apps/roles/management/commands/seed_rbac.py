@@ -54,7 +54,23 @@ CATALOG = [
     ("products", "variant", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ARCHIVE, A.ACTIVATE]),  # Phase 07
     ("products", "attribute_option", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 07
     ("products", "variant_media", [A.MANAGE]),  # Phase 07
-    ("inventory", "stock", [A.VIEW, A.ADJUST, A.TRANSFER, A.RECEIVE]),
+    # Phase 04 seeded VIEW/ADJUST/TRANSFER/RECEIVE as placeholders before
+    # any inventory module existed. Phase 08 keeps all four (a permission
+    # code, once seeded, is never removed — Development Rule 18) and
+    # adds OPEN/RESERVE/RELEASE/EXPORT. `inventory.stock.transfer` is now
+    # superseded by the finer-grained `inventory.transfer.*` group below
+    # and is no longer checked by any view — kept only so the already-
+    # seeded code isn't silently deleted from the catalog.
+    ("inventory", "stock", [A.VIEW, A.OPEN, A.RECEIVE, A.ADJUST, A.TRANSFER, A.RESERVE, A.RELEASE, A.EXPORT]),
+    # Phase 08 spec section 29 lists these as 4-segment names
+    # ("inventory.stock.transfer.approve", "inventory.stock.count.view",
+    # "inventory.stock.settings.manage") that don't fit this project's
+    # strict <module>.<resource>.<action> convention (Permission.code is
+    # always exactly 3 segments). Reshaped into their own resources
+    # instead — same capabilities, project-consistent naming.
+    ("inventory", "transfer", [A.VIEW, A.CREATE, A.APPROVE, A.COMPLETE, A.CANCEL]),  # Phase 08
+    ("inventory", "count", [A.VIEW, A.CREATE, A.FINALIZE]),  # Phase 08
+    ("inventory", "settings", [A.MANAGE]),  # Phase 08
     ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
     ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
@@ -145,6 +161,8 @@ SYSTEM_ROLES = [
                 ("products", "attribute_option"),
                 ("products", "variant_media"),
                 ("inventory", "stock"),
+                ("inventory", "transfer"),  # Phase 08 — day-to-day operations, not structural config
+                ("inventory", "count"),  # Phase 08
                 ("suppliers", "supplier"),
                 ("customers", "customer"),
                 ("sales", "order"),
@@ -171,6 +189,9 @@ SYSTEM_ROLES = [
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
+                ("inventory", "transfer"),  # Phase 08
+                ("inventory", "count"),  # Phase 08
+                ("inventory", "settings"),  # Phase 08 — this IS their job, unlike Store Manager
                 ("products", "unit"),
                 ("suppliers", "supplier"),
                 ("purchasing", "purchase_order"),

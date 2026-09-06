@@ -65,6 +65,10 @@ class PermissionAction(models.TextChoices):
     MANAGE = "manage", "Manage"  # coarse catch-all for a resource with no finer-grained split yet
     ARCHIVE = "archive", "Archive"  # Phase 06
     ACTIVATE = "activate", "Activate"  # Phase 06
+    RESERVE = "reserve", "Reserve"  # Phase 08
+    RELEASE = "release", "Release"  # Phase 08
+    COMPLETE = "complete", "Complete"  # Phase 08
+    FINALIZE = "finalize", "Finalize"  # Phase 08
 
 
 class Permission(models.Model):
