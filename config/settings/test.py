@@ -15,3 +15,7 @@ from .development import *  # noqa: F401,F403
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
+
+# In-memory backend: emails are appended to django.core.mail.outbox
+# instead of printed or actually sent, so tests can assert on them.
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

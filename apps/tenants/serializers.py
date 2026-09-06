@@ -16,9 +16,12 @@ User = get_user_model()
 
 
 class MinimalUserSerializer(serializers.ModelSerializer):
+    # public_id, not the internal pk — same convention as Tenant.id.
+    id = serializers.UUIDField(source="public_id", read_only=True)
+
     class Meta:
         model = User
-        fields = ["id", "username", "email"]
+        fields = ["id", "email", "first_name", "last_name"]
         read_only_fields = fields
 
 

@@ -14,15 +14,18 @@ def _next_n():
     return _counter
 
 
-def make_user(username=None, **kwargs):
-    username = username or f"user{_next_n()}"
-    kwargs.setdefault("email", f"{username}@example.com")
+def make_user(label=None, **kwargs):
+    """`label` becomes the local part of the user's email
+    (label@example.com) — a stand-in for the old username-based helper,
+    kept so call sites can still name a user memorably in test code."""
+    label = label or f"user{_next_n()}"
+    email = kwargs.pop("email", f"{label}@example.com")
     kwargs.setdefault("password", "pass1234!")
-    return User.objects.create_user(username=username, **kwargs)
+    return User.objects.create_user(email=email, **kwargs)
 
 
-def make_superuser(username=None, **kwargs):
-    username = username or f"admin{_next_n()}"
-    kwargs.setdefault("email", f"{username}@example.com")
+def make_superuser(label=None, **kwargs):
+    label = label or f"admin{_next_n()}"
+    email = kwargs.pop("email", f"{label}@example.com")
     kwargs.setdefault("password", "pass1234!")
-    return User.objects.create_superuser(username=username, **kwargs)
+    return User.objects.create_superuser(email=email, **kwargs)

@@ -69,6 +69,17 @@ CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_ALL_ORIGINS = False
 
 # ---------------------------------------------------------------------------
+# Email
+# ---------------------------------------------------------------------------
+# base.py defaults EMAIL_BACKEND to the console backend so a forgotten
+# env var never breaks local dev; that default is wrong for production
+# (verification/reset emails would just print to the server log instead
+# of sending). Default to real SMTP here instead — still overridable via
+# EMAIL_BACKEND if a provider needs a different backend (e.g. an API-based
+# email service's Django backend).
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+
+# ---------------------------------------------------------------------------
 # Admin hardening
 # ---------------------------------------------------------------------------
 # No business data lives behind /admin/ yet, but keep production

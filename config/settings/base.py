@@ -11,6 +11,7 @@ the environment instead so the same codebase behaves correctly in dev,
 staging, and production.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -62,15 +63,32 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     "rest_framework",
     "corsheaders",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 # Business/domain apps live under `apps/`, appended here as later phases
-# introduce them.
+# introduce them. `accounts` is listed before `tenants` for readability
+# only — Django resolves the AUTH_USER_MODEL swappable dependency from
+# each migration's own declared `dependencies`, not from INSTALLED_APPS
+# order.
 LOCAL_APPS = [
+    "apps.accounts",
     "apps.tenants",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
+# -----------------------------------------------------------------------
+# Custom user model
+# -----------------------------------------------------------------------
+# Set from Phase 03 onward. This MUST be decided before an app's first
+# `migrate` ever runs against real data — swapping it afterward means
+# resetting migration history, which is only safe when (as here) no real
+# user data exists yet. Every FK to the user model elsewhere in this
+# project uses `settings.AUTH_USER_MODEL` / `get_user_model()`, never a
+# hardcoded `"auth.User"`, specifically so this stays swappable for as
+# long as possible.
+AUTH_USER_MODEL = "accounts.User"
 
 # -----------------------------------------------------------------------
 # Middleware
@@ -182,16 +200,19 @@ STORAGES = {
 # -----------------------------------------------------------------------
 # Django REST Framework
 # -----------------------------------------------------------------------
-# Authentication itself is implemented in a later phase. What's configured
-# here is the *shape* future auth plugs into: session auth for the
-# browsable API during development, everything else denied by default.
 REST_FRAMEWORK = {
+    # JWT is the primary, stateless mechanism every real client uses.
+    # SessionAuthentication stays second so the browsable API keeps
+    # working for local development (logged in via /admin/); it plays no
+    # role in how the React frontend (or any other API client) authenticates.
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     # Secure by default: an endpoint is private unless it explicitly opts
-    # out (as the health check does). Safer than defaulting to AllowAny
-    # and relying on every future view remembering to lock itself down.
+    # out (as the health check and most auth endpoints do). Safer than
+    # defaulting to AllowAny and relying on every future view remembering
+    # to lock itself down.
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
@@ -208,11 +229,76 @@ REST_FRAMEWORK = {
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
     "DATETIME_FORMAT": "iso-8601",
     "DATE_FORMAT": "iso-8601",
+    # No DEFAULT_THROTTLE_CLASSES: throttling is opted into per view
+    # (`throttle_classes = [ScopedRateThrottle]`) on the handful of
+    # abuse-sensitive auth endpoints, not applied blindly to every
+    # endpoint in the project (health checks and ordinary authenticated
+    # reads have no reason to be rate-limited the same way login does).
+    "DEFAULT_THROTTLE_RATES": {
+        "register": env("AUTH_THROTTLE_REGISTER_RATE", default="5/min"),
+        "login": env("AUTH_THROTTLE_LOGIN_RATE", default="10/min"),
+        "token_refresh": env("AUTH_THROTTLE_TOKEN_REFRESH_RATE", default="30/min"),
+        "password_reset": env("AUTH_THROTTLE_PASSWORD_RESET_RATE", default="5/min"),
+        "email_verify_resend": env("AUTH_THROTTLE_EMAIL_RESEND_RATE", default="3/min"),
+    },
 }
 
 # The browsable API's HTML renderer is added back only in development
 # (see development.py) so production never renders HTML error/debug pages
 # for API consumers.
+
+# -----------------------------------------------------------------------
+# JWT (djangorestframework-simplejwt)
+# -----------------------------------------------------------------------
+# A mature, well-maintained library — not a hand-rolled JWT
+# implementation. The token_blacklist app (INSTALLED_APPS above) backs
+# ROTATE_REFRESH_TOKENS / BLACKLIST_AFTER_ROTATION below with real
+# database-tracked revocation; see apps/accounts/services.py for how
+# logout and password change use it.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_TOKEN_LIFETIME_MINUTES", default=15)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_TOKEN_LIFETIME_DAYS", default=7)),
+    # Every refresh mints a new refresh token and immediately blacklists
+    # the one just used — a refresh token is single-use, closing the
+    # replay window a static long-lived refresh token would otherwise
+    # leave open for its entire lifetime if ever stolen.
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": False,  # AuthService.login() updates it explicitly (see services.py)
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+# -----------------------------------------------------------------------
+# Auth token timeouts (email verification / password reset)
+# -----------------------------------------------------------------------
+# Independent of SIMPLE_JWT above — these govern the signed, single-use
+# links emailed to users (see apps/accounts/tokens.py), not JWTs.
+AUTH_EMAIL_VERIFICATION_TOKEN_TIMEOUT = env.int(
+    "AUTH_EMAIL_VERIFICATION_TOKEN_TIMEOUT", default=60 * 60 * 24 * 3  # 3 days
+)
+AUTH_PASSWORD_RESET_TOKEN_TIMEOUT = env.int(
+    "AUTH_PASSWORD_RESET_TOKEN_TIMEOUT", default=60 * 60  # 1 hour — shorter than verification: this one grants account takeover
+)
+
+# -----------------------------------------------------------------------
+# Email
+# -----------------------------------------------------------------------
+# Console backend by default everywhere (safe, practical for local dev —
+# see development.py) — production.py points this at real SMTP instead.
+# Never hard-code provider credentials; always read from the environment.
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@erpfornepal.local")
+
+# Base URL of the (not-yet-built) frontend, used only to construct links
+# inside verification/reset emails.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 
 # -----------------------------------------------------------------------
 # CORS

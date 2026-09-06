@@ -29,7 +29,7 @@ class TenantAdmin(admin.ModelAdmin):
 class TenantMembershipAdmin(admin.ModelAdmin):
     list_display = ["tenant", "user", "role", "status", "joined_at"]
     list_filter = ["role", "status"]
-    search_fields = ["tenant__name", "tenant__slug", "user__username", "user__email"]
+    search_fields = ["tenant__name", "tenant__slug", "user__email", "user__first_name", "user__last_name"]
     readonly_fields = ["created_at", "updated_at"]
     autocomplete_fields = ["tenant", "user"]
 

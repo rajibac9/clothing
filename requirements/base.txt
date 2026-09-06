@@ -17,3 +17,6 @@ django-environ==0.12.0
 
 # CORS handling (ERP frontend / POS / e-commerce will call this API cross-origin)
 django-cors-headers==4.7.0
+
+# JWT authentication (access + refresh tokens, refresh-token blacklist)
+djangorestframework-simplejwt==5.5.1

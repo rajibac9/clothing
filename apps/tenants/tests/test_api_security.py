@@ -158,8 +158,8 @@ class CrossTenantAccessTests(APITestCase):
         self.client.force_authenticate(user=self.user_a)
         response = self.client.get(f"/api/v1/tenants/{self.tenant_a.public_id}/members/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        usernames = {m["user"]["username"] for m in response.data["results"]}
-        self.assertIn("user_a", usernames)
+        emails = {m["user"]["email"] for m in response.data["results"]}
+        self.assertIn(self.user_a.email, emails)
 
     def test_membership_list_blocked_for_non_member(self):
         self.client.force_authenticate(user=self.user_a)
@@ -169,6 +169,6 @@ class CrossTenantAccessTests(APITestCase):
     def test_membership_list_never_leaks_across_tenants(self):
         self.client.force_authenticate(user=self.user_b)
         response = self.client.get(f"/api/v1/tenants/{self.tenant_b.public_id}/members/")
-        usernames = {m["user"]["username"] for m in response.data["results"]}
-        self.assertIn("user_b", usernames)
-        self.assertNotIn("user_a", usernames)
+        emails = {m["user"]["email"] for m in response.data["results"]}
+        self.assertIn(self.user_b.email, emails)
+        self.assertNotIn(self.user_a.email, emails)

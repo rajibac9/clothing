@@ -1,9 +1,10 @@
 # ERPFORNEPAL
 
 A multi-tenant General Retail ERP platform backend. This repository has
-completed **Phase 01 (backend foundation)** and **Phase 02
-(multi-tenancy)** — see [Development Rules](#development-rules) before
-adding anything beyond what's already here.
+completed **Phase 01 (backend foundation)**, **Phase 02
+(multi-tenancy)**, and **Phase 03 (authentication)** — see
+[Development Rules](#development-rules) before adding anything beyond
+what's already here.
 
 ## Project Overview
 
@@ -21,24 +22,31 @@ handling, CORS, a testing setup, and Docker support.
 
 Phase 02 added the platform's multi-tenancy foundation: a shared
 PostgreSQL database with strict, backend-enforced tenant isolation — see
-[Multi-Tenancy](#multi-tenancy-phase-02) below. **No further business
+[Multi-Tenancy](#multi-tenancy-phase-02) below.
+
+Phase 03 added JWT-based authentication on a custom, email-only user
+model: registration, email verification, login/logout, token refresh
+with rotation and revocation, password reset/change, and integration
+with Phase 02's tenant membership — see
+[Authentication](#authentication-phase-03) below. **No further business
 modules (products, inventory, sales, customers, suppliers, etc.) exist
-yet.**
+yet, and Phase 04's full role-based access control has not been built.**
 
 ## Technology Stack
 
-| Concern              | Choice                              |
-|-----------------------|--------------------------------------|
-| Language              | Python 3.12                          |
-| Web framework         | Django 5.2 (LTS)                     |
-| API framework         | Django REST Framework 3.16           |
-| Database              | PostgreSQL 16                        |
-| Env/config            | django-environ                       |
-| CORS                  | django-cors-headers                  |
-| Dev server            | Django's runserver                   |
-| Production server     | gunicorn + WhiteNoise (static files) |
-| Containerization      | Docker / Docker Compose              |
-| Future infrastructure | Redis, Celery (not wired up yet)     |
+| Concern              | Choice                                     |
+|-----------------------|---------------------------------------------|
+| Language              | Python 3.12                                |
+| Web framework         | Django 5.2 (LTS)                           |
+| API framework         | Django REST Framework 3.16                 |
+| Auth                  | Custom email-only user model + JWT (djangorestframework-simplejwt) |
+| Database              | PostgreSQL 16                              |
+| Env/config            | django-environ                             |
+| CORS                  | django-cors-headers                        |
+| Dev server            | Django's runserver                         |
+| Production server     | gunicorn + WhiteNoise (static files)       |
+| Containerization      | Docker / Docker Compose                    |
+| Future infrastructure | Redis, Celery (not wired up yet)           |
 
 ## Requirements
 
@@ -60,12 +68,21 @@ ERPFORNEPAL/
 │   ├── api/
 │   │   ├── urls.py            # /api/ -> dispatches to versions
 │   │   └── v1/
-│   │       ├── urls.py        # /api/v1/ routes
-│   │       └── views.py       # Health check (Phase 01's only view)
+│   │       ├── urls.py        # /api/v1/ routes (health, auth/, tenants/)
+│   │       └── views.py       # Health check
 │   ├── urls.py                # Root URLConf (admin/ + api/)
 │   ├── wsgi.py
 │   └── asgi.py
 ├── apps/                      # Business/domain apps live here, one per directory
+│   ├── accounts/                  # Authentication: custom User, JWT (Phase 03)
+│   │   ├── models.py                # User (email-only), UserStatus, LoginEvent
+│   │   ├── managers.py               # UserManager (create_user/create_superuser)
+│   │   ├── tokens.py                 # signed, single-use email-verification / password-reset tokens
+│   │   ├── cookies.py                # HttpOnly refresh-token cookie handling
+│   │   ├── emails.py                 # AuthEmailService — verification/reset emails
+│   │   ├── services.py               # AuthService — login/logout/refresh/verify/reset/change
+│   │   ├── serializers.py, views.py, urls.py, admin.py
+│   │   └── tests/                    # registration, login, tokens, logout, verification, reset, change, security
 │   └── tenants/                   # Multi-tenancy: Tenant, TenantMembership (Phase 02)
 │       ├── models/                 # tenant.py, membership.py, base.py (TenantOwnedModel), choices.py
 │       ├── context.py               # resolve_tenant_context() — the tenant-resolution mechanism
@@ -179,6 +196,16 @@ All API routes are versioned under `/api/v1/`.
 | Method | Endpoint                            | Auth required | Description |
 |--------|--------------------------------------|:---:|---|
 | GET    | `/api/v1/health/`                    | No  | Liveness check → `{"status": "ok"}` |
+| POST   | `/api/v1/auth/register/`             | No  | Create an account (sends a verification email) |
+| POST   | `/api/v1/auth/login/`                | No  | Returns an access token + user profile; sets the refresh cookie |
+| POST   | `/api/v1/auth/token/refresh/`        | No¹ | Reads the refresh cookie → new access token (rotates the cookie) |
+| POST   | `/api/v1/auth/logout/`               | Yes | Revokes the current session (or all, with `{"all_devices": true}`) |
+| GET    | `/api/v1/auth/me/`                   | Yes | The authenticated user's own safe profile |
+| POST   | `/api/v1/auth/email/verify/`         | No  | Verify an email address from a `{"token": "..."}` link |
+| POST   | `/api/v1/auth/email/resend/`         | No  | Resend a verification email (rate-limited, non-enumerating) |
+| POST   | `/api/v1/auth/password/forgot/`      | No  | Request a reset email (always a generic response) |
+| POST   | `/api/v1/auth/password/reset/`       | No  | Reset via `{"token", "new_password"}` (revokes all sessions) |
+| POST   | `/api/v1/auth/password/change/`      | Yes | Change password; requires `current_password` (revokes all sessions) |
 | GET    | `/api/v1/tenants/`                   | Yes | List tenants you're an active member of (all tenants, if Super Admin) |
 | POST   | `/api/v1/tenants/`                   | Yes† | Create a tenant; creator becomes its Owner (Super Admin only†) |
 | GET    | `/api/v1/tenants/{id}/`              | Yes | Retrieve a tenant — 404 if you're not an active member |
@@ -186,14 +213,19 @@ All API routes are versioned under `/api/v1/`.
 | GET    | `/api/v1/tenants/current/`           | Yes | Resolve the tenant selected via the `X-Tenant-ID` header |
 | GET    | `/api/v1/tenants/{id}/members/`      | Yes | List a tenant's memberships (active members only) |
 
-`{id}` is always the tenant's `public_id` (UUID) — never the internal
-database primary key, which is never exposed. † = also requires the
-specific tenant/platform authorization described in
-[Multi-Tenancy](#multi-tenancy-phase-02) below, not just being logged in.
+`{id}` is always a `public_id` (UUID) — never an internal database
+primary key, which is never exposed. † = also requires the specific
+tenant/platform authorization described in
+[Multi-Tenancy](#multi-tenancy-phase-02) below, not just being logged
+in. ¹ = authenticated implicitly by the refresh cookie itself, not a
+bearer token.
 
 Every endpoint requires authentication by default
 (`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`) unless it explicitly
-opts out, the way the health check does.
+opts out, the way the health check and most `/auth/` endpoints do.
+Login, registration, token refresh, password reset, and verification
+resend are all rate-limited per IP (see
+[Authentication](#authentication-phase-03) below).
 
 ### Response shape
 
@@ -284,6 +316,89 @@ Owner (`TenantMembership.role == "owner"`) manages one or more
 does not build a full RBAC system — that's Phase 04 — `owner`/`member` is
 deliberately the only role distinction enforced right now.
 
+## Authentication (Phase 03)
+
+**Custom, email-only user model** (`apps.accounts.models.User`) —
+`AUTH_USER_MODEL = "accounts.User"`, no `username` field. Email is
+normalized to lowercase everywhere a `User` is saved (manager, model
+`save()`, so Django Admin can't bypass it either) and is the unique,
+case-insensitive login identifier. This had to be decided in Phase 03
+specifically because it can't be changed later without a migration
+reset — see the Phase 03 report's "architectural decisions" for how the
+already-applied Phase 01/02 migrations were safely carried over (no real
+user data existed yet, so the reset was low-risk; every FK to the user
+model elsewhere in the codebase already used `settings.AUTH_USER_MODEL`
+/ `get_user_model()`, never a hardcoded `auth.User`, so nothing else
+needed to change).
+
+**Account status vs. tenant membership status — two independent axes.**
+`User.status` (`active`/`inactive`/`suspended`) governs whether the
+account can authenticate *at all*, platform-wide; it's kept in sync with
+Django's own `is_active` flag, which `JWTAuthentication` re-checks on
+*every* request — so suspending a user invalidates their already-issued
+access token immediately, not just future logins.
+`TenantMembership.status` (Phase 02) is a completely separate concern:
+whether *this* user can act within *that* business. Never confuse the two.
+
+**JWT via djangorestframework-simplejwt** — a mature, maintained
+library, not a hand-rolled implementation. Access tokens are short-lived
+(`JWT_ACCESS_TOKEN_LIFETIME_MINUTES`, default 15 min) and stateless;
+refresh tokens are longer-lived (`JWT_REFRESH_TOKEN_LIFETIME_DAYS`,
+default 7 days) and tracked server-side via simplejwt's
+`token_blacklist` app. `ROTATE_REFRESH_TOKENS` + `BLACKLIST_AFTER_ROTATION`
+make every refresh token single-use: using one to get a new access token
+immediately blacklists it and issues a new one.
+
+**Token transport — the refresh token is never in a JSON response body.**
+The access token comes back in the login/refresh response for the
+frontend to hold in memory and send as `Authorization: Bearer <token>`.
+The refresh token is set as an `HttpOnly`, `SameSite=Lax` cookie (scoped
+to `path=/api/v1/auth/`, `Secure` mirroring `SESSION_COOKIE_SECURE`) and
+is read from that cookie by `/token/refresh/` and `/logout/` — never
+accepted from the request body. This is a deliberate deviation from the
+Phase 03 spec's illustrative example response (which showed `"refresh"`
+in the body) in favor of the spec's own later, more security-focused
+guidance against defaulting long-lived tokens into anything
+JavaScript-readable. See `apps/accounts/cookies.py` for the full reasoning.
+
+**Logout / revocation strategy.** `POST /api/v1/auth/logout/` blacklists
+the current refresh token (or, with `{"all_devices": true}`, every
+outstanding refresh token for that user — the "log out everywhere"
+primitive, exposed without any dedicated session-management UI).
+Password change and password reset both call the same
+`AuthService.revoke_all_sessions()` — a successful password change or
+reset always ends every other session, prioritizing security over
+convenience. Access tokens themselves are **not** individually
+revocable (that would require a per-request server-side check, undoing
+most of the point of a stateless JWT) — this is why they're kept
+short-lived instead; a stolen access token has, at most, 15 default
+minutes of usefulness even if its owning refresh token is later revoked.
+
+**Email verification & password reset tokens** are signed with Django's
+own `django.core.signing` (HMAC over `SECRET_KEY`) — not a custom
+cryptographic scheme — with independent, configurable expiries
+(`AUTH_EMAIL_VERIFICATION_TOKEN_TIMEOUT` default 3 days,
+`AUTH_PASSWORD_RESET_TOKEN_TIMEOUT` default 1 hour). Reset tokens embed a
+fingerprint of the password hash at issue time, so using one to reset a
+password invalidates it immediately — no separate "used tokens" table
+needed. See `apps/accounts/tokens.py`.
+
+**Account enumeration.** `/password/forgot/` and `/email/resend/` always
+return the same generic response regardless of whether the address
+belongs to an account. `/register/` is the one deliberate exception —
+telling a signup form "that email is already registered" is normal,
+expected UX and not treated as a meaningful enumeration risk on its own.
+
+**Rate limiting** uses DRF's built-in `ScopedRateThrottle` (mature,
+already in the dependency tree — no new package) on `register`, `login`,
+`token_refresh`, `password_reset`, and `email_verify_resend`, all
+configurable via env vars. **Caveat**: throttle counters live in
+Django's cache, which defaults to per-process `LocMemCache` — correct
+for this single-process dev/test setup, but *not* shared across multiple
+production worker processes. Pointing `CACHES` at Redis (already listed
+as future infrastructure) once it's provisioned fixes this with no code
+changes.
+
 ## Docker
 
 ```bash
@@ -340,13 +455,21 @@ These apply to every phase, not just this one:
 13. A global uniqueness constraint on a tenant-owned model's natural key
     (SKU, invoice number, ...) is almost always wrong — scope it to
     `(tenant, <natural key>)` instead.
+14. Never reference `django.contrib.auth.models.User` or hardcode
+    `"auth.User"` — always `settings.AUTH_USER_MODEL` / `get_user_model()`.
+15. A refresh token is never returned in a JSON response body — see
+    `apps/accounts/cookies.py`. Don't add an endpoint that does.
+16. Any security-sensitive, multi-step operation (password reset, tenant
+    creation, ...) belongs in a service (`AuthService`, `TenantService`),
+    not inline in a view — see `apps/accounts/services.py` and
+    `apps/tenants/services.py` for the pattern.
 
 ## Current Phase
 
-**Phase 02 — Multi-Tenancy** is complete (see the Phase 02 report for
-full details: cross-tenant isolation tests, security checklist, and
-architectural decisions). No further business modules (products,
-inventory, sales, POS, employees, etc.) exist yet, and Phase 02
-deliberately does not include full RBAC (Phase 04), self-service tenant
-signup, or branches/warehouses. Do not start implementing later-phase
-modules against this foundation without confirming the plan.
+**Phase 03 — Authentication** is complete (see the Phase 03 report for
+full details: token strategy, revocation, security tests). No further
+business modules (products, inventory, sales, POS, employees, etc.)
+exist yet, and Phase 03 deliberately does not include full RBAC (Phase
+04) — email/password authentication only, `owner`/`member` remains the
+only role distinction. Do not start implementing later-phase modules
+against this foundation without confirming the plan.
