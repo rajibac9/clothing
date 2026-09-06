@@ -3,9 +3,10 @@
 A multi-tenant General Retail ERP platform backend. This repository has
 completed **Phase 01 (backend foundation)**, **Phase 02
 (multi-tenancy)**, **Phase 03 (authentication)**, **Phase 04
-(roles & permissions)**, and **Phase 05 (business, branches &
-warehouses)** — see [Development Rules](#development-rules) before
-adding anything beyond what's already here.
+(roles & permissions)**, **Phase 05 (business, branches &
+warehouses)**, and **Phase 06 (product catalog)** — see
+[Development Rules](#development-rules) before adding anything beyond
+what's already here.
 
 ## Project Overview
 
@@ -44,9 +45,17 @@ Phase 05 added the operational business structure every future module
 detail, `Branch` (physical locations), and `Warehouse` (inventory
 locations — either attached to a branch or a business-wide central
 warehouse) — see [Business Structure](#business-structure-phase-05)
-below. **No further business modules (products, inventory, sales,
-customers, suppliers, etc.) exist yet** — Phase 05 builds the structural
-foundation those modules will attach to, not the modules themselves.
+below.
+
+Phase 06 added the product catalog: one generic `Product` model shared
+by every retail vertical (no `FashionProduct`/`ElectronicsProduct`/
+`GroceryProduct`), hierarchical `Category` trees, `Brand`, a system +
+tenant-custom `Unit` catalog, and an `AttributeDefinition` foundation so
+Fashion's Color/Size and Electronics' RAM/Storage live as *data*, never
+as schema — see [Product Catalog](#product-catalog-phase-06) below.
+**No further business modules (inventory, suppliers, purchasing, sales,
+POS, customers, etc.) exist yet** — Phase 06 builds what a product *is*,
+not what happens to it (stock, orders, pricing rules).
 
 ## Technology Stack
 
@@ -126,11 +135,18 @@ ERPFORNEPAL/
 │   │   ├── services.py               # BranchService — atomic default-switching, safe deactivation
 │   │   ├── serializers.py, views.py, urls.py, admin.py
 │   │   └── tests/
-│   └── warehouses/                # Warehouse — inventory locations, branch optional (Phase 05)
-│       ├── models.py                # Warehouse(BusinessOwnedModel) — branch=None means central warehouse
-│       ├── services.py               # WarehouseService — same pattern as BranchService + branch validation
-│       ├── serializers.py, views.py, urls.py, admin.py
-│       └── tests/
+│   ├── warehouses/                 # Warehouse — inventory locations, branch optional (Phase 05)
+│   │   ├── models.py                # Warehouse(BusinessOwnedModel) — branch=None means central warehouse
+│   │   ├── services.py               # WarehouseService — same pattern as BranchService + branch validation
+│   │   ├── serializers.py, views.py, urls.py, admin.py
+│   │   └── tests/
+│   └── products/                  # Product catalog: Product, Category, Brand, Unit, Attributes (Phase 06)
+│       ├── models/                  # product.py, category.py, brand.py, unit.py, attribute.py, media.py, choices.py
+│       ├── services/                 # ProductService, CategoryService, BrandService, UnitService, AttributeService
+│       ├── serializers/, views/       # split into one module per resource — see each __init__.py
+│       ├── management/commands/seed_units.py  # idempotent system-unit seed (PCS, KG, L, ...)
+│       ├── urls.py, admin.py
+│       └── tests/                    # product/category/brand/unit/attribute/media CRUD, RBAC, cross-tenant security
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -266,6 +282,21 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH/DELETE | `/api/v1/branches/{id}/`  | Yes‡ | Retrieve/update/deactivate (DELETE deactivates, never hard-deletes) |
 | GET/POST | `/api/v1/warehouses/`               | Yes‡ | List / create warehouses; `?is_active=`, `?branch=<id>` filters |
 | GET/PATCH/DELETE | `/api/v1/warehouses/{id}/` | Yes‡ | Retrieve/update/deactivate |
+| GET/POST | `/api/v1/products/`                | Yes‡ | `?category=` `?brand=` `?status=` `?sku=` `?barcode=` `?search=` `?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/products/{id}/` | Yes‡ | DELETE archives (status → `archived`), never a hard delete |
+| POST   | `/api/v1/products/{id}/activate/`    | Yes‡ | `draft`/`inactive` → `active` |
+| POST   | `/api/v1/products/{id}/deactivate/`  | Yes‡ | `active` → `inactive` |
+| GET/POST | `/api/v1/products/{id}/images/`    | Yes‡ | List / add an image; the first added becomes primary automatically |
+| DELETE | `/api/v1/products/{id}/images/{img}/`| Yes‡ | Remove an image (needs `products.media.manage`) |
+| POST   | `.../images/{img}/set-primary/`      | Yes‡ | Atomically promote one image to primary |
+| GET/POST | `/api/v1/categories/`              | Yes‡ | Hierarchical — `parent_id` optional, same-tenant only |
+| GET/PATCH/DELETE | `/api/v1/categories/{id}/` | Yes‡ | DELETE deactivates; existing products keep their category |
+| GET/POST | `/api/v1/brands/`                  | Yes‡ | |
+| GET/PATCH/DELETE | `/api/v1/brands/{id}/`    | Yes‡ | |
+| GET/POST | `/api/v1/units/`                   | Yes‡ | System units (PCS, KG, ...) + this tenant's own custom units |
+| GET/PATCH/DELETE | `/api/v1/units/{id}/`     | Yes‡ | System units are read-only (400 on write) |
+| GET/POST | `/api/v1/attributes/`              | Yes‡ | `data_type`: text/number/boolean/date/choice |
+| GET/PATCH/DELETE | `/api/v1/attributes/{id}/`| Yes‡ | |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed (`{mid}`, a membership's
@@ -620,6 +651,83 @@ update/delete authority to restructure it — that stays with Store Owner,
 consistent with "view branches... no business administration" (Cashier),
 "no warehouse administration by default" (Accountant), etc.
 
+## Product Catalog (Phase 06)
+
+**One `Product` model, every retail vertical.** Fashion's Color/Size,
+Electronics' RAM/Storage, Grocery's Weight/Expiry — none of it is a
+column on `Product`. There is no `FashionProduct`, `ElectronicsProduct`,
+or `GroceryProduct`, and there never should be; industry-specific
+attributes live in `AttributeDefinition` + `ProductAttributeValue`
+instead (see below).
+
+**Tenant ownership decision (Phase 06 spec section 5, inspected before
+implementation):** `Product`, `Category`, `Brand`, and
+`AttributeDefinition` all inherit `apps.tenants.models.TenantOwnedModel`
+— a **direct** `tenant` FK — rather than
+`apps.businesses.models.BusinessOwnedModel` (the `Branch`/`Warehouse`
+pattern from Phase 05). A `BusinessProfile` is optional, deferred
+registration paperwork; requiring one to exist before a tenant can list
+a single product would add onboarding friction for no real benefit.
+Tenant is already the operational boundary Phase 02 established — and
+`TenantOwnedModel`'s own original docstring, written back in Phase 02,
+used `Product` as its canonical usage example. This is that promise kept,
+not a new decision. `Unit` is the one exception: like `Role` (Phase 04),
+it supports both system-wide rows (`tenant IS NULL`, seeded once via
+`manage.py seed_units`, auto-run on every `migrate`) and a tenant's own
+custom units, with the same two-partial-unique-constraint pattern Role
+and Branch/Warehouse already established for exactly this NULL-vs-set
+scoping problem.
+
+**Attribute foundation, not a full EAV/variant engine.** `AttributeDefinition`
+(`data_type`: text/number/boolean/date/choice; CHOICE options are a
+validated JSON string list, not a separate table — a handful of options
+per attribute doesn't need one) plus `ProductAttributeValue`, which
+stores its value in one of four *typed* columns based on the attribute's
+data_type rather than one untyped text blob — enough structure for
+future filtering/reporting to work against, without building the
+variant engine Phase 06 explicitly defers. A product's attribute values
+are set as a nested list on create/update (`{"attribute_code": "color",
+"value": "Red"}`) and replace the full set each call — simplest,
+unambiguous semantics for "these are this product's values now".
+
+**No separate `is_active` on Product.** `status` (`draft`/`active`/
+`inactive`/`archived`) is the only lifecycle field — a second,
+independently-settable boolean alongside it would just be one more thing
+that could disagree with it (the same reasoning Tenant's own `status`
+field already established in Phase 02). Status transitions are
+explicit and centralized (`ProductService.transition_status`, an
+allow-list of valid moves — `archived` is terminal, nothing returns to
+`draft` once it's left); general field edits (`PATCH`) can never change
+`status` — only the dedicated `activate`/`deactivate` actions and
+`DELETE` (which archives) can.
+
+**Cost-price visibility** (`products.product_cost.view`) is a
+*separate* permission from `products.product.view`, checked inside
+`ProductSerializer.to_representation()` so the exact same serializer
+strips `cost_price` for list and retrieve alike — a Cashier sees
+`selling_price` but never `cost_price`; an Accountant or Store Owner
+sees both.
+
+**Uniqueness and the same explicit-check pattern Phase 05 established.**
+SKU, slug, and barcode (when present) are unique per tenant,
+case-insensitively, via `UniqueConstraint(Lower(...), "tenant", ...)`.
+As in Phase 05, an explicit pre-check lives in the service for anything
+the *client* supplies (SKU, barcode, or an explicit slug/code) — Django's
+Python-level unique validation doesn't reliably cover expression-based
+constraints, so without it a real duplicate surfaces as an unhandled 500
+at INSERT time instead of a clean 400. This bug reappeared for barcode
+specifically during Phase 06 testing (SKU alone had the guard at first)
+and was fixed the same way. Auto-derived values (a slug/code the client
+never supplied) still get silently deduplicated with a numeric suffix,
+since the service invented that value itself.
+
+**Never trust a client-supplied related id.** `category_id`/`brand_id`/
+`unit_id`/`attribute_code` are all resolved server-side and verified to
+belong to the current tenant (or be a system `Unit`) before being
+attached to a product — a foreign tenant's real id 404s rather than
+silently succeeding, in one shared `_resolve()` helper on
+`ProductViewSet` rather than duplicated per field.
+
 ## Docker
 
 ```bash
@@ -708,21 +816,39 @@ These apply to every phase, not just this one:
     [Business Structure](#business-structure-phase-05) for why a second,
     independent `tenant` FK at that level would be redundant and risk
     disagreeing with the one true path through `business.tenant`.
-22. A branch/warehouse `code` uniqueness check must be explicit in the
-    service, not left to `full_clean()` alone — Django's Python-level
-    unique validation doesn't reliably cover the expression-based
-    `UniqueConstraint(Lower("code"), ...)` this project relies on for
-    case-insensitive codes. The DB constraint is still the real
-    guarantee; the explicit check is what turns a real duplicate into a
-    clean 400 instead of an unhandled 500.
+22. A branch/warehouse/product `code`, `sku`, `slug`, or `barcode`
+    uniqueness check must be explicit in the service for anything the
+    *client* supplies, not left to `full_clean()` alone — Django's
+    Python-level unique validation doesn't reliably cover the
+    expression-based `UniqueConstraint(Lower(...), ...)` this project
+    relies on for case-insensitive uniqueness. The DB constraint is
+    still the real guarantee; the explicit check is what turns a real
+    duplicate into a clean 400 instead of an unhandled 500. This bug has
+    recurred twice (Phase 05's branch/warehouse code, Phase 06's product
+    barcode) — check for it explicitly whenever a new
+    `UniqueConstraint(Lower(...), ...)` is added anywhere.
+23. No industry-specific column or model ever goes on `Product`
+    (or anywhere else) — `size`, `color`, `RAM`, `expiry_date`, and
+    everything like them belong in `AttributeDefinition` +
+    `ProductAttributeValue` (Phase 06), never as a schema change.
+24. `Product.status` is the only lifecycle field — no parallel
+    `is_active` boolean. Status changes only through
+    `ProductService.transition_status()` (or its `activate_product`/
+    `deactivate_product`/`archive_product` wrappers), never a bare field
+    edit — see the `VALID_STATUS_TRANSITIONS` allow-list.
+25. Cost-price-style sensitive fields get their own RBAC permission
+    (`products.product_cost.view`) checked inside the serializer's
+    `to_representation()`, not a second serializer class — one gating
+    point covers list and retrieve alike. Follow this pattern for the
+    next sensitive field a future module introduces.
 
 ## Current Phase
 
-**Phase 05 — Business, Branches & Warehouses** is complete (see the
-Phase 05 report for full details: the Tenant-vs-Business architecture
-decision, models, RBAC integration, security tests). No further business
-modules (products, inventory, sales, POS, employees, etc.) exist yet —
-Phase 05 built the operational structure (`BusinessProfile`, `Branch`,
-`Warehouse`) those modules will attach to, not the modules themselves.
-Do not start implementing later-phase modules against this foundation
+**Phase 06 — Product Catalog** is complete (see the Phase 06 report for
+full details: the tenant-ownership decision, models, RBAC integration,
+security tests). No further business modules (inventory, suppliers,
+purchasing, sales, POS, customers, etc.) exist yet — Phase 06 built what
+a product *is* (identity, organization, attributes, media), not
+anything that happens to it (stock levels, pricing rules, orders). Do
+not start implementing later-phase modules against this foundation
 without confirming the plan.

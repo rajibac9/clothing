@@ -63,6 +63,8 @@ class PermissionAction(models.TextChoices):
     CLOSE = "close", "Close"
     RECONCILE = "reconcile", "Reconcile"
     MANAGE = "manage", "Manage"  # coarse catch-all for a resource with no finer-grained split yet
+    ARCHIVE = "archive", "Archive"  # Phase 06
+    ACTIVATE = "activate", "Activate"  # Phase 06
 
 
 class Permission(models.Model):

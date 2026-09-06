@@ -40,8 +40,17 @@ CATALOG = [
     ("business", "business", [A.VIEW, A.CREATE, A.UPDATE]),  # Phase 05
     ("branches", "branch", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("warehouses", "warehouse", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
-    ("products", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ARCHIVE, A.ACTIVATE, A.EXPORT, A.IMPORT]),
+    # Separate resource, not a bare boolean on the "product" permission,
+    # specifically so it can be granted/withheld independently of general
+    # product view access (Phase 06 spec sections 28, 52 — Cashiers see
+    # products but never cost price by default).
+    ("products", "product_cost", [A.VIEW]),
     ("products", "category", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "brand", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "unit", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "attribute", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "media", [A.MANAGE]),
     ("inventory", "stock", [A.VIEW, A.ADJUST, A.TRANSFER, A.RECEIVE]),
     ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
@@ -121,9 +130,14 @@ SYSTEM_ROLES = [
             "business.business.view",
             "branches.branch.view",
             "warehouses.warehouse.view",
+            "products.product_cost.view",  # a manager needs margin visibility
+            "products.unit.view",
             *_all_codes(
                 ("products", "product"),
                 ("products", "category"),
+                ("products", "brand"),
+                ("products", "attribute"),
+                ("products", "media"),
                 ("inventory", "stock"),
                 ("suppliers", "supplier"),
                 ("customers", "customer"),
@@ -139,13 +153,18 @@ SYSTEM_ROLES = [
     (
         "INVENTORY_MANAGER",
         "Inventory Manager",
-        "Stock and warehouse operations — no financial permissions.",
+        "Stock and warehouse operations, and read-only product/catalog access for operational purposes "
+        "(SKU, barcode, unit) — no product creation/editing authority and no financial permissions "
+        "(Phase 06 spec section 45).",
         [
             "branches.branch.view",
+            "products.product.view",
+            "products.category.view",
+            "products.brand.view",
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
-                ("products", "product"),
+                ("products", "unit"),
                 ("suppliers", "supplier"),
                 ("purchasing", "purchase_order"),
                 ("reports", "inventory"),
@@ -188,6 +207,8 @@ SYSTEM_ROLES = [
         "Financial records, expenses, and payments — no user/role/product/warehouse administration.",
         [
             "business.business.view",  # "business information needed for finance" — Phase 05 spec section 28
+            "products.product.view",
+            "products.product_cost.view",  # "cost information ... if permission allows" — Phase 06 spec section 45
             *_all_codes(
                 ("payments", "payment"),
                 ("expenses", "expense"),

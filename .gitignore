@@ -40,6 +40,9 @@ coverage.xml
 *.swp
 *.swo
 
+# --- Claude Code local tooling config (per-machine permission prompts, not app config) ---
+.claude/settings.local.json
+
 # --- OS ---
 .DS_Store
 Thumbs.db
