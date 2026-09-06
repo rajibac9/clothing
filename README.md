@@ -2,9 +2,9 @@
 
 A multi-tenant General Retail ERP platform backend. This repository has
 completed **Phase 01 (backend foundation)**, **Phase 02
-(multi-tenancy)**, and **Phase 03 (authentication)** — see
-[Development Rules](#development-rules) before adding anything beyond
-what's already here.
+(multi-tenancy)**, **Phase 03 (authentication)**, and **Phase 04
+(roles & permissions)** — see [Development Rules](#development-rules)
+before adding anything beyond what's already here.
 
 ## Project Overview
 
@@ -28,9 +28,16 @@ Phase 03 added JWT-based authentication on a custom, email-only user
 model: registration, email verification, login/logout, token refresh
 with rotation and revocation, password reset/change, and integration
 with Phase 02's tenant membership — see
-[Authentication](#authentication-phase-03) below. **No further business
-modules (products, inventory, sales, customers, suppliers, etc.) exist
-yet, and Phase 04's full role-based access control has not been built.**
+[Authentication](#authentication-phase-03) below.
+
+Phase 04 added role-based access control: a permission catalog, 8
+predefined system roles plus tenant-defined custom roles, roles assigned
+per tenant membership (never globally to a user), and a single
+`has_permission(user, tenant, code)` decision point every future
+protected endpoint will call — see [Roles & Permissions](#roles--permissions-phase-04)
+below. **No further business modules (products, inventory, sales,
+customers, suppliers, etc.) exist yet** — Phase 04 builds the
+authorization *engine*, not anything it protects.
 
 ## Technology Stack
 
@@ -40,6 +47,7 @@ yet, and Phase 04's full role-based access control has not been built.**
 | Web framework         | Django 5.2 (LTS)                           |
 | API framework         | Django REST Framework 3.16                 |
 | Auth                  | Custom email-only user model + JWT (djangorestframework-simplejwt) |
+| Authorization         | Custom RBAC — Role/Permission models, per-tenant-membership assignment |
 | Database              | PostgreSQL 16                              |
 | Env/config            | django-environ                             |
 | CORS                  | django-cors-headers                        |
@@ -83,14 +91,22 @@ ERPFORNEPAL/
 │   │   ├── services.py               # AuthService — login/logout/refresh/verify/reset/change
 │   │   ├── serializers.py, views.py, urls.py, admin.py
 │   │   └── tests/                    # registration, login, tokens, logout, verification, reset, change, security
-│   └── tenants/                   # Multi-tenancy: Tenant, TenantMembership (Phase 02)
-│       ├── models/                 # tenant.py, membership.py, base.py (TenantOwnedModel), choices.py
-│       ├── context.py               # resolve_tenant_context() — the tenant-resolution mechanism
-│       ├── permissions.py           # HasTenantContext, IsTenantOwnerOrSuperAdmin
-│       ├── mixins.py                # TenantScopedQuerySetMixin (for future tenant-owned models)
-│       ├── services.py              # TenantService — transactional tenant/membership creation
+│   ├── tenants/                   # Multi-tenancy: Tenant, TenantMembership (Phase 02)
+│   │   ├── models/                 # tenant.py, membership.py, base.py (TenantOwnedModel), choices.py
+│   │   ├── context.py               # resolve_tenant_context() — the tenant-resolution mechanism
+│   │   ├── permissions.py           # HasTenantContext, IsTenantOwnerOrSuperAdmin
+│   │   ├── mixins.py                # TenantScopedQuerySetMixin (for future tenant-owned models)
+│   │   ├── services.py              # TenantService — transactional tenant/membership creation
+│   │   ├── serializers.py, views.py, urls.py, admin.py
+│   │   └── tests/                    # models, services, context, API, cross-tenant security
+│   └── roles/                     # RBAC: Permission, Role, assignment (Phase 04)
+│       ├── models.py                # Permission, Role, RolePermission, TenantMembershipRole
+│       ├── engine.py                 # get_effective_permissions() / has_permission() — the decision point
+│       ├── permissions.py            # HasRBACPermission("module.resource.action") DRF permission factory
+│       ├── services.py               # RoleService — role CRUD + assignment, all the anti-escalation checks
+│       ├── management/commands/seed_rbac.py  # idempotent permission catalog + system role seed
 │       ├── serializers.py, views.py, urls.py, admin.py
-│       └── tests/                   # models, services, context, API, cross-tenant security
+│       └── tests/                    # models, engine, role API, assignment API, security scenarios
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -210,15 +226,26 @@ All API routes are versioned under `/api/v1/`.
 | POST   | `/api/v1/tenants/`                   | Yes† | Create a tenant; creator becomes its Owner (Super Admin only†) |
 | GET    | `/api/v1/tenants/{id}/`              | Yes | Retrieve a tenant — 404 if you're not an active member |
 | PATCH  | `/api/v1/tenants/{id}/`              | Yes† | Update a tenant (Owner member or Super Admin only†) |
-| GET    | `/api/v1/tenants/current/`           | Yes | Resolve the tenant selected via the `X-Tenant-ID` header |
-| GET    | `/api/v1/tenants/{id}/members/`      | Yes | List a tenant's memberships (active members only) |
+| GET    | `/api/v1/tenants/current/`           | Yes | Resolve the tenant selected via the `X-Tenant-ID` header — now also returns `roles` + `permissions` |
+| GET    | `/api/v1/tenants/{id}/members/`      | Yes | List a tenant's memberships (active members only), each with its RBAC `rbac_roles` |
+| GET    | `/api/v1/permissions/`               | Yes | The full, read-only permission catalog (unpaginated) |
+| GET    | `/api/v1/roles/`                     | Yes | System roles, plus the `X-Tenant-ID` tenant's own custom roles if the header is set |
+| POST   | `/api/v1/roles/`                     | Yes‡ | Create a custom role for the `X-Tenant-ID` tenant (needs `roles.role.create`) |
+| GET    | `/api/v1/roles/{id}/`                | Yes | Retrieve a role — 404 if it's a foreign tenant's custom role |
+| PATCH  | `/api/v1/roles/{id}/`                | Yes‡ | Update a custom role's name/permissions (needs `roles.role.update`; system roles rejected) |
+| DELETE | `/api/v1/roles/{id}/`                | Yes‡ | Deactivate a custom role (needs `roles.role.delete`; blocked if system or still assigned) |
+| PATCH  | `/api/v1/tenants/{tid}/members/{mid}/roles/` | Yes‡ | `{"action": "assign"\|"remove", "role_code": "..."}` (needs `roles.assignment.manage`) |
 
-`{id}` is always a `public_id` (UUID) — never an internal database
-primary key, which is never exposed. † = also requires the specific
-tenant/platform authorization described in
-[Multi-Tenancy](#multi-tenancy-phase-02) below, not just being logged
-in. ¹ = authenticated implicitly by the refresh cookie itself, not a
-bearer token.
+`{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
+database primary key, which is never exposed (`{mid}`, a membership's
+own internal id, is the one deliberate exception — see
+[Roles & Permissions](#roles--permissions-phase-04) for why that's safe
+here). † = also requires the specific tenant/platform authorization
+described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
+being logged in. ‡ = requires both an `X-Tenant-ID` context and the
+named RBAC permission in that tenant — see
+[Roles & Permissions](#roles--permissions-phase-04). ¹ = authenticated
+implicitly by the refresh cookie itself, not a bearer token.
 
 Every endpoint requires authentication by default
 (`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`) unless it explicitly
@@ -399,6 +426,94 @@ production worker processes. Pointing `CACHES` at Redis (already listed
 as future infrastructure) once it's provisioned fixes this with no code
 changes.
 
+## Roles & Permissions (Phase 04)
+
+**The security chain, enforced in order, every time:** authenticated
+user → active tenant membership → active roles on *that* membership →
+permissions those roles carry → (for a specific object) that object
+belongs to the current tenant. No shortcut skips a link — there is no
+"if user.is_owner_anywhere: allow everything".
+
+**Relationship to Phase 02's `TenantMembership.role`.** Phase 02 gave
+memberships a minimal `role` field (`owner`/`member`) — just enough to
+gate tenant-profile editing. That field is **unchanged** by Phase 04 and
+still does exactly that one thing
+(`apps.tenants.permissions.IsTenantOwnerOrSuperAdmin`). It is *not* part
+of RBAC. Every other authorization decision goes through the new
+`Role`/`Permission` system instead, connected to `TenantMembership` via
+a many-to-many — added by declaring the M2M on `Role` with
+`related_name="roles"`, so `apps/tenants/models/membership.py` needed
+**zero changes**. This was a deliberate choice over migrating the old
+field's data into the new system — see the Phase 04 report for the
+alternative considered and why it was rejected (real rows, no real benefit).
+
+**Permission naming**: `<module>.<resource>.<action>` (e.g.
+`products.product.create`), auto-derived and immutable once a
+`Permission` row is saved — never independently editable, so it can
+never drift from what code actually checks. ~90 permissions are seeded
+across ~30 modules (most for future business modules — Phase 04 builds
+the engine, not what it protects) via `manage.py seed_rbac`, wired to
+run automatically after every `migrate` (a `post_migrate` signal —
+see `apps/roles/apps.py`) so the catalog and system roles always exist,
+including in the test database, with no separate manual step. Re-running
+it is always safe — it only upserts, never duplicates.
+
+**8 system roles** (`tenant IS NULL`, available to every tenant,
+immutable via the API): `SUPER_ADMIN`, `STORE_OWNER`, `STORE_MANAGER`,
+`INVENTORY_MANAGER`, `SALES_MANAGER`, `CASHIER`, `ACCOUNTANT`,
+`EMPLOYEE` — permission sets matching each one's described
+responsibilities (e.g. Cashier gets POS/payments/permitted-returns only;
+Accountant gets financial records/reports but no user or role
+administration). `SUPER_ADMIN` is real (all permissions, for catalog
+completeness) but **cannot be assigned through any tenant-scoped API** —
+real platform authority stays exactly what Phase 02/03 already
+established: `User.is_superuser`, which bypasses RBAC entirely rather
+than being granted through it. **Custom roles** (`tenant` set) are a
+tenant's own, created via `POST /api/v1/roles/`; a global uniqueness
+constraint would be wrong here (two tenants may both want a "Senior
+Cashier"), so `Role` uses two *partial* unique constraints instead — one
+for system-role codes (`tenant IS NULL`), one for `(tenant, code)` —
+because Postgres treats every `NULL` as distinct, so a single
+`UniqueConstraint(tenant, code)` would silently allow duplicate system
+role codes.
+
+**Effective permissions**: `apps.roles.engine.get_effective_permissions(user, tenant)`
+is the one function everything else calls — a DRF permission
+(`HasRBACPermission("products.product.create")`, used like
+`permission_classes = [IsAuthenticated, HasTenantContext, HasRBACPermission("...")]`),
+a view, or a future Celery task can all ask it the same question and get
+the same answer. It returns the empty set for no membership, a suspended
+membership, an inactive role, or an inaccessible tenant — least privilege,
+default deny, computed fresh from the database every call (no caching
+yet — see the "Cache preparation" note in the Phase 04 report for how it
+was structured so that can be added later without touching any caller).
+Holding multiple roles unions their permissions (deduplicated by set
+semantics) rather than picking "the highest one" — there is no role
+hierarchy in this system by design (Phase 04 spec section 30):
+authorization stays auditable as an explicit list, not an inferred rank.
+
+**Anti-escalation rules enforced in `RoleService`** (not just the
+permission gate — see the Phase 04 report's security-test section for
+the full scenario list): a custom role can never include a
+`platform.*` permission; only someone who already holds `STORE_OWNER`
+in a tenant can grant or revoke `STORE_OWNER` there (closing the "a
+Cashier with ordinary role-assignment rights promotes themselves"
+gap); a tenant can never be left with zero active Store Owners; a
+system role can't be edited, deactivated, or hard-deleted; a custom
+role with active assignments can't be deactivated until they're removed.
+
+**Object-level tenant protection** for anything RBAC-gated is inherited
+from Phase 02/03, not reimplemented: `TenantScopedQuerySetMixin` and the
+`get_queryset()` pattern used throughout this codebase mean a
+foreign-tenant object is never in scope to check a permission against in
+the first place — it 404s before authorization is even relevant.
+
+**Frontend contract** (Phase 04 spec section 49): `GET
+/api/v1/tenants/current/` (from Phase 02/03) now also returns `roles`
+and `permissions` for the current tenant context, so a future frontend
+never computes authorization itself — it renders based on what the
+backend already decided.
+
 ## Docker
 
 ```bash
@@ -460,16 +575,29 @@ These apply to every phase, not just this one:
 15. A refresh token is never returned in a JSON response body — see
     `apps/accounts/cookies.py`. Don't add an endpoint that does.
 16. Any security-sensitive, multi-step operation (password reset, tenant
-    creation, ...) belongs in a service (`AuthService`, `TenantService`),
-    not inline in a view — see `apps/accounts/services.py` and
-    `apps/tenants/services.py` for the pattern.
+    creation, ...) belongs in a service (`AuthService`, `TenantService`,
+    `RoleService`), not inline in a view.
+17. Never check `if user.role == "..."` / compare a role name directly
+    to authorize an action — always
+    `apps.roles.engine.has_permission(user, tenant, "module.resource.action")`
+    or the `HasRBACPermission("...")` DRF permission. Role names can be
+    renamed or added to; permission codes are the stable contract.
+18. A permission code, once used anywhere in code, is never renamed —
+    add a new one instead. `Permission.code` is derived and immutable
+    for the same reason.
+19. A tenant-created custom role can never include a `platform.*`
+    permission, and the `STORE_OWNER` role can only ever be
+    granted/revoked by someone who already holds it — both enforced in
+    `RoleService`, not just at the API layer. Don't add a second code
+    path that assigns roles without these checks.
 
 ## Current Phase
 
-**Phase 03 — Authentication** is complete (see the Phase 03 report for
-full details: token strategy, revocation, security tests). No further
-business modules (products, inventory, sales, POS, employees, etc.)
-exist yet, and Phase 03 deliberately does not include full RBAC (Phase
-04) — email/password authentication only, `owner`/`member` remains the
-only role distinction. Do not start implementing later-phase modules
-against this foundation without confirming the plan.
+**Phase 04 — Roles & Permissions (RBAC)** is complete (see the Phase 04
+report for full details: permission catalog, system roles, anti-
+escalation tests). No business modules (products, inventory, sales,
+POS, employees, etc.) exist yet — Phase 04 built the authorization
+*engine* (Role, Permission, effective-permission resolution,
+`HasRBACPermission`) that those modules will use, not the modules
+themselves. Do not start implementing later-phase modules against this
+foundation without confirming the plan.

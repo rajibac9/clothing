@@ -1,0 +1,232 @@
+"""
+Idempotent RBAC bootstrap: the permission catalog + the 8 core system
+roles + their default permission grants.
+
+Deliberately a management command rather than a data migration (Phase 04
+spec section 45): the catalog below will keep growing as later phases
+add real modules, and a management command can be re-run any time
+(`python manage.py seed_rbac`) to add newly-introduced permissions/roles
+without a new migration for every catalog change. It's still schema-free
+— it only ever inserts/updates rows, so running it in CI or a deploy
+step alongside `migrate` is safe. Running it twice produces the same
+end state (get_or_create / set() throughout, never bare create()).
+"""
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from apps.roles.models import Permission, PermissionAction, Role
+
+# ---------------------------------------------------------------------------
+# Permission catalog
+#
+# One tuple per resource: (module, resource, [actions]). Deliberately
+# NOT exhaustive for every conceivable action — only what a described
+# role capability (Phase 04 spec sections 4-11) or a near-term future
+# module plausibly needs (spec section 46). New modules append here;
+# existing codes are never renamed (spec section 47 — they're stable
+# once used).
+# ---------------------------------------------------------------------------
+A = PermissionAction
+
+CATALOG = [
+    # module,       resource,        actions
+    ("platform", "tenant", [A.MANAGE]),  # covers tenant lifecycle admin, including suspension
+    ("platform", "config", [A.MANAGE]),
+    ("tenants", "tenant", [A.VIEW, A.UPDATE]),
+    ("tenants", "membership", [A.VIEW]),
+    ("roles", "role", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("roles", "assignment", [A.MANAGE]),
+    ("branches", "branch", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("warehouses", "warehouse", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("products", "category", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("inventory", "stock", [A.VIEW, A.ADJUST, A.TRANSFER, A.RECEIVE]),
+    ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
+    ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.CANCEL]),
+    ("sales", "discount", [A.APPROVE]),
+    ("pos", "sale", [A.VIEW, A.CREATE, A.VOID]),
+    ("pos", "register", [A.OPEN, A.CLOSE]),
+    ("returns", "return", [A.VIEW, A.CREATE, A.APPROVE]),
+    ("payments", "payment", [A.VIEW, A.CREATE, A.REFUND]),
+    ("expenses", "expense", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("accounting", "record", [A.VIEW, A.MANAGE, A.RECONCILE]),
+    ("accounting", "invoice", [A.VIEW, A.MANAGE, A.PRINT]),
+    ("employees", "employee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("loyalty", "program", [A.VIEW, A.MANAGE]),
+    ("reports", "sales", [A.VIEW, A.EXPORT]),
+    ("reports", "inventory", [A.VIEW, A.EXPORT]),
+    ("reports", "financial", [A.VIEW, A.EXPORT]),  # kept separate from other reports — sensitive (spec section 52)
+    ("notifications", "notification", [A.VIEW, A.MANAGE]),
+    ("integrations", "integration", [A.VIEW, A.MANAGE]),
+    ("settings", "setting", [A.VIEW, A.UPDATE]),
+]
+
+
+def _all_codes(*resources):
+    """resources: iterable of (module, resource) pairs -> every seeded
+    permission code for those resources, regardless of action."""
+    wanted = set(resources)
+    return [
+        f"{m}.{r}.{a.value if hasattr(a, 'value') else a}"
+        for m, r, actions in CATALOG
+        if (m, r) in wanted
+        for a in actions
+    ]
+
+
+def _codes_for_modules(*modules):
+    wanted = set(modules)
+    return [
+        f"{m}.{r}.{a.value if hasattr(a, 'value') else a}"
+        for m, r, actions in CATALOG
+        if m in wanted
+        for a in actions
+    ]
+
+
+NON_PLATFORM_MODULES = [m for m, _r, _a in CATALOG if m != "platform"]
+
+# ---------------------------------------------------------------------------
+# System roles: (code, name, description, permission codes)
+# ---------------------------------------------------------------------------
+SYSTEM_ROLES = [
+    (
+        "SUPER_ADMIN",
+        "Super Admin",
+        "Manages the ERPFORNEPAL platform itself. In practice, platform authority "
+        "is granted via User.is_superuser, not by holding this role — see "
+        "apps/roles/models.py's SUPER_ADMIN_ROLE_CODE docstring. This role exists "
+        "for catalog completeness and is deliberately unassignable through any "
+        "tenant-scoped API.",
+        _codes_for_modules(*[m for m, _r, _a in CATALOG]),  # everything, including platform.*
+    ),
+    (
+        "STORE_OWNER",
+        "Store Owner",
+        "Full authority over one business — everything except platform-level administration.",
+        _codes_for_modules(*NON_PLATFORM_MODULES),
+    ),
+    (
+        "STORE_MANAGER",
+        "Store Manager",
+        "Day-to-day operations: products, inventory, sales, customers — not accounting or system administration.",
+        _all_codes(
+            ("branches", "branch"),
+            ("products", "product"),
+            ("products", "category"),
+            ("inventory", "stock"),
+            ("suppliers", "supplier"),
+            ("customers", "customer"),
+            ("sales", "order"),
+            ("sales", "discount"),
+            ("pos", "sale"),
+            ("returns", "return"),
+            ("reports", "sales"),
+            ("reports", "inventory"),
+        ),
+    ),
+    (
+        "INVENTORY_MANAGER",
+        "Inventory Manager",
+        "Stock and warehouse operations — no financial permissions.",
+        _all_codes(
+            ("warehouses", "warehouse"),
+            ("inventory", "stock"),
+            ("products", "product"),
+            ("suppliers", "supplier"),
+            ("purchasing", "purchase_order"),
+            ("reports", "inventory"),
+        ),
+    ),
+    (
+        "SALES_MANAGER",
+        "Sales Manager",
+        "Sales, orders, and customers — no accounting or system administration access.",
+        _all_codes(
+            ("sales", "order"),
+            ("sales", "discount"),
+            ("customers", "customer"),
+            ("pos", "sale"),
+            ("reports", "sales"),
+        ),
+    ),
+    (
+        "CASHIER",
+        "Cashier",
+        "Focused POS access: sales, payments, permitted returns — nothing administrative or financial-reporting.",
+        [
+            "pos.sale.view",
+            "pos.sale.create",
+            "pos.register.open",
+            "pos.register.close",
+            "products.product.view",
+            "customers.customer.view",
+            "customers.customer.create",
+            "payments.payment.create",
+            "returns.return.view",
+            "returns.return.create",
+        ],
+    ),
+    (
+        "ACCOUNTANT",
+        "Accountant",
+        "Financial records, expenses, and payments — no user/role/product administration.",
+        _all_codes(
+            ("payments", "payment"),
+            ("expenses", "expense"),
+            ("accounting", "record"),
+            ("accounting", "invoice"),
+            ("reports", "financial"),
+        ),
+    ),
+    (
+        "EMPLOYEE",
+        "Employee",
+        "Restricted, general-purpose baseline — least privilege by default.",
+        ["products.product.view", "customers.customer.view"],
+    ),
+]
+
+
+class Command(BaseCommand):
+    help = "Seed the RBAC permission catalog and the 8 core system roles. Idempotent — safe to run repeatedly."
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        created_permissions = 0
+        for module, resource, actions in CATALOG:
+            for action in actions:
+                action_value = action.value if hasattr(action, "value") else action
+                _perm, created = Permission.objects.update_or_create(
+                    module=module,
+                    resource=resource,
+                    action=action_value,
+                    defaults={"name": f"{action_value.title()} {resource.replace('_', ' ').title()}", "is_system": True},
+                )
+                created_permissions += int(created)
+
+        created_roles = 0
+        for code, name, description, permission_codes in SYSTEM_ROLES:
+            role, created = Role.objects.update_or_create(
+                tenant=None,
+                code=code,
+                defaults={"name": name, "description": description, "is_system": True, "is_active": True},
+            )
+            created_roles += int(created)
+            permissions = Permission.objects.filter(code__in=permission_codes)
+            missing = set(permission_codes) - set(permissions.values_list("code", flat=True))
+            if missing:
+                self.stderr.write(self.style.WARNING(f"{code}: unknown permission codes skipped: {sorted(missing)}"))
+            role.permissions.set(permissions)
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"RBAC seed complete: {created_permissions} permission(s) created "
+                f"(catalog has {Permission.objects.count()} total), "
+                f"{created_roles} role(s) created ({Role.objects.filter(tenant=None).count()} system roles total)."
+            )
+        )

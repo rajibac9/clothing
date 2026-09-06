@@ -83,7 +83,8 @@ class TenantCurrentView(SuccessEnvelopeMixin, APIView):
 
     def get(self, request, *args, **kwargs):
         serializer = TenantContextSerializer(
-            {"tenant": request.tenant, "membership": request.tenant_membership}
+            {"tenant": request.tenant, "membership": request.tenant_membership},
+            context={"request": request},
         )
         return Response(serializer.data)
 

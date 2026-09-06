@@ -102,19 +102,30 @@ class TenantCreateSerializer(serializers.ModelSerializer):
 
 class TenantMembershipSerializer(serializers.ModelSerializer):
     user = MinimalUserSerializer(read_only=True)
+    # RBAC roles (Phase 04) held on this membership — separate from the
+    # `role` field below, which is Phase 02's own minimal owner/member
+    # flag. See apps/roles/models.py's module docstring for why both exist.
+    rbac_roles = serializers.SlugRelatedField(source="roles", slug_field="code", many=True, read_only=True)
 
     class Meta:
         model = TenantMembership
-        fields = ["id", "user", "role", "status", "joined_at", "created_at"]
+        fields = ["id", "user", "role", "rbac_roles", "status", "joined_at", "created_at"]
         read_only_fields = fields
 
 
 class TenantContextSerializer(serializers.Serializer):
-    """Response shape for GET /api/v1/tenants/current/."""
+    """
+    Response shape for GET /api/v1/tenants/current/ — the frontend
+    contract Phase 04 spec section 49 asks for: current user, tenant,
+    roles, and effective permissions in one response, so the frontend
+    never has to compute authorization itself.
+    """
 
     tenant = TenantSerializer(read_only=True)
     role = serializers.SerializerMethodField()
     membership_status = serializers.SerializerMethodField()
+    roles = serializers.SerializerMethodField()
+    permissions = serializers.SerializerMethodField()
 
     def get_role(self, obj):
         membership = obj.get("membership")
@@ -123,3 +134,16 @@ class TenantContextSerializer(serializers.Serializer):
     def get_membership_status(self, obj):
         membership = obj.get("membership")
         return membership.status if membership else None
+
+    def get_roles(self, obj):
+        membership = obj.get("membership")
+        if membership is None:
+            return ["SUPER_ADMIN"]
+        return list(membership.roles.filter(is_active=True).values_list("code", flat=True))
+
+    def get_permissions(self, obj):
+        from apps.roles.engine import get_effective_permissions
+
+        request = self.context.get("request")
+        user = request.user if request else None
+        return sorted(get_effective_permissions(user, obj.get("tenant")))

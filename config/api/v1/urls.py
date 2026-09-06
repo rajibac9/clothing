@@ -17,4 +17,5 @@ urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
     path("auth/", include("apps.accounts.urls")),
     path("", include("apps.tenants.urls")),
+    path("", include("apps.roles.urls")),
 ]
