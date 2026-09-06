@@ -51,6 +51,9 @@ CATALOG = [
     ("products", "unit", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("products", "attribute", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("products", "media", [A.MANAGE]),
+    ("products", "variant", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ARCHIVE, A.ACTIVATE]),  # Phase 07
+    ("products", "attribute_option", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 07
+    ("products", "variant_media", [A.MANAGE]),  # Phase 07
     ("inventory", "stock", [A.VIEW, A.ADJUST, A.TRANSFER, A.RECEIVE]),
     ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
@@ -138,6 +141,9 @@ SYSTEM_ROLES = [
                 ("products", "brand"),
                 ("products", "attribute"),
                 ("products", "media"),
+                ("products", "variant"),
+                ("products", "attribute_option"),
+                ("products", "variant_media"),
                 ("inventory", "stock"),
                 ("suppliers", "supplier"),
                 ("customers", "customer"),
@@ -161,6 +167,7 @@ SYSTEM_ROLES = [
             "products.product.view",
             "products.category.view",
             "products.brand.view",
+            "products.variant.view",  # inventory is tracked at variant level (Phase 07 spec section 64)
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
@@ -194,6 +201,7 @@ SYSTEM_ROLES = [
             "pos.register.open",
             "pos.register.close",
             "products.product.view",
+            "products.variant.view",  # a cashier sells a specific variant (e.g. Black/M), not just the base product
             "customers.customer.view",
             "customers.customer.create",
             "payments.payment.create",
@@ -208,7 +216,8 @@ SYSTEM_ROLES = [
         [
             "business.business.view",  # "business information needed for finance" — Phase 05 spec section 28
             "products.product.view",
-            "products.product_cost.view",  # "cost information ... if permission allows" — Phase 06 spec section 45
+            "products.variant.view",
+            "products.product_cost.view",  # "cost information ... if permission allows" — Phase 06 spec section 45; reused for variant cost too (see README)
             *_all_codes(
                 ("payments", "payment"),
                 ("expenses", "expense"),

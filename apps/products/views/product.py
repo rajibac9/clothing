@@ -6,6 +6,7 @@
     GET/POST         /api/v1/products/{id}/images/
     DELETE           /api/v1/products/{id}/images/{image_id}/
     POST             /api/v1/products/{id}/images/{image_id}/set-primary/
+    GET              /api/v1/products/{id}/variants/    (Phase 07 — read-only; write via /api/v1/variants/)
 
 `?is_active=` is deliberately NOT a product filter — Product has no
 `is_active` field (see models/choices.py's ProductStatus docstring for
@@ -25,7 +26,13 @@ from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
 
 from ..models import AttributeDefinition, Brand, Category, Product, ProductImage, Unit
-from ..serializers import ProductCreateSerializer, ProductImageSerializer, ProductSerializer, ProductUpdateSerializer
+from ..serializers import (
+    ProductCreateSerializer,
+    ProductImageSerializer,
+    ProductSerializer,
+    ProductUpdateSerializer,
+    ProductVariantSerializer,
+)
 from ..services import ProductService
 
 
@@ -203,3 +210,16 @@ class ProductViewSet(
         image = get_object_or_404(ProductImage, pk=image_id, product=product)
         image = ProductService.set_primary_image(product=product, image=image)
         return Response(ProductImageSerializer(image).data)
+
+    @action(detail=True, methods=["get"])
+    def variants(self, request, public_id=None):
+        """Read-only (Phase 07 spec section 49) — create/update/delete a
+        variant via /api/v1/variants/ instead, which is where ownership,
+        SKU/barcode, and combination validation actually live."""
+        product = self.get_object()
+        queryset = product.variants.select_related("product").prefetch_related(
+            "images", "attribute_values__attribute", "attribute_values__option"
+        )
+        page = self.paginate_queryset(queryset)
+        serializer = ProductVariantSerializer(page, many=True, context=self.get_serializer_context())
+        return self.get_paginated_response(serializer.data)

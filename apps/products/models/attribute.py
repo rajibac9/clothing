@@ -4,13 +4,25 @@ lets Fashion track Color/Size, Electronics track RAM/Storage, and
 Grocery track Weight/Expiry — all through the SAME Product model,
 without a single fashion/electronics-specific column ever touching it.
 
-Deliberately not a full EAV framework or variant engine: CHOICE options
-are a validated JSON list on the definition (not a separate table — a
-handful of option strings per attribute doesn't need one), and
-ProductAttributeValue stores its value in one of four typed columns
-based on the attribute's data_type rather than one untyped text blob —
-enough structure for future filtering/reporting to work against without
-building more than Phase 06 needs.
+Phase 06 built CHOICE options as a validated JSON list (`choices`) on
+the definition, with values stored as plain text on ProductAttributeValue
+— enough for a product-level descriptive attribute ("this laptop's
+chassis is generally black"), but NOT enough for Phase 07's variants:
+those need a stable, FK-referenceable option (for combination-signature
+generation — see models/variant.py) with its own activation state and a
+display label independent of its stable code (Phase 07 spec sections
+60-61). `AttributeOption` below is that structure, added in Phase 07.
+
+DECISION: `choices` (JSON) and `AttributeOption` (relational) now
+coexist rather than one replacing the other. `choices` continues to
+back Phase 06's ProductAttributeValue exactly as before — nothing about
+that path changed. `AttributeOption` is the ONLY value source variants
+use (via ProductVariantAttributeValue), enforced at the service layer:
+a variant-defining attribute must be CHOICE type with
+`is_variant_attribute=True` and real AttributeOption rows. An attribute
+used for both purposes ends up with its allowed values defined in two
+places — a known, documented overlap (see the Phase 07 report) rather
+than a risky migration of Phase 06's existing, tested behavior.
 """
 
 import uuid
@@ -47,7 +59,9 @@ class AttributeDefinition(TenantOwnedModel):
     is_required = models.BooleanField(default=False)
     is_filterable = models.BooleanField(default=False, help_text="Reserved for a future attribute-based filter API.")
     is_variant_attribute = models.BooleanField(
-        default=False, help_text="Reserved for a future variant engine — not used by anything yet."
+        default=False,
+        help_text="Must be True for this attribute to be usable when defining a ProductVariant "
+        "(Phase 07) — see AttributeOption below and services/variant.py.",
     )
     is_active = models.BooleanField(default=True)
 
@@ -121,3 +135,41 @@ class ProductAttributeValue(models.Model):
 
         if self.attribute.data_type == AttributeDataType.CHOICE and self.value_text not in self.attribute.choices:
             raise ValidationError({"value_text": "Value is not one of this attribute's defined choices."})
+
+
+class AttributeOption(models.Model):
+    """
+    A stable, structured value for a CHOICE attribute — Phase 07's
+    building block for variant-defining attributes (Color: Black/White,
+    Size: S/M/L, ...). Not usable for anything but CHOICE attributes;
+    enforced in clean().
+
+    `code` (stable, never renamed once used — same rule as Permission
+    codes from Phase 04) is what combination signatures and future
+    localization key off of; `value` is the display label and can change
+    freely (Phase 07 spec sections 60-61).
+    """
+
+    public_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    attribute = models.ForeignKey(AttributeDefinition, on_delete=models.CASCADE, related_name="options")
+    value = models.CharField(max_length=100, help_text="Display label, e.g. 'Black'.")
+    code = models.SlugField(max_length=100, help_text="Stable identifier, e.g. 'black'. Never renamed once used.")
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["attribute_id", "sort_order", "value"]
+        constraints = [
+            models.UniqueConstraint(Lower("code"), "attribute", name="unique_option_code_per_attribute_ci"),
+        ]
+        indexes = [models.Index(fields=["attribute", "is_active"])]
+
+    def __str__(self):
+        return f"{self.attribute.name}: {self.value}"
+
+    def clean(self):
+        super().clean()
+        if self.attribute_id and self.attribute.data_type != AttributeDataType.CHOICE:
+            raise ValidationError("Options can only be added to a CHOICE attribute.")

@@ -4,7 +4,8 @@ A multi-tenant General Retail ERP platform backend. This repository has
 completed **Phase 01 (backend foundation)**, **Phase 02
 (multi-tenancy)**, **Phase 03 (authentication)**, **Phase 04
 (roles & permissions)**, **Phase 05 (business, branches &
-warehouses)**, and **Phase 06 (product catalog)** — see
+warehouses)**, **Phase 06 (product catalog)**, and **Phase 07 (product
+variants & attribute values)** — see
 [Development Rules](#development-rules) before adding anything beyond
 what's already here.
 
@@ -56,6 +57,16 @@ as schema — see [Product Catalog](#product-catalog-phase-06) below.
 **No further business modules (inventory, suppliers, purchasing, sales,
 POS, customers, etc.) exist yet** — Phase 06 builds what a product *is*,
 not what happens to it (stock, orders, pricing rules).
+
+Phase 07 added product variants: `ProductVariant` (Color+Size/Storage-
+style sellable SKUs under one parent `Product`), `AttributeOption` (a
+relational option table for variant-usable CHOICE attributes, alongside
+Phase 06's existing free-text `choices` JSON), a deterministic
+combination-uniqueness signature, price inheritance from parent to
+variant, and per-variant media — see
+[Product Variants](#product-variants-phase-07) below. **No inventory,
+stock levels, or order-facing modules exist yet** — Phase 07 builds what
+a *sellable unit* of a product is, not what happens to its stock.
 
 ## Technology Stack
 
@@ -140,13 +151,13 @@ ERPFORNEPAL/
 │   │   ├── services.py               # WarehouseService — same pattern as BranchService + branch validation
 │   │   ├── serializers.py, views.py, urls.py, admin.py
 │   │   └── tests/
-│   └── products/                  # Product catalog: Product, Category, Brand, Unit, Attributes (Phase 06)
-│       ├── models/                  # product.py, category.py, brand.py, unit.py, attribute.py, media.py, choices.py
-│       ├── services/                 # ProductService, CategoryService, BrandService, UnitService, AttributeService
+│   └── products/                  # Product catalog + variants: Product, Category, Brand, Unit, Attributes (Phase 06), ProductVariant (Phase 07)
+│       ├── models/                  # product.py, category.py, brand.py, unit.py, attribute.py (+ AttributeOption), variant.py, media.py, base.py (ProductOwnedModel), choices.py
+│       ├── services/                 # ProductService, CategoryService, BrandService, UnitService, AttributeService, AttributeOptionService, ProductVariantService, identifiers.py (shared SKU/barcode uniqueness)
 │       ├── serializers/, views/       # split into one module per resource — see each __init__.py
 │       ├── management/commands/seed_units.py  # idempotent system-unit seed (PCS, KG, L, ...)
 │       ├── urls.py, admin.py
-│       └── tests/                    # product/category/brand/unit/attribute/media CRUD, RBAC, cross-tenant security
+│       └── tests/                    # product/category/brand/unit/attribute/media CRUD + variant/attribute-option CRUD, combinations, media, RBAC, cross-tenant security
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -297,6 +308,16 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH/DELETE | `/api/v1/units/{id}/`     | Yes‡ | System units are read-only (400 on write) |
 | GET/POST | `/api/v1/attributes/`              | Yes‡ | `data_type`: text/number/boolean/date/choice |
 | GET/PATCH/DELETE | `/api/v1/attributes/{id}/`| Yes‡ | |
+| GET/POST | `/api/v1/attribute-options/`       | Yes‡ | Options for a CHOICE, variant-usable attribute (`attribute_id`, `value`) |
+| GET/PATCH/DELETE | `/api/v1/attribute-options/{id}/` | Yes‡ | DELETE deactivates |
+| GET/POST | `/api/v1/variants/`                | Yes‡ | `?product=` `?sku=` `?barcode=` `?status=` `?search=` `?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/variants/{id}/` | Yes‡ | DELETE archives (status → `archived`), never a hard delete |
+| POST   | `/api/v1/variants/{id}/activate/`    | Yes‡ | `draft`/`inactive` → `active` |
+| POST   | `/api/v1/variants/{id}/deactivate/`  | Yes‡ | `active` → `inactive` |
+| GET/POST | `/api/v1/variants/{id}/images/`    | Yes‡ | List / add a variant-specific image; the first added becomes primary automatically |
+| DELETE | `/api/v1/variants/{id}/images/{img}/`| Yes‡ | Remove an image (needs `products.variant_media.manage`) |
+| POST   | `.../variants/{id}/images/{img}/set-primary/` | Yes‡ | Atomically promote one image to primary |
+| GET    | `/api/v1/products/{id}/variants/`    | Yes‡ | Read-only, paginated list of one product's variants (nested under the parent) |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed (`{mid}`, a membership's
@@ -728,6 +749,147 @@ attached to a product — a foreign tenant's real id 404s rather than
 silently succeeding, in one shared `_resolve()` helper on
 `ProductViewSet` rather than duplicated per field.
 
+## Product Variants (Phase 07)
+
+**`ProductVariant` is a sellable child of `Product`, not a second
+product type.** A T-shirt product with Black/White × S/M/L becomes one
+`Product` plus six `ProductVariant` rows; a product with nothing to
+vary (most grocery/simple SKUs) just has zero variants and keeps
+selling directly off the parent — both are first-class, permanent
+states, not a migration path from one to the other.
+
+**Tenant ownership via `ProductOwnedModel`, not a redundant `tenant`
+FK.** `apps/products/models/base.py` adds `ProductOwnedModel`
+(`apps.tenants.models.TenantOwnedModel`'s sibling one level deeper,
+following the exact precedent `BusinessOwnedModel` set in Phase 05) —
+`ProductVariant.for_tenant(tenant)` resolves through `product__tenant`
+instead of carrying its own `tenant` column that could disagree with
+`variant.product.tenant`. `apps.tenants.mixins.TenantScopedQuerySetMixin`
+works unchanged because the method name/signature match.
+**Deliberate exception:** the FK `ProductVariant.product` is redeclared
+with an explicit `related_name="variants"` rather than the abstract
+base's generic `%(class)ss` pattern — the rest of the codebase (this
+phase's services, and Phase 06's own `ProductSerializer.has_variants`)
+already assumed `product.variants`, and letting the generic name win
+would have been a silent, easy-to-miss regression.
+
+**Attribute architecture: two coexisting representations, by design.**
+Phase 06 already gave `AttributeDefinition` a free-text `choices` JSON
+list, validated but never referentially checked. Phase 07 adds
+`AttributeOption` — one row per selectable value, with its own
+case-insensitive-unique `code` per attribute
+(`UniqueConstraint(Lower("code"), "attribute", ...)`) — because a
+variant needs a stable, referenceable option row (for the combination
+signature and for future inventory/pricing keyed off a specific
+option), not a string re-parsed out of JSON on every request. Rather
+than migrate/replace Phase 06's `choices` field (and risk its own
+tested validation), the two now coexist: a CHOICE attribute usable for
+variants still needs non-empty `choices` (Phase 06's `clean()`,
+untouched) *and* needs `AttributeOption` rows created for each of those
+values before a variant can reference one. This tradeoff — a small
+duplication of "the same list, in two shapes" — is documented in
+`apps/products/models/attribute.py`'s module docstring and called out
+here as technical debt (see below) rather than silently glossed over.
+
+**Combination uniqueness — a normalized signature, not raw row
+comparison.** `services/variant.py:compute_combination_signature()`
+takes a set of `(attribute_code, option_code)` pairs, lowercases and
+sorts them by attribute code, and joins them into one deterministic
+string (`"color:black|size:m"`) — order-of-input-independent, so
+`{Size: M, Color: Black}` and `{Color: Black, Size: M}` collide
+correctly. Stored on `ProductVariant.combination_signature`, an
+internal-only field never serialized in any API response, enforced by
+`UniqueConstraint(fields=["product", "combination_signature"])` — the
+real backstop — with a service-level pre-check (this project's
+recurring explicit-uniqueness-precheck pattern, see Development Rule
+22) turning a real duplicate into a clean 400 instead of a raw 500. An
+attribute-less "default" variant is a first-class case too: its
+signature is `""`, and a product can have at most one of them, enforced
+by the exact same constraint.
+
+**"Required attributes" without a new relevance-declaration model.**
+The spec describes a product declaring which attributes are relevant,
+then requiring every variant to supply them. Rather than add a new
+Product↔AttributeDefinition table for that, this implementation derives
+the rule from the product's own data: **the first variant created for a
+product establishes its attribute dimensions** (e.g. Color+Size); every
+later variant of that product must use exactly that same attribute set
+(different *option values* are fine — a different *set of attributes*
+is not). This gets the same practical guarantee with no new table and
+matches how real retail/e-commerce systems behave in practice — a
+product's variant axes don't change variant-by-variant. See
+`services/variant.py`'s module docstring; documented here as a
+deliberate scope simplification, not an oversight.
+
+**SKU and barcode share one namespace across `Product` and
+`ProductVariant`.** `apps/products/services/identifiers.py` centralizes
+`check_sku_unique_for_tenant`/`check_barcode_unique_for_tenant`, each
+checking *both* tables for the tenant — a variant can never claim a SKU
+a plain product (or another variant) already has, and vice versa.
+Phase 06's `ProductService` was retrofitted to call the same functions
+rather than keep its own separate, narrower check.
+
+**Price inheritance, not copying.** `cost_price`/`selling_price`/
+`compare_at_price` are all nullable on `ProductVariant`; the read-only
+`effective_cost_price`/`effective_selling_price`/
+`effective_compare_at_price` properties fall back to the parent
+Product's own price whenever the variant's own field is `None`. A
+variant only needs its own price when it genuinely differs (e.g. the
+256GB storage option costs more) — most variants inherit silently, and
+the serializer only ever exposes the `effective_*` values for anything
+display/checkout-facing, alongside the raw (possibly-`None`) fields for
+editing.
+
+**Cost-price visibility** reuses Phase 06's exact gate —
+`products.product_cost.view`, checked inside
+`ProductVariantSerializer.to_representation()`, the same permission
+code (not a second one) since it's the same underlying sensitivity
+regardless of which model the price lives on.
+
+**Media**: `ProductVariantImage` mirrors `ProductImage`'s exact shape
+and service pattern (first image becomes primary automatically, only
+one primary at a time, atomic promotion) but is entirely independent —
+a variant with no images of its own does not fall back to or inherit
+the parent product's images; both image sets are simply, separately
+queryable, since a variant's real-world photo (e.g. the actual red
+shirt) is rarely interchangeable with the product's generic listing photo.
+
+**Status and effective availability.** `ProductVariant.status` follows
+the same `draft`/`active`/`inactive`/`archived` lifecycle and
+`VALID_STATUS_TRANSITIONS` allow-list Phase 06 established for
+`Product` — no parallel boolean. `is_effectively_active` is `True` only
+when *both* the variant's own status is `active` *and* its parent
+product's status is `active`: deactivating a product cascades to
+"effectively unavailable" for every variant without changing any
+variant's own stored `status` (so re-activating the product instantly
+restores each variant to whatever state it already had — no state is
+lost or force-reset).
+
+**Database constraints added this phase**: `AttributeOption` —
+`UniqueConstraint(Lower("code"), "attribute")`; `ProductVariant` —
+`UniqueConstraint(fields=["product", "combination_signature"])`, plus
+the same `UniqueConstraint(Lower("sku"), "tenant")` /
+`UniqueConstraint(Lower("barcode"), "tenant")` shape Phase 06 used for
+`Product` (through `ProductOwnedModel`'s tenant-resolution);
+`ProductVariantAttributeValue` — `UniqueConstraint(fields=["variant",
+"attribute"])` (one value per attribute per variant, mirroring the
+in-code duplicate-attribute check as defense in depth).
+
+**RBAC**: new permissions `products.variant.{view,create,update,delete,
+activate,deactivate}`, `products.attribute_option.{view,create,update,
+delete}`, and `products.variant_media.manage` — seeded into the
+existing catalog via `seed_rbac`. Store Manager/Inventory Manager get
+full variant + attribute-option management; Cashier gets `view` only
+(so POS-style flows can read prices/attributes but never restructure
+the catalog); Accountant keeps `products.product_cost.view` (already
+covers variants, since it's the same permission code).
+
+**Security**: every variant/attribute-option endpoint is reached
+through `TenantScopedQuerySetMixin`, so a foreign tenant's variant or
+attribute 404s before RBAC is even evaluated — the same
+defense-in-depth chain Phase 04–06 established, applied unchanged one
+level deeper into `product__tenant`.
+
 ## Docker
 
 ```bash
@@ -841,14 +1003,35 @@ These apply to every phase, not just this one:
     `to_representation()`, not a second serializer class — one gating
     point covers list and retrieve alike. Follow this pattern for the
     next sensitive field a future module introduces.
+26. A model reached through `Product` (`ProductVariant` and whatever
+    comes after) inherits `apps.products.models.base.ProductOwnedModel`,
+    not `TenantOwnedModel` directly — see
+    [Product Variants](#product-variants-phase-07) for why a second,
+    independent `tenant` FK at that level would risk disagreeing with
+    the one true path through `product.tenant`. If the abstract base's
+    generic `related_name="%(class)ss"` doesn't match a name already
+    used elsewhere in the codebase (it won't, usually — check first),
+    redeclare the FK explicitly rather than let a silent mismatch become
+    an `AttributeError` regression, the way `ProductVariant.product`
+    does with `related_name="variants"`.
+27. A client-supplied natural key shared across more than one model
+    (SKU/barcode across `Product` and `ProductVariant`) gets ONE shared
+    uniqueness-check module (`apps/products/services/identifiers.py`),
+    never two independent per-model checks that could silently drift
+    out of sync with each other.
+28. A combination/composite-uniqueness rule (variant attribute sets,
+    or anything like it) should be normalized into one deterministic,
+    internal-only signature field before comparison — never compared as
+    raw, order-sensitive rows. See `compute_combination_signature()`.
 
 ## Current Phase
 
-**Phase 06 — Product Catalog** is complete (see the Phase 06 report for
-full details: the tenant-ownership decision, models, RBAC integration,
-security tests). No further business modules (inventory, suppliers,
-purchasing, sales, POS, customers, etc.) exist yet — Phase 06 built what
-a product *is* (identity, organization, attributes, media), not
-anything that happens to it (stock levels, pricing rules, orders). Do
-not start implementing later-phase modules against this foundation
-without confirming the plan.
+**Phase 07 — Product Variants & Attribute Values** is complete (see the
+Phase 07 report for full details: the `AttributeOption`/`choices`
+coexistence decision, the combination-signature uniqueness strategy,
+price inheritance, RBAC integration, security tests). No inventory,
+stock-level, or order-facing modules exist yet — Phase 07 built what a
+*sellable unit* of a product is (a specific Color/Size/Storage
+combination, its own optional price and media), not what happens to its
+stock or how it's sold. Do not start implementing later-phase modules
+against this foundation without confirming the plan.

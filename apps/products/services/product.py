@@ -23,6 +23,7 @@ from django.utils.text import slugify
 from common.exceptions.exceptions import ApplicationError
 
 from ..models import AttributeDataType, Product, ProductAttributeValue, ProductImage, ProductStatus
+from .identifiers import check_barcode_unique_for_tenant, check_sku_unique_for_tenant
 
 logger = logging.getLogger("erpfornepal.products")
 
@@ -57,27 +58,14 @@ def _resolve_product_slug(tenant, name, preferred_slug=None):
 
 
 def _check_sku_unique(tenant, sku, *, exclude_pk=None):
-    qs = Product.objects.filter(tenant=tenant, sku__iexact=sku)
-    if exclude_pk is not None:
-        qs = qs.exclude(pk=exclude_pk)
-    if qs.exists():
-        raise ApplicationError(f"A product with SKU '{sku}' already exists in this tenant.")
+    # Phase 07 extended this to also check ProductVariant.sku — a single
+    # tenant-wide namespace of sellable-unit identifiers, not two
+    # independent ones (spec section 12). See services/identifiers.py.
+    check_sku_unique_for_tenant(tenant, sku, exclude_product_pk=exclude_pk)
 
 
 def _check_barcode_unique(tenant, barcode, *, exclude_pk=None):
-    """Same reasoning as _check_sku_unique — and the same reason it's
-    needed at all: full_clean() doesn't reliably validate the
-    expression-based UniqueConstraint(Lower("barcode"), ...) this
-    project uses, so a real duplicate would otherwise only surface as an
-    unhandled 500 at INSERT time. An empty barcode is never checked —
-    the DB constraint itself is conditioned on `barcode__gt=""`."""
-    if not barcode:
-        return
-    qs = Product.objects.filter(tenant=tenant, barcode__iexact=barcode)
-    if exclude_pk is not None:
-        qs = qs.exclude(pk=exclude_pk)
-    if qs.exists():
-        raise ApplicationError(f"A product with barcode '{barcode}' already exists in this tenant.")
+    check_barcode_unique_for_tenant(tenant, barcode, exclude_product_pk=exclude_pk)
 
 
 def _validate_relation(tenant, obj, *, label, allow_system=False):

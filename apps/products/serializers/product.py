@@ -45,6 +45,10 @@ class ProductSerializer(serializers.ModelSerializer):
     primary_image = serializers.SerializerMethodField()
     images = ProductImageSerializer(many=True, read_only=True)
     attributes = ProductAttributeValueSerializer(source="attribute_values", many=True, read_only=True)
+    has_variants = serializers.SerializerMethodField(
+        help_text="Derived from whether any ProductVariant rows exist (Phase 07) — never a stored flag "
+        "that could drift out of sync (spec section 30)."
+    )
 
     class Meta:
         model = Product
@@ -65,6 +69,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "compare_at_price",
             "tax_inclusive",
             "status",
+            "has_variants",
             "metadata",
             "primary_image",
             "images",
@@ -76,12 +81,16 @@ class ProductSerializer(serializers.ModelSerializer):
             "id",
             "slug",
             "status",
+            "has_variants",
             "primary_image",
             "images",
             "attributes",
             "created_at",
             "updated_at",
         ]
+
+    def get_has_variants(self, obj):
+        return obj.variants.exists()
 
     def get_category_id(self, obj):
         return str(obj.category.public_id) if obj.category_id else None
