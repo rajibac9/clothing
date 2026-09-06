@@ -1,8 +1,9 @@
 # ERPFORNEPAL
 
-A multi-tenant General Retail ERP platform backend. This repository is the
-**Phase 01 foundation only** — see [Development Rules](#development-rules)
-before adding anything beyond what's already here.
+A multi-tenant General Retail ERP platform backend. This repository has
+completed **Phase 01 (backend foundation)** and **Phase 02
+(multi-tenancy)** — see [Development Rules](#development-rules) before
+adding anything beyond what's already here.
 
 ## Project Overview
 
@@ -13,11 +14,16 @@ not one architecture per industry. Products, categories, attributes,
 pricing, inventory, and reporting are all meant to be configuration on top
 of a common data model, added in later phases.
 
-Phase 01 delivers the backend skeleton every later phase builds on: a
+Phase 01 delivered the backend skeleton every later phase builds on: a
 Django + DRF project wired to PostgreSQL, environment-based settings,
 versioned API structure, a health check, centralized logging and error
-handling, CORS, a testing setup, and Docker support. **No business
-modules (products, inventory, sales, customers, tenants, etc.) exist yet.**
+handling, CORS, a testing setup, and Docker support.
+
+Phase 02 added the platform's multi-tenancy foundation: a shared
+PostgreSQL database with strict, backend-enforced tenant isolation — see
+[Multi-Tenancy](#multi-tenancy-phase-02) below. **No further business
+modules (products, inventory, sales, customers, suppliers, etc.) exist
+yet.**
 
 ## Technology Stack
 
@@ -59,12 +65,21 @@ ERPFORNEPAL/
 │   ├── urls.py                # Root URLConf (admin/ + api/)
 │   ├── wsgi.py
 │   └── asgi.py
-├── apps/                      # Business/domain apps live here (Phase 02+). Empty for now.
+├── apps/                      # Business/domain apps live here, one per directory
+│   └── tenants/                   # Multi-tenancy: Tenant, TenantMembership (Phase 02)
+│       ├── models/                 # tenant.py, membership.py, base.py (TenantOwnedModel), choices.py
+│       ├── context.py               # resolve_tenant_context() — the tenant-resolution mechanism
+│       ├── permissions.py           # HasTenantContext, IsTenantOwnerOrSuperAdmin
+│       ├── mixins.py                # TenantScopedQuerySetMixin (for future tenant-owned models)
+│       ├── services.py              # TenantService — transactional tenant/membership creation
+│       ├── serializers.py, views.py, urls.py, admin.py
+│       └── tests/                   # models, services, context, API, cross-tenant security
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
+│   ├── mixins.py              # SuccessEnvelopeMixin (project-wide response envelope)
 │   ├── pagination/            # StandardResultsSetPagination
-│   ├── permissions/           # (empty — real permissions arrive with Phase 02 tenancy)
+│   ├── permissions/           # IsSuperAdmin (generic platform-administrator check)
 │   ├── utilities/             # APIResponse success-envelope helper
 │   └── validators/            # (empty — added as cross-cutting validators are needed)
 ├── tests/
@@ -142,31 +157,59 @@ above is enough for local work. Deployments must set
 
 ## Running Tests
 
-Either the Django test runner:
-
-```bash
-python manage.py test
-```
-
-or pytest (configured via `pytest.ini`):
+Either pytest (configured via `pytest.ini` to use `config.settings.test`):
 
 ```bash
 pytest
+```
+
+or the Django test runner (point it at the same fast test settings —
+otherwise it defaults to `config.settings.development`'s full-strength
+password hasher, which makes a suite that creates many users far slower
+for no benefit in a test run):
+
+```bash
+DJANGO_SETTINGS_MODULE=config.settings.test python manage.py test
 ```
 
 ## API
 
 All API routes are versioned under `/api/v1/`.
 
-| Method | Endpoint           | Auth required | Description                     |
-|--------|---------------------|:--------------:|----------------------------------|
-| GET    | `/api/v1/health/`   | No             | Liveness check → `{"status": "ok"}` |
+| Method | Endpoint                            | Auth required | Description |
+|--------|--------------------------------------|:---:|---|
+| GET    | `/api/v1/health/`                    | No  | Liveness check → `{"status": "ok"}` |
+| GET    | `/api/v1/tenants/`                   | Yes | List tenants you're an active member of (all tenants, if Super Admin) |
+| POST   | `/api/v1/tenants/`                   | Yes† | Create a tenant; creator becomes its Owner (Super Admin only†) |
+| GET    | `/api/v1/tenants/{id}/`              | Yes | Retrieve a tenant — 404 if you're not an active member |
+| PATCH  | `/api/v1/tenants/{id}/`              | Yes† | Update a tenant (Owner member or Super Admin only†) |
+| GET    | `/api/v1/tenants/current/`           | Yes | Resolve the tenant selected via the `X-Tenant-ID` header |
+| GET    | `/api/v1/tenants/{id}/members/`      | Yes | List a tenant's memberships (active members only) |
 
-Every other endpoint added in later phases requires authentication by
-default (`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`) unless it
-explicitly opts out, the way the health check does.
+`{id}` is always the tenant's `public_id` (UUID) — never the internal
+database primary key, which is never exposed. † = also requires the
+specific tenant/platform authorization described in
+[Multi-Tenancy](#multi-tenancy-phase-02) below, not just being logged in.
+
+Every endpoint requires authentication by default
+(`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`) unless it explicitly
+opts out, the way the health check does.
 
 ### Response shape
+
+Single-object success responses (retrieve/create/update) are wrapped by
+`common.mixins.SuccessEnvelopeMixin`:
+
+```json
+{ "success": true, "message": "", "data": { "id": "...", "name": "..." } }
+```
+
+Paginated list responses keep DRF's own shape instead — wrapping it a
+second time would only make pagination awkward for frontend clients:
+
+```json
+{ "count": 2, "next": null, "previous": null, "results": [ /* ... */ ] }
+```
 
 Errors (from the centralized exception handler) are always:
 
@@ -178,10 +221,68 @@ Errors (from the centralized exception handler) are always:
 }
 ```
 
-`errors` is omitted when there's nothing field-specific to report.
-Business endpoints in later phases return success responses via
-`common.utilities.response.APIResponse.success(...)` for the same
-consistency on the success side.
+`errors` is omitted when there's nothing field-specific to report. Any
+future ViewSet should mix in `SuccessEnvelopeMixin` to keep this
+consistent — see `apps/tenants/views.py` for the pattern.
+
+## Multi-Tenancy (Phase 02)
+
+**Architecture: shared PostgreSQL database, shared schema, strict
+application-level tenant isolation.** Every business (`Tenant`) is a row,
+not a separate database — the boundary is enforced entirely in code, not
+by infrastructure. This keeps the platform simple to operate at low/medium
+scale while remaining able to evolve toward per-tenant database isolation
+later for a large enterprise customer, without a rewrite: nothing about
+the tenant-scoping pattern below assumes single-database storage.
+
+**Tenant vs. Membership vs. User.** A `Tenant` is the business/store
+itself (name, slug, status, currency, timezone, ...). A `User` is a
+platform login, independent of any business. `TenantMembership` is the
+join between them, carrying a `role` (`owner`/`member`) and a `status`
+(`active`/`invited`/`suspended`/`removed`). A user can belong to multiple
+tenants with different roles in each — this is why there is no
+`tenant_id` on `User`.
+
+**Tenant context resolution — how a request knows which business it's
+acting on.** A client sends `X-Tenant-ID: <tenant public_id>` to say
+which business it wants to act as. That header is a *selection*, never
+*authorization*: `apps.tenants.context.resolve_tenant_context()` looks up
+the tenant and then verifies the authenticated user holds an `ACTIVE`
+membership in it before attaching `request.tenant` /
+`request.tenant_membership`. A view opts into this by including
+`HasTenantContext` in `permission_classes` — it is deliberately not
+global middleware; see the docstring in `context.py` for why (in short:
+middleware runs before DRF's own authentication classes resolve
+`request.user` for anything but session auth, so it would silently break
+the day token/JWT auth is added). `GET /api/v1/tenants/current/` is the
+concrete, working example every future tenant-scoped endpoint
+(products, sales, inventory, ...) should follow.
+
+**Tenant-owned data (future models).** Products, customers, suppliers,
+sales, inventory, warehouses, branches, expenses, and similar business
+data will all inherit `apps.tenants.models.TenantOwnedModel`, which
+supplies the `tenant` FK, `created_at`/`updated_at`, and a
+`.for_tenant(tenant)` queryset method — paired with
+`apps.tenants.mixins.TenantScopedQuerySetMixin` in a ViewSet, so
+`Product.objects.all()` is never what a request actually executes.
+**Global data** — Django's own permission/content-type tables, and any
+future system-wide configuration or reference data — does *not* inherit
+it. `Tenant` and `TenantMembership` themselves don't either: they're the
+platform layer that *defines* the tenant boundary, not data owned within
+one.
+
+**Uniqueness is tenant-scoped, not global.** Two different tenants may
+both use SKU `SHIRT001`; that must be allowed. Future tenant-owned models
+should use `UniqueConstraint(fields=["tenant", "<natural key>"], ...)`,
+never a bare unique constraint on the natural key alone — see the
+docstring on `TenantOwnedModel` for the pattern.
+
+**Super Admin vs. tenant Owner.** A Super Admin (`User.is_superuser`)
+manages the platform itself — can see and modify every tenant. A tenant
+Owner (`TenantMembership.role == "owner"`) manages one or more
+*businesses* they belong to, with no platform-wide authority. Phase 02
+does not build a full RBAC system — that's Phase 04 — `owner`/`member` is
+deliberately the only role distinction enforced right now.
 
 ## Docker
 
@@ -228,10 +329,24 @@ These apply to every phase, not just this one:
 10. Don't hard-code assumptions that don't hold across retail verticals:
     one branch, one product type, one currency, one country, one
     language. Configuration, not code, should express those differences.
+11. Every future tenant-owned model inherits
+    `apps.tenants.models.TenantOwnedModel` and is accessed through
+    `apps.tenants.mixins.TenantScopedQuerySetMixin` in its views. Never
+    write a business-data queryset that isn't scoped to `request.tenant`.
+12. Never trust a client-supplied tenant/user/owner identifier as proof
+    of authorization — `apps.tenants.context.resolve_tenant_context()` is
+    the only code path allowed to decide "which tenant is this request
+    allowed to act as".
+13. A global uniqueness constraint on a tenant-owned model's natural key
+    (SKU, invoice number, ...) is almost always wrong — scope it to
+    `(tenant, <natural key>)` instead.
 
 ## Current Phase
 
-**Phase 01 — Backend Foundation.** No business modules (tenants, users,
-products, inventory, sales, POS, etc.) exist yet. See the project's phase
-plan for what's coming next; do not start implementing later-phase
+**Phase 02 — Multi-Tenancy** is complete (see the Phase 02 report for
+full details: cross-tenant isolation tests, security checklist, and
+architectural decisions). No further business modules (products,
+inventory, sales, POS, employees, etc.) exist yet, and Phase 02
+deliberately does not include full RBAC (Phase 04), self-service tenant
+signup, or branches/warehouses. Do not start implementing later-phase
 modules against this foundation without confirming the plan.

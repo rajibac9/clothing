@@ -64,10 +64,11 @@ THIRD_PARTY_APPS = [
     "corsheaders",
 ]
 
-# Business/domain apps live under `apps/`. None exist yet — Phase 01 is
-# foundation only. Later phases append their app labels here, e.g.
-# "apps.tenants", "apps.products".
-LOCAL_APPS = []
+# Business/domain apps live under `apps/`, appended here as later phases
+# introduce them.
+LOCAL_APPS = [
+    "apps.tenants",
+]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
