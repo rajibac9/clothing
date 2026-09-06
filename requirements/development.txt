@@ -1,0 +1,18 @@
+# =============================================================================
+# Development-only dependencies
+# Testing, debugging, and developer-experience tools.
+# =============================================================================
+-r base.txt
+
+# Test runner integration with Django + coverage reporting
+pytest==8.3.4
+pytest-django==4.9.0
+pytest-cov==6.0.0
+
+# In-browser request/SQL debugging while developing locally
+django-debug-toolbar==4.4.6
+
+# Code style / static analysis
+flake8==7.1.1
+black==24.10.0
+isort==5.13.2

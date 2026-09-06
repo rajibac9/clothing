@@ -1,0 +1,11 @@
+# =============================================================================
+# Production-only dependencies
+# Kept minimal and deliberate.
+# =============================================================================
+-r base.txt
+
+# Production WSGI server
+gunicorn==23.0.0
+
+# Serves static files efficiently without a separate web server/CDN in front
+whitenoise==6.8.2

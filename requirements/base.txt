@@ -1,0 +1,19 @@
+# =============================================================================
+# Core application dependencies
+# Required in every environment (development, staging, production).
+# =============================================================================
+
+# Web framework
+Django==5.2.17
+
+# REST API framework
+djangorestframework==3.16.1
+
+# PostgreSQL database driver
+psycopg2-binary==2.9.10
+
+# Environment variable / .env management
+django-environ==0.12.0
+
+# CORS handling (ERP frontend / POS / e-commerce will call this API cross-origin)
+django-cors-headers==4.7.0

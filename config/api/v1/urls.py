@@ -1,0 +1,18 @@
+"""
+API v1 routes.
+
+Business-module routes (products, sales, inventory, ...) are added here by
+later phases, one `include()` per app, e.g.:
+
+    path("products/", include("apps.products.urls")),
+
+Phase 01 registers only the health check.
+"""
+
+from django.urls import path
+
+from .views import HealthCheckView
+
+urlpatterns = [
+    path("health/", HealthCheckView.as_view(), name="health-check"),
+]

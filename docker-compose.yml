@@ -1,0 +1,51 @@
+# Local development stack: Django + PostgreSQL.
+#
+# Redis/Celery are intentionally not included yet — Phase 01 has no
+# background jobs to run. They get added as a service here once a later
+# phase actually needs them.
+#
+# Usage:
+#   docker compose up --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-erpfornepal}
+      POSTGRES_USER: ${POSTGRES_USER:-erpfornepal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erpfornepal_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erpfornepal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      args:
+        REQUIREMENTS_FILE: requirements/development.txt
+    restart: unless-stopped
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      # Override .env's POSTGRES_HOST: inside compose the DB is reachable
+      # by service name, not localhost.
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
