@@ -37,6 +37,7 @@ CATALOG = [
     ("tenants", "membership", [A.VIEW]),
     ("roles", "role", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("roles", "assignment", [A.MANAGE]),
+    ("business", "business", [A.VIEW, A.CREATE, A.UPDATE]),  # Phase 05
     ("branches", "branch", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("warehouses", "warehouse", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("products", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
@@ -113,34 +114,43 @@ SYSTEM_ROLES = [
     (
         "STORE_MANAGER",
         "Store Manager",
-        "Day-to-day operations: products, inventory, sales, customers — not accounting or system administration.",
-        _all_codes(
-            ("branches", "branch"),
-            ("products", "product"),
-            ("products", "category"),
-            ("inventory", "stock"),
-            ("suppliers", "supplier"),
-            ("customers", "customer"),
-            ("sales", "order"),
-            ("sales", "discount"),
-            ("pos", "sale"),
-            ("returns", "return"),
-            ("reports", "sales"),
-            ("reports", "inventory"),
-        ),
+        "Day-to-day operations: products, inventory, sales, customers. Can VIEW the business's "
+        "structure (business profile, branches, warehouses) but not restructure it — that's an "
+        "Owner-level decision (Phase 05 spec section 28).",
+        [
+            "business.business.view",
+            "branches.branch.view",
+            "warehouses.warehouse.view",
+            *_all_codes(
+                ("products", "product"),
+                ("products", "category"),
+                ("inventory", "stock"),
+                ("suppliers", "supplier"),
+                ("customers", "customer"),
+                ("sales", "order"),
+                ("sales", "discount"),
+                ("pos", "sale"),
+                ("returns", "return"),
+                ("reports", "sales"),
+                ("reports", "inventory"),
+            ),
+        ],
     ),
     (
         "INVENTORY_MANAGER",
         "Inventory Manager",
         "Stock and warehouse operations — no financial permissions.",
-        _all_codes(
-            ("warehouses", "warehouse"),
-            ("inventory", "stock"),
-            ("products", "product"),
-            ("suppliers", "supplier"),
-            ("purchasing", "purchase_order"),
-            ("reports", "inventory"),
-        ),
+        [
+            "branches.branch.view",
+            *_all_codes(
+                ("warehouses", "warehouse"),
+                ("inventory", "stock"),
+                ("products", "product"),
+                ("suppliers", "supplier"),
+                ("purchasing", "purchase_order"),
+                ("reports", "inventory"),
+            ),
+        ],
     ),
     (
         "SALES_MANAGER",
@@ -159,6 +169,7 @@ SYSTEM_ROLES = [
         "Cashier",
         "Focused POS access: sales, payments, permitted returns — nothing administrative or financial-reporting.",
         [
+            "branches.branch.view",  # "view required branch information" — Phase 05 spec section 28
             "pos.sale.view",
             "pos.sale.create",
             "pos.register.open",
@@ -174,14 +185,17 @@ SYSTEM_ROLES = [
     (
         "ACCOUNTANT",
         "Accountant",
-        "Financial records, expenses, and payments — no user/role/product administration.",
-        _all_codes(
-            ("payments", "payment"),
-            ("expenses", "expense"),
-            ("accounting", "record"),
-            ("accounting", "invoice"),
-            ("reports", "financial"),
-        ),
+        "Financial records, expenses, and payments — no user/role/product/warehouse administration.",
+        [
+            "business.business.view",  # "business information needed for finance" — Phase 05 spec section 28
+            *_all_codes(
+                ("payments", "payment"),
+                ("expenses", "expense"),
+                ("accounting", "record"),
+                ("accounting", "invoice"),
+                ("reports", "financial"),
+            ),
+        ],
     ),
     (
         "EMPLOYEE",

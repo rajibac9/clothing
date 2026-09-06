@@ -8,28 +8,17 @@ inherit TenantOwnedModel. See models/base.py for that base class.
 """
 
 import uuid
-from zoneinfo import available_timezones
 
-from django.core.exceptions import ValidationError
-from django.core.validators import RegexValidator
 from django.db import models
 
+from common.validators import (
+    COUNTRY_CODE_VALIDATOR,
+    CURRENCY_CODE_VALIDATOR,
+    LANGUAGE_CODE_VALIDATOR,
+    validate_timezone,
+)
+
 from .choices import MembershipStatus, TenantStatus
-
-COUNTRY_CODE_VALIDATOR = RegexValidator(
-    r"^[A-Z]{2}$", "Must be a 2-letter uppercase ISO 3166-1 country code, e.g. 'NP'."
-)
-CURRENCY_CODE_VALIDATOR = RegexValidator(
-    r"^[A-Z]{3}$", "Must be a 3-letter uppercase ISO 4217 currency code, e.g. 'NPR'."
-)
-LANGUAGE_CODE_VALIDATOR = RegexValidator(
-    r"^[a-z]{2}(-[A-Z]{2})?$", "Must be a valid language code, e.g. 'en' or 'en-US'."
-)
-
-
-def validate_timezone(value):
-    if value not in available_timezones():
-        raise ValidationError(f"{value!r} is not a recognized IANA timezone name.")
 
 
 class TenantQuerySet(models.QuerySet):

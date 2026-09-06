@@ -18,4 +18,7 @@ urlpatterns = [
     path("auth/", include("apps.accounts.urls")),
     path("", include("apps.tenants.urls")),
     path("", include("apps.roles.urls")),
+    path("", include("apps.businesses.urls")),
+    path("", include("apps.branches.urls")),
+    path("", include("apps.warehouses.urls")),
 ]

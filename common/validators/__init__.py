@@ -1,8 +1,22 @@
 """
 Shared field/data validators.
 
-Empty in Phase 01. Cross-cutting validators that don't belong to one
-specific business domain (e.g. phone number format, tax ID format) get
-added here in later phases as they're actually needed — not speculatively
-now.
+`validators.py` holds the standard-code validators (country/currency/
+timezone/language) — moved here in Phase 05 when a second app needed the
+country validator Phase 02 originally defined next to Tenant. Import
+from here going forward rather than reaching into apps.tenants.models.
 """
+
+from .validators import (
+    COUNTRY_CODE_VALIDATOR,
+    CURRENCY_CODE_VALIDATOR,
+    LANGUAGE_CODE_VALIDATOR,
+    validate_timezone,
+)
+
+__all__ = [
+    "COUNTRY_CODE_VALIDATOR",
+    "CURRENCY_CODE_VALIDATOR",
+    "LANGUAGE_CODE_VALIDATOR",
+    "validate_timezone",
+]

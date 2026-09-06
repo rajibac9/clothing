@@ -2,9 +2,10 @@
 
 A multi-tenant General Retail ERP platform backend. This repository has
 completed **Phase 01 (backend foundation)**, **Phase 02
-(multi-tenancy)**, **Phase 03 (authentication)**, and **Phase 04
-(roles & permissions)** — see [Development Rules](#development-rules)
-before adding anything beyond what's already here.
+(multi-tenancy)**, **Phase 03 (authentication)**, **Phase 04
+(roles & permissions)**, and **Phase 05 (business, branches &
+warehouses)** — see [Development Rules](#development-rules) before
+adding anything beyond what's already here.
 
 ## Project Overview
 
@@ -35,9 +36,17 @@ predefined system roles plus tenant-defined custom roles, roles assigned
 per tenant membership (never globally to a user), and a single
 `has_permission(user, tenant, code)` decision point every future
 protected endpoint will call — see [Roles & Permissions](#roles--permissions-phase-04)
+below.
+
+Phase 05 added the operational business structure every future module
+(products, inventory, sales, POS, ...) will hang off of: a
+`BusinessProfile` extending each Tenant with registration/tax/address
+detail, `Branch` (physical locations), and `Warehouse` (inventory
+locations — either attached to a branch or a business-wide central
+warehouse) — see [Business Structure](#business-structure-phase-05)
 below. **No further business modules (products, inventory, sales,
-customers, suppliers, etc.) exist yet** — Phase 04 builds the
-authorization *engine*, not anything it protects.
+customers, suppliers, etc.) exist yet** — Phase 05 builds the structural
+foundation those modules will attach to, not the modules themselves.
 
 ## Technology Stack
 
@@ -99,14 +108,29 @@ ERPFORNEPAL/
 │   │   ├── services.py              # TenantService — transactional tenant/membership creation
 │   │   ├── serializers.py, views.py, urls.py, admin.py
 │   │   └── tests/                    # models, services, context, API, cross-tenant security
-│   └── roles/                     # RBAC: Permission, Role, assignment (Phase 04)
-│       ├── models.py                # Permission, Role, RolePermission, TenantMembershipRole
-│       ├── engine.py                 # get_effective_permissions() / has_permission() — the decision point
-│       ├── permissions.py            # HasRBACPermission("module.resource.action") DRF permission factory
-│       ├── services.py               # RoleService — role CRUD + assignment, all the anti-escalation checks
-│       ├── management/commands/seed_rbac.py  # idempotent permission catalog + system role seed
+│   ├── roles/                     # RBAC: Permission, Role, assignment (Phase 04)
+│   │   ├── models.py                # Permission, Role, RolePermission, TenantMembershipRole
+│   │   ├── engine.py                 # get_effective_permissions() / has_permission() — the decision point
+│   │   ├── permissions.py            # HasRBACPermission("module.resource.action") DRF permission factory
+│   │   ├── services.py               # RoleService — role CRUD + assignment, all the anti-escalation checks
+│   │   ├── management/commands/seed_rbac.py  # idempotent permission catalog + system role seed
+│   │   ├── serializers.py, views.py, urls.py, admin.py
+│   │   └── tests/                    # models, engine, role API, assignment API, security scenarios
+│   ├── businesses/                # BusinessProfile (1:1 with Tenant) + BusinessOwnedModel base (Phase 05)
+│   │   ├── models.py                # BusinessProfile, BusinessType, BusinessOwnedModel/Manager/QuerySet
+│   │   ├── services.py               # BusinessProfileService — create/update
+│   │   ├── serializers.py, views.py (singleton /api/v1/business/), urls.py, admin.py
+│   │   └── tests/                    # + shared factories reused by branches/warehouses tests
+│   ├── branches/                  # Branch — physical locations (Phase 05)
+│   │   ├── models.py                # Branch(BusinessOwnedModel) — case-insensitive code, single default
+│   │   ├── services.py               # BranchService — atomic default-switching, safe deactivation
+│   │   ├── serializers.py, views.py, urls.py, admin.py
+│   │   └── tests/
+│   └── warehouses/                # Warehouse — inventory locations, branch optional (Phase 05)
+│       ├── models.py                # Warehouse(BusinessOwnedModel) — branch=None means central warehouse
+│       ├── services.py               # WarehouseService — same pattern as BranchService + branch validation
 │       ├── serializers.py, views.py, urls.py, admin.py
-│       └── tests/                    # models, engine, role API, assignment API, security scenarios
+│       └── tests/
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -114,7 +138,7 @@ ERPFORNEPAL/
 │   ├── pagination/            # StandardResultsSetPagination
 │   ├── permissions/           # IsSuperAdmin (generic platform-administrator check)
 │   ├── utilities/             # APIResponse success-envelope helper
-│   └── validators/            # (empty — added as cross-cutting validators are needed)
+│   └── validators/            # COUNTRY/CURRENCY/LANGUAGE code + timezone validators (moved here in Phase 05)
 ├── tests/
 │   └── test_health.py
 ├── requirements/
@@ -235,6 +259,13 @@ All API routes are versioned under `/api/v1/`.
 | PATCH  | `/api/v1/roles/{id}/`                | Yes‡ | Update a custom role's name/permissions (needs `roles.role.update`; system roles rejected) |
 | DELETE | `/api/v1/roles/{id}/`                | Yes‡ | Deactivate a custom role (needs `roles.role.delete`; blocked if system or still assigned) |
 | PATCH  | `/api/v1/tenants/{tid}/members/{mid}/roles/` | Yes‡ | `{"action": "assign"\|"remove", "role_code": "..."}` (needs `roles.assignment.manage`) |
+| GET    | `/api/v1/business/`                  | Yes‡ | The `X-Tenant-ID` tenant's business profile (needs `business.business.view`) |
+| POST   | `/api/v1/business/`                  | Yes‡ | Create it (one per tenant; needs `business.business.create`) |
+| PATCH  | `/api/v1/business/`                  | Yes‡ | Update it (needs `business.business.update`) |
+| GET/POST | `/api/v1/branches/`                 | Yes‡ | List / create branches for the `X-Tenant-ID` tenant's business |
+| GET/PATCH/DELETE | `/api/v1/branches/{id}/`  | Yes‡ | Retrieve/update/deactivate (DELETE deactivates, never hard-deletes) |
+| GET/POST | `/api/v1/warehouses/`               | Yes‡ | List / create warehouses; `?is_active=`, `?branch=<id>` filters |
+| GET/PATCH/DELETE | `/api/v1/warehouses/{id}/` | Yes‡ | Retrieve/update/deactivate |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed (`{mid}`, a membership's
@@ -514,6 +545,81 @@ and `permissions` for the current tenant context, so a future frontend
 never computes authorization itself — it renders based on what the
 backend already decided.
 
+## Business Structure (Phase 05)
+
+```
+Tenant (isolation boundary + core identity + lifecycle — Phase 02)
+  └── BusinessProfile (registration/tax/address detail, 1:1)
+        ├── Branch                    ├── Branch
+        │     ├── Warehouse           │     └── Warehouse
+        │     └── Warehouse           └── Warehouse (branch=None — central)
+```
+
+**Architecture decision (inspected and explained before touching any
+model, per the Phase 05 spec's own process):** Phase 02's `Tenant`
+already *is* the business/store — it already carries `name`,
+`legal_name`, `email`, `phone`, `logo`, `country`, `timezone`,
+`currency`, `language`, and lifecycle `status`. A separate `Business`
+model duplicating those would reintroduce exactly the confusion Phase 02
+resolved. So **`BusinessProfile` is a `OneToOneField` extension of
+`Tenant`**, holding only what Tenant doesn't already have — business
+type classification, registration/tax numbers, website, description,
+and a full postal address. It has no independent `is_active` either:
+`Tenant.status` is already the single source of truth for whether the
+business is operating.
+
+**`BusinessOwnedModel`** (`apps/businesses/models.py`) is the
+Business-level analogue of `apps.tenants.models.TenantOwnedModel` one
+level down the hierarchy — `Branch` and `Warehouse` inherit it instead
+of `TenantOwnedModel` because `BusinessProfile` is already uniquely 1:1
+with `Tenant`; a *second*, independent `tenant` FK directly on
+Branch/Warehouse would risk disagreeing with `branch.business.tenant`
+for zero benefit. Its `.for_tenant(tenant)` method has the same name/
+signature as `TenantOwnedModel`'s for exactly one reason:
+`apps.tenants.mixins.TenantScopedQuerySetMixin` calls `.for_tenant(...)`
+on whatever queryset a ViewSet declares, and this way it works
+*unchanged* for Branch/Warehouse ViewSets too — it just resolves one
+join deeper (`business__tenant`) instead of a direct column. (One
+consequence: `TenantScopedQuerySetMixin`'s `perform_create()`, which
+stamps `tenant=` onto a new object, doesn't apply here — Branch/Warehouse
+ViewSets stamp `business=` themselves instead; see their `create()`.)
+
+**Central vs. branch warehouses**: `Warehouse.branch` is nullable —
+`NULL` means a central/distribution warehouse serving the whole
+business, a real first-class state, not a special case. When `branch`
+IS set, `Warehouse.clean()` (and `WarehouseService`, independently, as
+defense in depth) rejects it unless `branch.business_id ==
+warehouse.business_id` — a warehouse can never silently attach to
+another business's branch.
+
+**Codes and defaults**: branch/warehouse `code` is unique per business,
+case-insensitively — enforced by a DB-level
+`UniqueConstraint(Lower("code"), "business")`, plus an explicit
+pre-check in the service for a client-supplied code (Django's
+Python-level unique validation doesn't reliably cover expression-based
+constraints, so without the explicit check a real duplicate would only
+surface as a raw 500 at INSERT time instead of a clean 400 — the DB
+constraint remains the actual backstop either way). An
+auto-derived code (client didn't supply one) is silently deduplicated
+with a numeric suffix instead, since that code was never a promise to
+the client. Default branch/warehouse uniqueness is a second partial
+`UniqueConstraint` (`is_default=True` per business); `BranchService`/
+`WarehouseService` always clear the old default in its own statement
+before setting the new one, so the two constraint checks never overlap
+mid-transaction. Deactivating the current default clears `is_default`
+too (no auto-promotion of a replacement — that's a deliberate human
+decision) rather than leaving an inactive-but-still-default row.
+
+**RBAC integration**: new permissions `business.business.{view,create,update}`,
+reusing Phase 04's already-seeded `branches.branch.*` /
+`warehouses.warehouse.*`. Default grants were tightened per the spec's
+more detailed per-role guidance: Store Manager/Cashier/Inventory
+Manager/Accountant get *view* access to the structure relevant to their
+job (branches, warehouses, or the business profile) but not the create/
+update/delete authority to restructure it — that stays with Store Owner,
+consistent with "view branches... no business administration" (Cashier),
+"no warehouse administration by default" (Accountant), etc.
+
 ## Docker
 
 ```bash
@@ -590,14 +696,33 @@ These apply to every phase, not just this one:
     granted/revoked by someone who already holds it — both enforced in
     `RoleService`, not just at the API layer. Don't add a second code
     path that assigns roles without these checks.
+20. Don't add a second "business" concept — `BusinessProfile` extends
+    `Tenant` (1:1), it never duplicates fields Tenant already has
+    (name, email, phone, logo, country, timezone, currency, language,
+    status). New Tenant-identity fields go on `Tenant`; new
+    business-registration/address fields go on `BusinessProfile`.
+21. A future tenant-owned model reached through `BusinessProfile`
+    (Branch, Warehouse, and whatever comes after) inherits
+    `apps.businesses.models.BusinessOwnedModel`, not
+    `apps.tenants.models.TenantOwnedModel` directly — see
+    [Business Structure](#business-structure-phase-05) for why a second,
+    independent `tenant` FK at that level would be redundant and risk
+    disagreeing with the one true path through `business.tenant`.
+22. A branch/warehouse `code` uniqueness check must be explicit in the
+    service, not left to `full_clean()` alone — Django's Python-level
+    unique validation doesn't reliably cover the expression-based
+    `UniqueConstraint(Lower("code"), ...)` this project relies on for
+    case-insensitive codes. The DB constraint is still the real
+    guarantee; the explicit check is what turns a real duplicate into a
+    clean 400 instead of an unhandled 500.
 
 ## Current Phase
 
-**Phase 04 — Roles & Permissions (RBAC)** is complete (see the Phase 04
-report for full details: permission catalog, system roles, anti-
-escalation tests). No business modules (products, inventory, sales,
-POS, employees, etc.) exist yet — Phase 04 built the authorization
-*engine* (Role, Permission, effective-permission resolution,
-`HasRBACPermission`) that those modules will use, not the modules
-themselves. Do not start implementing later-phase modules against this
-foundation without confirming the plan.
+**Phase 05 — Business, Branches & Warehouses** is complete (see the
+Phase 05 report for full details: the Tenant-vs-Business architecture
+decision, models, RBAC integration, security tests). No further business
+modules (products, inventory, sales, POS, employees, etc.) exist yet —
+Phase 05 built the operational structure (`BusinessProfile`, `Branch`,
+`Warehouse`) those modules will attach to, not the modules themselves.
+Do not start implementing later-phase modules against this foundation
+without confirming the plan.
