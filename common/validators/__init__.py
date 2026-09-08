@@ -11,6 +11,7 @@ from .validators import (
     COUNTRY_CODE_VALIDATOR,
     CURRENCY_CODE_VALIDATOR,
     LANGUAGE_CODE_VALIDATOR,
+    validate_quantity_precision,
     validate_timezone,
 )
 
@@ -18,5 +19,6 @@ __all__ = [
     "COUNTRY_CODE_VALIDATOR",
     "CURRENCY_CODE_VALIDATOR",
     "LANGUAGE_CODE_VALIDATOR",
+    "validate_quantity_precision",
     "validate_timezone",
 ]

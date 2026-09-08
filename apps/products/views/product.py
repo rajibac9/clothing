@@ -75,6 +75,7 @@ class ProductViewSet(
             "images": "products.media.manage",
             "remove_image": "products.media.manage",
             "set_primary_image": "products.media.manage",
+            "suppliers": "suppliers.product.view",  # Phase 09 — a different gate than plain product visibility
         }.get(self.action, "products.product.view")
         permission_classes = [IsAuthenticated(), HasTenantContext()]
         # GET on the images sub-resource only needs product view, not media management.
@@ -222,4 +223,19 @@ class ProductViewSet(
         )
         page = self.paginate_queryset(queryset)
         serializer = ProductVariantSerializer(page, many=True, context=self.get_serializer_context())
+        return self.get_paginated_response(serializer.data)
+
+    @action(detail=True, methods=["get"])
+    def suppliers(self, request, public_id=None):
+        """Read-only (Phase 09 spec section 33) — create/update/delete a
+        supplier-product relationship via /api/v1/supplier-products/
+        instead. Deferred import: apps.products deliberately has no
+        module-level dependency on apps.suppliers (a later-phase app),
+        only this one narrow, lazily-imported read path."""
+        from apps.suppliers.serializers import SupplierProductSerializer
+
+        product = self.get_object()
+        queryset = product.supplier_products.filter(variant__isnull=True).select_related("supplier", "product")
+        page = self.paginate_queryset(queryset)
+        serializer = SupplierProductSerializer(page, many=True, context=self.get_serializer_context())
         return self.get_paginated_response(serializer.data)

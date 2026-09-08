@@ -5,9 +5,10 @@ completed **Phase 01 (backend foundation)**, **Phase 02
 (multi-tenancy)**, **Phase 03 (authentication)**, **Phase 04
 (roles & permissions)**, **Phase 05 (business, branches &
 warehouses)**, **Phase 06 (product catalog)**, **Phase 07 (product
-variants & attribute values)**, and **Phase 08 (inventory & stock
-management)** — see [Development Rules](#development-rules) before
-adding anything beyond what's already here.
+variants & attribute values)**, **Phase 08 (inventory & stock
+management)**, and **Phase 09 (suppliers & supplier management)** —
+see [Development Rules](#development-rules) before adding anything
+beyond what's already here.
 
 ## Project Overview
 
@@ -79,6 +80,18 @@ below. **No suppliers, purchasing, sales, POS, payments, customers, or
 accounting exist yet** — Phase 08 builds what quantity of a sellable
 item exists where, not what causes it to change (a purchase order, a
 sale) or what it's worth (accounting valuation).
+
+Phase 09 added supplier management: `Supplier` (a tenant-owned business
+partner), `SupplierContact`/`SupplierAddress` (each with an atomic
+primary-promotion pattern), and `SupplierProduct` — "Supplier X can
+supply this Product/Variant under these commercial terms" (SKU, cost +
+currency, MOQ, order multiple, lead time, and a SKU-specific preferred
+supplier) — see
+[Suppliers & Supplier Management](#suppliers--supplier-management-phase-09)
+below. **No Purchase Orders, Goods Receipts, supplier invoices, or
+Accounts Payable exist yet** — Phase 09 builds the vendor information a
+future Purchasing phase will read from, not anything that spends money
+or moves stock on its own.
 
 ## Technology Stack
 
@@ -170,15 +183,22 @@ ERPFORNEPAL/
 │   │   ├── management/commands/seed_units.py  # idempotent system-unit seed (PCS, KG, L, ...)
 │   │   ├── urls.py, admin.py
 │   │   └── tests/                    # product/category/brand/unit/attribute/media CRUD + variant/attribute-option CRUD, combinations, media, RBAC, cross-tenant security
-│   └── inventory/                 # Inventory & stock: balances, ledger, transfers, reservations, counts (Phase 08)
-│       ├── models/                  # item.py (InventoryItem), balance.py, movement.py, transfer.py, reservation.py, count.py, settings.py, choices.py
-│       ├── services/                 # stock.py (opening/receive/adjust), transfers.py, reservations.py, counts.py
-│       ├── selectors.py               # low_stock_balances() — read-only query helpers
-│       ├── validators.py              # validate_quantity_precision() (Phase 06 Unit.decimal_precision)
-│       ├── serializers/, views/       # split into one module per resource — see each __init__.py
+│   ├── inventory/                 # Inventory & stock: balances, ledger, transfers, reservations, counts (Phase 08)
+│   │   ├── models/                  # item.py (InventoryItem), balance.py, movement.py, transfer.py, reservation.py, count.py, settings.py, choices.py
+│   │   ├── services/                 # stock.py (opening/receive/adjust), transfers.py, reservations.py, counts.py
+│   │   ├── selectors.py               # low_stock_balances() — read-only query helpers
+│   │   ├── validators.py              # re-exports common.validators.validate_quantity_precision (moved there in Phase 09)
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # opening stock/receiving/adjustments/transfers/reservations/counts,
+│   │                                  # precision, RBAC, cross-tenant security, concurrency
+│   └── suppliers/                 # Suppliers: contacts, addresses, supplier-product relationships (Phase 09)
+│       ├── models/                  # supplier.py, contact.py, address.py, supplier_product.py, choices.py
+│       ├── services/                 # suppliers.py, contacts.py, addresses.py, supplier_products.py
+│       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
 │       ├── urls.py, admin.py
-│       └── tests/                    # opening stock/receiving/adjustments/transfers/reservations/counts,
-│                                      # precision, RBAC, cross-tenant security, concurrency
+│       └── tests/                    # supplier CRUD/lifecycle, contacts, addresses, supplier-product
+│                                      # relationships (simple + variant), RBAC, cost-visibility, tenant isolation
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -186,7 +206,8 @@ ERPFORNEPAL/
 │   ├── pagination/            # StandardResultsSetPagination
 │   ├── permissions/           # IsSuperAdmin (generic platform-administrator check)
 │   ├── utilities/             # APIResponse success-envelope helper
-│   └── validators/            # COUNTRY/CURRENCY/LANGUAGE code + timezone validators (moved here in Phase 05)
+│   └── validators/            # COUNTRY/CURRENCY/LANGUAGE code + timezone validators (Phase 05);
+│                              # validate_quantity_precision() (Unit-aware, promoted from apps.inventory in Phase 09)
 ├── tests/
 │   └── test_health.py
 ├── requirements/
@@ -360,12 +381,31 @@ All API routes are versioned under `/api/v1/`.
 | POST   | `.../counts/{id}/finalize/`          | Yes‡ | Computes `expected`/`difference` fresh per line, posts an adjustment, locks against double-finalize |
 | POST   | `.../counts/{id}/cancel/`            | Yes‡ | Not possible once `COMPLETED` |
 | GET/PATCH | `/api/v1/inventory/settings/`     | Yes‡ | Per-tenant `default_allow_negative_stock` — the creation-time default new balances inherit |
+| GET/POST | `/api/v1/suppliers/`               | Yes‡ | `?status=` `?supplier_type=` `?is_preferred=` `?country=` `?city=` `?search=` `?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/suppliers/{id}/` | Yes‡ | DELETE archives, never a hard delete |
+| POST   | `/api/v1/suppliers/{id}/activate/`   | Yes‡ | `inactive`/`suspended` → `active` |
+| POST   | `/api/v1/suppliers/{id}/deactivate/` | Yes‡ | → `inactive` |
+| POST   | `/api/v1/suppliers/{id}/suspend/`    | Yes‡ | → `suspended` (temporarily blocked, always reversible) |
+| GET/POST | `/api/v1/suppliers/{id}/contacts/` | Yes‡ | Nested list/create — resolves & validates the supplier from the URL |
+| GET/POST | `/api/v1/suppliers/{id}/addresses/`| Yes‡ | Nested list/create |
+| GET/PATCH/DELETE | `/api/v1/supplier-contacts/{id}/` | Yes‡ | `?supplier=` filters the list; DELETE deactivates; PATCH `{"is_primary": true}` atomically promotes |
+| GET/PATCH/DELETE | `/api/v1/supplier-addresses/{id}/` | Yes‡ | Same shape as contacts |
+| GET/POST | `/api/v1/supplier-products/`       | Yes‡ | `?supplier=` `?product=` `?variant=` `?is_preferred=` `?is_active=` `?search=` `?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/supplier-products/{id}/` | Yes‡ | DELETE deactivates; PATCH `{"is_preferred": true}` atomically promotes for that sellable item |
+| GET    | `/api/v1/products/{id}/suppliers/`   | Yes‡ | Read-only — which suppliers can supply this simple product |
+| GET    | `/api/v1/variants/{id}/suppliers/`   | Yes‡ | Read-only — which suppliers can supply this specific variant |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
-database primary key, which is never exposed (`{mid}`, a membership's
-own internal id, is the one deliberate exception — see
-[Roles & Permissions](#roles--permissions-phase-04) for why that's safe
-here). † = also requires the specific tenant/platform authorization
+database primary key, which is never exposed, for every independently-
+addressable top-level resource. Small records addressed only *nested*
+within their owning parent's URL space use a plain integer id instead —
+`{mid}` (a membership's own internal id, see
+[Roles & Permissions](#roles--permissions-phase-04)), `ProductImage`/
+`ProductVariantImage`'s `{image_id}` (Phase 06/07), and now
+`{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09,
+the same class of record — never independently sensitive to enumerate,
+always reached through an already-tenant-scoped parent lookup first).
+† = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
 named RBAC permission in that tenant — see
@@ -1073,6 +1113,145 @@ inventory serializer in this app ever accepts `on_hand_quantity` or
 `reserved_quantity` from a client (spec section 41) — every quantity
 change happens exclusively through the service layer.
 
+## Suppliers & Supplier Management (Phase 09)
+
+```text
+Tenant
+  ├── Products
+  └── Suppliers
+        ├── Supplier
+        │     ├── SupplierContact (many, one active primary)
+        │     └── SupplierAddress (many, one active primary)
+        └── SupplierProduct — "Supplier X supplies this Product/Variant"
+              ├── supplier_sku / supplier_barcode (never overwrite the ERP's own)
+              ├── unit_cost + currency (RBAC-gated)
+              ├── minimum_order_quantity / order_multiple / lead_time_days
+              └── is_preferred (SKU-specific, never supplier-wide)
+```
+
+**Tenant ownership decision (spec section 25, inspected before
+implementation):** the spec's own suggested `Supplier` field list
+includes a `business` FK alongside `tenant`. Rejected, for the exact
+reason Phase 06 rejected it for `Product`/`Category`/`Brand`/
+`AttributeDefinition` (see `apps/products/services/product.py`'s module
+docstring): `BusinessProfile` is optional, deferred registration
+paperwork, never a prerequisite for a tenant to have a supplier list.
+`Supplier` inherits `apps.tenants.models.TenantOwnedModel` directly,
+exactly like `Product` — no `business` field.
+
+**`SupplierProduct` vs. `apps.inventory.models.InventoryItem` — a
+reuse considered and rejected.** Phase 08 already built exactly this
+"one sellable unit, simple product OR variant" abstraction.
+Reusing it here would avoid a third copy of the "variant.product ==
+product" check, and was seriously considered. Rejected because
+`InventoryItem` lives in `apps.inventory`, and recording "Supplier X
+can supply this SKU" has nothing to do with warehouses or stock levels
+— a tenant must be able to build a supplier catalog with zero inventory
+tracking configured. Depending on `apps.inventory` here would create a
+cross-module dependency running the wrong direction from the spec's own
+final-architecture diagram (section 56, Suppliers and Inventory as
+independent siblings under Tenant), and would silently provision a
+real inventory-tracking row as a side effect of pure vendor bookkeeping.
+`SupplierProduct` references `Product`/`ProductVariant` directly
+instead, with its own consistency check — the same direct-reference
+pattern `ProductVariantAttributeValue` (Phase 07) already uses.
+`SupplierProduct` inherits `TenantOwnedModel` directly too (not derived
+through `supplier` or `product` alone) — the same shape `StockTransfer`/
+`StockReservation` (Phase 08) are in, since it genuinely spans two
+independent relations and Development Rule 31 applies here exactly the
+same way.
+
+**Two different "preferred", not a spec inconsistency to silently
+resolve one way.** `Supplier.is_preferred` means "we generally like
+working with this vendor overall" — informational, and a tenant may
+mark as many suppliers preferred as it likes.
+`SupplierProduct.is_preferred` is the real, exclusive, SKU-specific
+concept spec section 22 describes in detail: "T-Shirt Black M prefers
+Supplier A; T-Shirt White M prefers Supplier B" — enforced by an atomic
+clear-then-set service call (`set_preferred_supplier()`, the same
+Warehouse/Branch default-switching pattern from Phase 05) plus a
+partial `UniqueConstraint` backstop, scoped independently per product
+(no variant) and per variant, never per supplier as a whole.
+
+**Supplier identity**: `name` is never unique — two tenants (or even
+the same tenant, in principle) may both have an "ABC Trading". `code`
+is unique per tenant, case-insensitively (`UniqueConstraint(Lower("code"),
+"tenant")`), auto-generated sequentially (`SUP-0001`, `SUP-0002`, ...)
+when the client doesn't supply one, and rejected outright (never
+silently deduplicated) when it does and collides — the same explicit-
+client-code-vs-auto-derived-code split Branch/Warehouse/Product
+established (Development Rule 22).
+
+**Contacts and addresses** both follow the identical atomic
+primary-promotion pattern: clearing the old primary happens in its own
+UPDATE statement before the new one is set, so the partial
+`UniqueConstraint(condition=Q(is_primary=True, is_active=True))` is
+never evaluated against two primary rows at once. Deactivating the
+current primary clears the flag (no auto-promotion of a replacement —
+a deliberate human decision, same as Branch/Warehouse's own default-
+clearing). Billing and shipping addresses are never assumed to be the
+same (spec section 10) — `SupplierAddress.address_type` distinguishes
+head office/billing/shipping/warehouse/other, while "primary" itself is
+one simple, type-independent flag (spec section 11).
+
+**Supplier SKU/barcode never touch the ERP's own.**
+`SupplierProduct.supplier_sku`/`supplier_barcode` are the vendor's own
+reference strings, stored and returned as-is — `Product.sku`/
+`ProductVariant.sku` (the ERP's internal master identifier) are never
+read from or written by anything in this app.
+
+**Cost is nullable, and NULL means something different than it does on
+`ProductVariant`.** `SupplierProduct.unit_cost` can be `None` — "this
+supplier can supply this item, no price has been quoted yet" — a
+literal absence of information, never a fallback-to-something-else
+signal the way `ProductVariant`'s own nullable price fields mean
+"inherit the parent's price" (Phase 07). `effective_currency` still
+resolves sensibly even when cost itself is unset: `SupplierProduct.currency`
+→ `Supplier.currency` → `Tenant.currency`.
+
+**MOQ, order multiple, and lead time (spec sections 19-21, 41-42)**:
+both quantity fields are `Decimal`, validated `> 0` when supplied (`NULL`
+passes a Postgres `CHECK` automatically — three-valued logic means a
+`NULL` comparison is `UNKNOWN`, never `FALSE`, so "greater than zero
+when supplied" needs no extra `OR IS NULL` clause) and checked against
+the product's `Unit.decimal_precision` via the same
+`common.validators.validate_quantity_precision()` Phase 08 uses for
+stock quantities — promoted out of `apps.inventory` into `common` the
+moment a second app needed the identical rule (see that module's own
+docstring). `lead_time_days` is a plain non-negative integer. Phase 09
+stores and validates these; no purchasing-quantity math is implemented
+against them yet, deliberately (spec section 41).
+
+**Cost data security (spec section 32)**: `SupplierProductSerializer.to_representation()`
+strips `unit_cost`/`currency`/`effective_currency` unless the caller
+holds `suppliers.product_cost.view` — the identical pattern
+`ProductSerializer` established for `products.product_cost.view` in
+Phase 06, applied to a second, independently-gatable cost field. A
+Cashier (no `suppliers.*` permission at all in the seeded catalog) is
+denied before cost visibility is even reached; a role with
+`suppliers.product.view` but not the cost permission sees the
+relationship with those three fields silently absent, list and retrieve
+alike, including through the nested `/products/{id}/suppliers/` and
+`/variants/{id}/suppliers/` lookups.
+
+**RBAC naming**: the spec's own suggested `suppliers.product.preferred`
+fits this project's exactly-3-segment `<module>.<resource>.<action>`
+convention directly (a new `PREFERRED` `PermissionAction`); `suppliers.export`
+does not (2 segments) and maps to `suppliers.supplier.export` instead,
+the same `products.product.export` precedent from Phase 06.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+`SupplierViewSet`/`SupplierProductViewSet` reach their querysets through
+`TenantScopedQuerySetMixin`; `SupplierContactViewSet`/`SupplierAddressViewSet`
+aren't `*OwnedModel`s (no direct `tenant` field — they're reached
+through their owning `Supplier`) so they scope explicitly via
+`supplier__tenant=request.tenant` instead. Every client-supplied id
+(`supplier_id`, `product_id`, `variant_id`) is resolved AND ownership-
+verified server-side in one shared place (`apps/suppliers/views/resolvers.py`),
+never trusted directly — linking a tenant's own supplier to a foreign
+tenant's product (or vice versa) 404s before it can ever reach
+`SupplierProductService`.
+
 ## Docker
 
 ```bash
@@ -1225,18 +1404,42 @@ These apply to every phase, not just this one:
     row first (`select_for_update()`) inside a `transaction.atomic()`
     block — see `apps/inventory/services/stock.py:get_or_create_balance()`
     for the pattern every future quantity-mutating service should follow.
+33. A cross-cutting validator with zero model-specific coupling
+    (`validate_quantity_precision`, keyed only on `Decimal` + `Unit`)
+    belongs in `common/validators/`, not inside whichever app happened
+    to write it first — promote it the moment a second app needs the
+    identical rule, and leave a re-export shim behind so the original
+    app's imports/tests never need to change (see
+    `apps/inventory/validators.py`).
+34. `full_clean()`'s field validators (`MinValueValidator`, etc.) raise
+    Django's own `ValidationError`, which only becomes a clean 400
+    through the DRF/HTTP exception handler — a direct Python caller
+    (including this project's own service-level tests) sees the wrong
+    exception type. Any numeric/positivity constraint a service already
+    knows about needs its own explicit `ApplicationError` pre-check
+    ahead of `full_clean()`, the same as every `UniqueConstraint`
+    already gets (Development Rule 22) — don't rely on `full_clean()`
+    alone for anything a direct caller might trigger.
+35. A model spanning two independent relations where EITHER side could
+    plausibly "own" it (`SupplierProduct`: `Supplier` and `Product`;
+    Phase 08's `StockTransfer`/`StockReservation`: two `Warehouse`s)
+    inherits `TenantOwnedModel` directly, with its own `tenant` field
+    validated against both relations explicitly — never assumed from
+    one FK alone (extends Development Rule 31 to a second recurring
+    shape of the same underlying problem).
 
 ## Current Phase
 
-**Phase 08 — Inventory & Stock Management** is complete (see the Phase
-08 report for full details: the `InventoryItem` sellable-unit
-abstraction, the dual-tenant-chain validation on `InventoryBalance`,
-the immutable ledger, transfer/reservation/count lifecycles, negative-
-stock policy, quantity precision, concurrency handling, RBAC
-integration, security tests). No suppliers, purchasing, sales, POS,
-payments, customers, returns, expenses, or accounting exist yet — Phase
-08 built what quantity of a sellable item exists where and a full
-audit trail of how it got there, not what causes that quantity to
-change in the real world (a purchase, a sale) or what it's worth
-financially. Do not start implementing later-phase modules against this
-foundation without confirming the plan.
+**Phase 09 — Suppliers & Supplier Management** is complete (see the
+Phase 09 report for full details: the `business`-FK-on-Supplier
+rejection, the `InventoryItem`-reuse-vs-direct-reference decision on
+`SupplierProduct`, the two distinct "preferred" concepts, atomic
+primary-contact/address/preferred-supplier promotion, cost-visibility
+RBAC gating, tenant isolation, security tests). No Purchase Orders,
+Purchase Order Lines, Goods Receipts, supplier invoices, supplier
+payments, or Accounts Payable exist yet — Phase 09 built the vendor
+information (who can supply what, at what cost, on what terms) a future
+Purchasing phase will read from, not anything that spends money,
+receives stock, or creates a financial obligation on its own. Do not
+start implementing later-phase modules against this foundation without
+confirming the plan.

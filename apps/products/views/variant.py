@@ -68,6 +68,7 @@ class ProductVariantViewSet(
             "images": "products.variant_media.manage",
             "remove_image": "products.variant_media.manage",
             "set_primary_image": "products.variant_media.manage",
+            "suppliers": "suppliers.product.view",  # Phase 09
         }.get(self.action, "products.variant.view")
         if self.action == "images" and self.request.method == "GET":
             code = "products.variant.view"
@@ -179,3 +180,15 @@ class ProductVariantViewSet(
         image = get_object_or_404(ProductVariantImage, pk=image_id, variant=variant)
         image = ProductVariantService.set_primary_image(variant=variant, image=image)
         return Response(ProductVariantImageSerializer(image).data)
+
+    @action(detail=True, methods=["get"])
+    def suppliers(self, request, public_id=None):
+        """Read-only (Phase 09 spec section 33). Deferred import — see
+        ProductViewSet.suppliers's docstring for why."""
+        from apps.suppliers.serializers import SupplierProductSerializer
+
+        variant = self.get_object()
+        queryset = variant.supplier_products.select_related("supplier", "product")
+        page = self.paginate_queryset(queryset)
+        serializer = SupplierProductSerializer(page, many=True, context=self.get_serializer_context())
+        return self.get_paginated_response(serializer.data)

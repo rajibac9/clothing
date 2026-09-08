@@ -71,7 +71,21 @@ CATALOG = [
     ("inventory", "transfer", [A.VIEW, A.CREATE, A.APPROVE, A.COMPLETE, A.CANCEL]),  # Phase 08
     ("inventory", "count", [A.VIEW, A.CREATE, A.FINALIZE]),  # Phase 08
     ("inventory", "settings", [A.MANAGE]),  # Phase 08
-    ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    # Phase 04 seeded VIEW/CREATE/UPDATE/DELETE as a placeholder before
+    # any supplier module existed. Phase 09 keeps all four and adds
+    # ARCHIVE/ACTIVATE/EXPORT (Development Rule 18 — never remove a
+    # seeded code). `product_cost` mirrors `products.product_cost`
+    # exactly, but scoped to supplier-quoted cost (SupplierProduct.unit_cost)
+    # rather than the product's own price. `product` here means "this
+    # supplier's relationship to a product/variant" (SupplierProduct) —
+    # a different module (`suppliers` vs `products`) from
+    # `products.product.*`, so the shared resource name "product" never
+    # collides.
+    ("suppliers", "supplier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ARCHIVE, A.ACTIVATE, A.EXPORT]),
+    ("suppliers", "product_cost", [A.VIEW]),  # Phase 09
+    ("suppliers", "contact", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 09
+    ("suppliers", "address", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 09
+    ("suppliers", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.PREFERRED]),  # Phase 09
     ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
     ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.CANCEL]),
@@ -150,6 +164,7 @@ SYSTEM_ROLES = [
             "branches.branch.view",
             "warehouses.warehouse.view",
             "products.product_cost.view",  # a manager needs margin visibility
+            "suppliers.product_cost.view",  # Phase 09 — and supplier-quoted cost visibility too
             "products.unit.view",
             *_all_codes(
                 ("products", "product"),
@@ -164,6 +179,9 @@ SYSTEM_ROLES = [
                 ("inventory", "transfer"),  # Phase 08 — day-to-day operations, not structural config
                 ("inventory", "count"),  # Phase 08
                 ("suppliers", "supplier"),
+                ("suppliers", "contact"),  # Phase 09
+                ("suppliers", "address"),  # Phase 09
+                ("suppliers", "product"),  # Phase 09 — the vendor relationship IS day-to-day operations
                 ("customers", "customer"),
                 ("sales", "order"),
                 ("sales", "discount"),
@@ -186,6 +204,7 @@ SYSTEM_ROLES = [
             "products.category.view",
             "products.brand.view",
             "products.variant.view",  # inventory is tracked at variant level (Phase 07 spec section 64)
+            "suppliers.product_cost.view",  # Phase 09 — lead time/MOQ decisions need supplier cost visibility
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
@@ -194,6 +213,9 @@ SYSTEM_ROLES = [
                 ("inventory", "settings"),  # Phase 08 — this IS their job, unlike Store Manager
                 ("products", "unit"),
                 ("suppliers", "supplier"),
+                ("suppliers", "contact"),  # Phase 09
+                ("suppliers", "address"),  # Phase 09
+                ("suppliers", "product"),  # Phase 09 — which supplier for which SKU is operational, not vendor admin
                 ("purchasing", "purchase_order"),
                 ("reports", "inventory"),
             ),
@@ -239,6 +261,9 @@ SYSTEM_ROLES = [
             "products.product.view",
             "products.variant.view",
             "products.product_cost.view",  # "cost information ... if permission allows" — Phase 06 spec section 45; reused for variant cost too (see README)
+            "suppliers.supplier.view",  # Phase 09 — vendor visibility for financial records, no vendor administration
+            "suppliers.product.view",
+            "suppliers.product_cost.view",  # supplier-quoted cost is financially relevant
             *_all_codes(
                 ("payments", "payment"),
                 ("expenses", "expense"),
