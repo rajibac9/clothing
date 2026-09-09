@@ -209,14 +209,24 @@ ERPFORNEPAL/
 │   │   └── tests/                    # PO creation/numbering/lifecycle, lines (MOQ/order-multiple/snapshots/
 │   │                                  # totals), goods receipt (partial/full/over-receiving/idempotency),
 │   │                                  # inventory integration, RBAC, cost-visibility, tenant isolation, concurrency
-│   └── customers/                 # Customers: groups, addresses, duplicate detection (Phase 11)
-│       ├── models/                  # customer.py, group.py, address.py, choices.py
-│       ├── services/                 # customers.py, groups.py, addresses.py, duplicate_detection.py
-│       ├── validators.py              # normalize_phone(), validate_customer_name()
+│   ├── customers/                 # Customers: groups, addresses, duplicate detection (Phase 11)
+│   │   ├── models/                  # customer.py, group.py, address.py, choices.py
+│   │   ├── services/                 # customers.py, groups.py, addresses.py, duplicate_detection.py
+│   │   ├── validators.py              # normalize_phone(), validate_customer_name()
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # customer CRUD/validation/lifecycle, groups, addresses (primary-per-type),
+│   │                                  # duplicate detection, RBAC, tenant isolation, privacy/sensitive-field gating
+│   └── sales/                     # Sales Orders + Fulfillments (Phase 12)
+│       ├── models/                  # sales_order.py, sales_order_line.py, fulfillment.py, choices.py
+│       ├── services/                 # numbering.py (reuses Phase 10's DocumentSequence), calculations.py,
+│       │                            # pricing.py (wraps Phase 07's effective-price logic), sales_orders.py,
+│       │                            # sales_order_lines.py, fulfillment.py (the ONE place inventory changes)
 │       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
 │       ├── urls.py, admin.py
-│       └── tests/                    # customer CRUD/validation/lifecycle, groups, addresses (primary-per-type),
-│                                      # duplicate detection, RBAC, tenant isolation, privacy/sensitive-field gating
+│       └── tests/                    # SO creation/numbering/lifecycle/snapshots, lines (pricing/override/totals),
+│                                      # fulfillment (partial/full/over-fulfillment/idempotency), inventory + reservation
+│                                      # integration, RBAC, cost-visibility, tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -436,6 +446,17 @@ All API routes are versioned under `/api/v1/`.
 | GET/POST | `/api/v1/customer-groups/`         | Yes‡ | `?is_active=` |
 | GET/PATCH/DELETE | `/api/v1/customer-groups/{id}/` | Yes‡ | DELETE deactivates — historical customers keep their FK (`PROTECT`) |
 | POST   | `/api/v1/customers/duplicate-check/` | Yes‡ | `{email, phone, mobile_phone, first_name, last_name, company_name, exclude_customer_id}` — returns possible matches only, never blocks/merges |
+| GET/POST | `/api/v1/sales-orders/`            | Yes‡ | `?customer=` `?branch=` `?warehouse=` `?status=` `?currency=` `?order_number=` `?order_date_from/to=` `?created_by=` `?search=` `?ordering=` |
+| GET/PATCH | `/api/v1/sales-orders/{id}/`      | Yes‡ | PATCH: commercial fields only while `DRAFT`; notes always (until terminal) |
+| POST   | `.../sales-orders/{id}/confirm/`     | Yes‡ | `DRAFT` → `CONFIRMED` — reserves stock for every line, all-or-nothing |
+| POST   | `.../sales-orders/{id}/cancel/`      | Yes‡ | From `DRAFT`/`CONFIRMED`/`PROCESSING` only — never once any quantity is fulfilled; releases any active reservations |
+| POST   | `.../sales-orders/{id}/close/`       | Yes‡ | `FULFILLED` → `CLOSED` only, always explicit, never automatic |
+| GET/POST | `.../sales-orders/{id}/lines/`     | Yes‡ | Add only while `DRAFT`; `unit_price` different from the computed price requires `sales.order.override_price` |
+| PATCH/DELETE | `.../lines/{line_id}/`         | Yes‡ | Update/remove a line — only while `DRAFT` |
+| GET/POST | `/api/v1/sales-fulfillments/`      | Yes‡ | `?sales_order=` `?customer=` `?warehouse=` `?status=` `?search=` `?ordering=` |
+| GET/PATCH | `/api/v1/sales-fulfillments/{id}/` | Yes‡ | PATCH (notes) only while `DRAFT` |
+| POST   | `.../sales-fulfillments/{id}/post/`  | Yes‡ | `DRAFT` → `POSTED` — the one call that invokes Phase 08's `sell_stock()` + releases the line's reservation |
+| POST   | `.../sales-fulfillments/{id}/cancel/`| Yes‡ | `DRAFT` → `CANCELLED` only; a `POSTED` fulfillment is never cancellable (see Phase 12 section) |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -1620,6 +1641,142 @@ ownership-verified server-side (`apps/customers/views/resolvers.py`) —
 assigning a foreign tenant's group 404s before it can ever reach
 `create_customer()`/`update_customer()`.
 
+## Sales & Sales Orders (Phase 12)
+
+```text
+Customer (optional — spec section 7: anonymous/walk-in supported)
+   +
+Product / Variant  →  Phase 07 effective selling price
+   +
+Warehouse / Branch
+   ↓
+SalesOrder ── SNAPSHOTS customer + product + price onto each line at creation time
+   ↓
+SalesOrderLine
+   ↓
+SalesFulfillment ── DRAFT (no inventory effect) → POSTED (the one moment inventory changes)
+   ↓
+SalesFulfillmentLine
+   ↓
+apps.inventory.services.sell_stock()  +  apps.inventory.services.release_reservation()
+   ↓
+InventoryBalance (on_hand ↓, reserved ↓) + StockMovement (SALE + RELEASE)
+```
+
+**The one rule this whole app exists to enforce (spec section 3):** a
+`SalesOrder` is a commercial document, never inventory itself.
+`services/fulfillment.py:post_sales_fulfillment()` is the ONLY call
+site, anywhere in this app, that changes inventory — every other
+SalesOrder/fulfillment operation (create, confirm, cancel, close, even
+creating a DRAFT fulfillment) touches zero inventory rows.
+
+**Two Phase 08 extensions, not a duplicated inventory engine.** Phase
+12 needed two things Phase 08 didn't have yet, and added them to
+`apps.inventory` itself rather than reimplementing anything in `apps.sales`:
+1. **`StockMovementType.SALE`** + **`sell_stock()`** (`apps/inventory/services/stock.py`)
+   — a normal, expected stock decrease. Never `ADJUSTMENT_OUT`, which
+   means "correction"; a completed sale is a routine business event,
+   the sell-side mirror of `RECEIPT`.
+2. **Partial reservation release** — `release_reservation()` gained an
+   optional `quantity` argument (backward compatible; every existing
+   Phase 08/10 caller that omits it still releases in full). A new
+   `StockReservation.released_quantity` field tracks how much of the
+   ORIGINAL `quantity` has been released so far — `quantity` itself is
+   NEVER mutated after creation (its `> 0` CHECK constraint must always
+   hold); `remaining_quantity` is the derived, always-correct figure.
+   This exists because Sales reserves a line's FULL quantity once, at
+   confirm time, but may fulfill it across several partial fulfillments
+   — each fulfillment releases only the portion it just sold.
+
+**Confirming RESERVES STOCK, unconditionally (spec sections 27-29).**
+Every line's full ordered quantity is reserved via `reserve_stock()` the
+moment an order is confirmed — never optional, never deferred to
+fulfillment time. If any line has insufficient available stock, the
+WHOLE confirm fails atomically (nothing is reserved) — an order is
+either fully backed by real, committed stock the instant it becomes
+`CONFIRMED`, or it stays `DRAFT`. Each reservation is tagged
+`reference_type="sales_order_line", reference_id=str(line.pk)` — Phase
+08's own generic reference mechanism — so fulfillment/cancellation look
+it back up without a new FK anywhere.
+
+**Fulfillment posts TWO movements per line, atomically: RELEASE + SALE.**
+`post_sales_fulfillment()` looks up the line's active reservation,
+calls `sell_stock()` (on-hand decreases) AND `release_reservation(...,
+quantity=<fulfilled amount>)` (reserved decreases by the same amount) —
+together, in one transaction, per Phase 12 spec section 29's
+"Release consumed reservation → Inventory decreases" pairing. Over-
+fulfillment is checked TWICE, the identical two-layer discipline Phase
+10 established for over-receiving: once at `create_sales_fulfillment()`
+(fast, friendly) and again, authoritatively, inside
+`post_sales_fulfillment()` after locking every touched `SalesOrderLine`
+with `select_for_update()`.
+
+**Two different state-transition mechanisms, on purpose** (Development
+Rule 38, first written for Purchasing, applies identically here):
+`services/sales_orders.py`'s `VALID_SO_TRANSITIONS` governs only the
+three USER-driven actions (confirm/cancel/close); `PARTIALLY_FULFILLED`/
+`FULFILLED` are deliberately absent as reachable VALUES — they exist
+only as a side effect of `services/fulfillment.py:_refresh_fulfillment_status()`,
+called exclusively from `post_sales_fulfillment()`. Cancellation is
+rejected once ANY quantity has been fulfilled (spec section 37 — allowed
+only from `DRAFT`/`CONFIRMED`/`PROCESSING`); closing is always an
+explicit action from `FULFILLED` only, never automatic.
+
+**Customer/product snapshots (spec sections 8-9, 13-14, 58).**
+`SalesOrder.customer_name_snapshot`/`customer_email_snapshot`/
+`customer_phone_snapshot`/`billing_address_snapshot`/
+`shipping_address_snapshot` are captured ONCE, at order creation, from
+whatever the Customer's records say at that moment — verified directly
+in `test_sales_order.py::test_customer_change_after_order_does_not_affect_snapshot`.
+The two address snapshots hold only the same public fields
+`CustomerAddressSerializer` (Phase 11) would return — never the
+customer's internal notes, which have no home on a commercial document
+anyway. `SalesOrderLine.sku_snapshot`/`barcode_snapshot`/
+`product_name_snapshot`/`list_price`/`unit_price` are the identical
+pattern, one level down.
+
+**Price override (spec sections 18, 20) — `list_price` vs. `unit_price`,
+not the spec's literal `original_price`/`final_price` names**, to fit
+this project's established snapshot-field naming convention.
+`list_price` is always what `services/pricing.py:get_effective_selling_price()`
+computed (Phase 07's `effective_selling_price`/`Product.selling_price`
+— wrapped, never reimplemented); `unit_price` is what the customer was
+actually charged. Whether the CALLER may set `unit_price` different
+from `list_price` at all is checked in the VIEW
+(`sales.order.override_price` — Development Rule 42, the same
+field-level write-permission-can't-live-in-a-serializer pattern
+Phase 11's `customers.notes.update` gate established), never in the
+service; the service only requires a non-blank `price_override_reason`
+once an override has already been let through.
+
+**Customer status policy (spec section 44, a deliberately documented
+choice)**: a NEW order cannot be created for a `SUSPENDED` or `ARCHIVED`
+customer — spec section 44 names only those two explicitly.
+`INACTIVE` customers are NOT blocked. Anonymous (`customer=None`)
+orders are always allowed regardless of any customer's status, by
+definition.
+
+**RBAC naming**: `sales.order.confirm`/`.fulfill`/`.close`/
+`.override_price` and `sales.fulfillment.post` fit this project's
+exactly-3-segment convention directly — three new `PermissionAction`
+values (`CONFIRM`/`FULFILL`/`OVERRIDE_PRICE`) were added for them
+(`POST` already existed from Phase 10). A dedicated
+`sales.order_cost.view` mirrors `purchasing.purchase_order_cost.view`
+exactly (spec section 46: "do not expose inventory cost through sales
+APIs") — gating `list_price`/`unit_price`/discount/tax/totals
+specifically, independent of general order visibility. The Phase 04
+placeholder (`sales.order.{view,create,update,cancel}`) is kept and
+extended, never renamed.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+Both ViewSets reach their querysets through `TenantScopedQuerySetMixin`;
+every client-supplied id (`customer_id`, `warehouse_id`, `branch_id`,
+`product_id`, `variant_id`, `sales_order_line_id`) is resolved AND
+ownership-verified server-side in one shared place
+(`apps/sales/views/resolvers.py`) — referencing another tenant's
+customer, warehouse, branch, product, or order line 404s before it can
+ever reach a service function.
+
 ## Docker
 
 ```bash
@@ -1856,26 +2013,40 @@ These apply to every phase, not just this one:
     `common/` the moment a SECOND app needed the identical rule
     (Development Rule 33). Don't promote code preemptively; promote it
     when the second real use case actually arrives.
+44. A domain-relevant capability an EARLIER phase's app is missing (a
+    new movement type + service function like `sell_stock()`, a partial-
+    release path a reservation mechanism didn't have yet) is added TO
+    that earlier app, as a backward-compatible extension, when a LATER
+    phase genuinely needs it — never reimplemented inside the later
+    phase's own app just to avoid touching old code. Existing callers
+    that never pass the new parameter must behave exactly as before
+    (Phase 12's `release_reservation(quantity=None)` is the reference
+    example) — extend the contract, don't replace it.
+45. A field with a `CHECK (... > 0)` constraint that represents a FIXED,
+    original quantity (a reservation's own `quantity`) is never mutated
+    down to represent "how much is left" — add a SEPARATE
+    `released_quantity`/consumed-so-far field instead, and derive the
+    remaining amount as a property. Reusing one field for both "the
+    original commitment" and "the current remainder" either breaks the
+    constraint or silently changes what the column has always meant.
 
 ## Current Phase
 
-**Phase 11 — Customer Management** is complete (see the Phase 11
-report for full details: the `Customer ≠ User` decision, reusing Phase
-10's `DocumentSequence` numbering utility for `customer_number` rather
-than duplicating it, the reversible-ARCHIVED deviation from this
-project's own terminal-archive convention, the list-vs-detail
-serializer split driven directly by spec section 35, the
-read-AND-write-gated `notes` field bundle, the address
-primary-per-type rule deliberately different from Phase 09's
-`SupplierAddress`, and the Python-side phone-normalization approach to
-duplicate detection). `Customer` carries no FK to `apps.accounts.User`
-and never will by default — a walk-in customer needs no login
-credentials, and a future e-commerce phase can add an optional online-
-account relationship without touching this model. No Sales Orders,
-POS transactions, Invoices, Payments, Returns, Loyalty Points,
-Promotions, or a `merge_customers()` workflow exist yet — Phase 11
-built the customer master-data foundation those future phases will
-reference by `customer_id`, not anything that records a transaction,
-recognizes revenue, or awards loyalty. Do not start implementing
+**Phase 12 — Sales & Sales Orders** is complete (see the Phase 12
+report for full details: the two Phase 08 inventory extensions
+[`sell_stock()`, partial reservation release] and why they belong in
+`apps.inventory` rather than a parallel Sales-side implementation, the
+unconditional reserve-on-confirm decision, the RELEASE+SALE movement
+pairing at fulfillment, the two-mechanism SO lifecycle, customer/product
+snapshotting, the `list_price`/`unit_price` override design, and the
+documented customer-status policy). `SalesOrder`/`SalesFulfillment`
+never write to `InventoryBalance`/`StockMovement` directly —
+`post_sales_fulfillment()` is the one call site that invokes Phase 08's
+`sell_stock()` + `release_reservation()`, and it is the ONLY
+inventory-affecting operation anywhere in this app. No POS, Payments,
+Invoices, Returns, Loyalty, Promotions, or Accounting exist yet —
+Phase 12 built the order-and-fulfillment workflow those future phases
+will read from and extend, not anything that takes a payment, prints a
+receipt, or reverses a posted sale. Do not start implementing
 later-phase modules against this foundation without confirming the
 plan.

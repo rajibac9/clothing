@@ -114,7 +114,16 @@ CATALOG = [
     # own suggested `customers.notes.create`/`.delete` are omitted
     # rather than seeded as permissions that would gate nothing real.
     ("customers", "notes", [A.VIEW, A.UPDATE]),  # Phase 11
-    ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.CANCEL]),
+    # Phase 04 seeded VIEW/CREATE/UPDATE/CANCEL as placeholders before
+    # any sales module existed. Phase 12 keeps all four and adds
+    # DELETE/CONFIRM/FULFILL/CLOSE/OVERRIDE_PRICE/EXPORT (Development
+    # Rule 18).
+    ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.CONFIRM, A.CANCEL, A.FULFILL, A.CLOSE, A.OVERRIDE_PRICE, A.EXPORT]),
+    # Mirrors purchasing.purchase_order_cost exactly (spec section 46) —
+    # gates unit_price/discount/tax/shipping/other_charges/subtotal/
+    # total_amount specifically, independent of general order visibility.
+    ("sales", "order_cost", [A.VIEW]),  # Phase 12
+    ("sales", "fulfillment", [A.VIEW, A.CREATE, A.UPDATE, A.POST, A.CANCEL]),  # Phase 12
     ("sales", "discount", [A.APPROVE]),
     ("pos", "sale", [A.VIEW, A.CREATE, A.VOID]),
     ("pos", "register", [A.OPEN, A.CLOSE]),
@@ -192,6 +201,7 @@ SYSTEM_ROLES = [
             "products.product_cost.view",  # a manager needs margin visibility
             "suppliers.product_cost.view",  # Phase 09 — and supplier-quoted cost visibility too
             "purchasing.purchase_order_cost.view",  # Phase 10 — and PO commercial totals too
+            "sales.order_cost.view",  # Phase 12 — and sales order commercial totals too
             "products.unit.view",
             *_all_codes(
                 ("products", "product"),
@@ -215,7 +225,8 @@ SYSTEM_ROLES = [
                 ("customers", "group"),  # Phase 11
                 ("customers", "address"),  # Phase 11
                 ("customers", "notes"),  # Phase 11 — a manager needs the sensitive-PII bundle visible
-                ("sales", "order"),
+                ("sales", "order"),  # includes override_price — a manager may authorize one
+                ("sales", "fulfillment"),  # Phase 12
                 ("sales", "discount"),
                 ("pos", "sale"),
                 ("returns", "return"),
@@ -238,6 +249,7 @@ SYSTEM_ROLES = [
             "products.variant.view",  # inventory is tracked at variant level (Phase 07 spec section 64)
             "suppliers.product_cost.view",  # Phase 09 — lead time/MOQ decisions need supplier cost visibility
             "purchasing.purchase_order_cost.view",  # Phase 10 — placing/receiving orders needs cost visibility
+            "sales.order.view",  # Phase 12 — needs to see what's awaiting fulfillment, not administer orders
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
@@ -251,6 +263,7 @@ SYSTEM_ROLES = [
                 ("suppliers", "product"),  # Phase 09 — which supplier for which SKU is operational, not vendor admin
                 ("purchasing", "purchase_order"),
                 ("purchasing", "receipt"),  # Phase 10 — receiving IS this role's core job
+                ("sales", "fulfillment"),  # Phase 12 — picking/packing/shipping IS this role's core job
                 ("reports", "inventory"),
             ),
         ],
@@ -261,8 +274,10 @@ SYSTEM_ROLES = [
         "Sales, orders, and customers — no accounting or system administration access.",
         [
             "customers.notes.view",  # Phase 11 — a sales manager needs the sensitive-PII bundle visible
+            "sales.order_cost.view",  # Phase 12 — a manager needs commercial totals visibility
             *_all_codes(
                 ("sales", "order"),
+                ("sales", "fulfillment"),  # Phase 12
                 ("sales", "discount"),
                 ("customers", "customer"),
                 ("customers", "group"),  # Phase 11
@@ -286,6 +301,9 @@ SYSTEM_ROLES = [
             "products.variant.view",  # a cashier sells a specific variant (e.g. Black/M), not just the base product
             "customers.customer.view",
             "customers.customer.create",
+            "sales.order.view",  # Phase 12 — ringing up and confirming a sale, not administering orders
+            "sales.order.create",
+            "sales.order.confirm",
             "payments.payment.create",
             "returns.return.view",
             "returns.return.create",
@@ -305,6 +323,8 @@ SYSTEM_ROLES = [
             "suppliers.product_cost.view",  # supplier-quoted cost is financially relevant
             "purchasing.purchase_order.view",  # Phase 10 — financial visibility into committed spend, no PO authority
             "purchasing.purchase_order_cost.view",  # Phase 10
+            "sales.order.view",  # Phase 12 — financial visibility into revenue, no sales authority
+            "sales.order_cost.view",  # Phase 12
             *_all_codes(
                 ("payments", "payment"),
                 ("expenses", "expense"),

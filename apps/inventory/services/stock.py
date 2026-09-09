@@ -220,6 +220,50 @@ def receive_stock(
 
 
 @transaction.atomic
+def sell_stock(
+    *, warehouse, product=None, variant=None, quantity, performed_by=None, reference_type="", reference_id="", reason="", notes="", occurred_at=None, idempotency_key=""
+):
+    """Generic stock decrease for a completed sale (Phase 12 spec
+    section 30) — NOT the Sales module's own logic; a future POS/
+    e-commerce phase calls this same function too, exactly like
+    `receive_stock()` is Purchasing's one integration point. Never an
+    `ADJUSTMENT_OUT` — a sale is a normal, expected business event, not
+    a correction (see StockMovementType.SALE's own comment). Respects
+    the negative-stock policy exactly like `adjust_stock(direction="out")`."""
+    item = get_or_create_item(product=product or (variant.product if variant else None), variant=variant)
+    tenant = warehouse.business.tenant
+
+    existing = _existing_movement_for_key(tenant, idempotency_key)
+    if existing is not None:
+        return existing, InventoryBalance.objects.get(warehouse=warehouse, item=item)
+
+    if quantity <= 0:
+        raise ApplicationError("Sale quantity must be greater than zero.")
+    validate_quantity_precision(quantity, item.unit)
+
+    balance = get_or_create_balance(warehouse=warehouse, item=item, for_update=True)
+    _validate_outgoing(balance, quantity)
+
+    movement = _post_movement(
+        tenant=tenant,
+        warehouse=warehouse,
+        item=item,
+        balance=balance,
+        movement_type=StockMovementType.SALE,
+        quantity=-quantity,
+        reference_type=reference_type or "sale",
+        reference_id=reference_id,
+        reason=reason,
+        notes=notes,
+        performed_by=performed_by,
+        occurred_at=occurred_at,
+        idempotency_key=idempotency_key,
+    )
+    logger.info("inventory.stock_sold", extra={"item_id": item.pk, "warehouse_id": warehouse.pk, "quantity": str(quantity)})
+    return movement, balance
+
+
+@transaction.atomic
 def adjust_stock(
     *, warehouse, direction, quantity, reason, product=None, variant=None, performed_by=None, notes="", occurred_at=None, idempotency_key=""
 ):

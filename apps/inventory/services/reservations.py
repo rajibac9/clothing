@@ -61,13 +61,33 @@ def reserve_stock(
 
 
 @transaction.atomic
-def release_reservation(*, reservation, released_by=None):
+def release_reservation(*, reservation, quantity=None, released_by=None):
+    """`quantity=None` (the original, Phase 08 behavior) releases
+    whatever remains of the reservation in full. A future consumer that
+    only wants to release PART of a reservation (Phase 12's Sales
+    fulfillment — a single order-line reservation consumed across
+    several partial fulfillments) may pass an explicit `quantity`
+    instead; `reservation.released_quantity` accumulates by that amount
+    — the original `quantity` field is NEVER mutated (it stays the
+    fixed, original reservation amount) — and the reservation only
+    flips to RELEASED once nothing remains
+    (`remaining_quantity` reaches zero). Backward compatible: every
+    existing caller that never passes `quantity` behaves exactly as
+    before."""
     reservation = StockReservation.objects.select_for_update().get(pk=reservation.pk)
     if reservation.status == ReservationStatus.RELEASED:
         raise ApplicationError("This reservation has already been released.")
 
+    release_quantity = reservation.remaining_quantity if quantity is None else quantity
+    if release_quantity <= 0:
+        raise ApplicationError("Release quantity must be greater than zero.")
+    if release_quantity > reservation.remaining_quantity:
+        raise ApplicationError(
+            f"Cannot release {release_quantity}; only {reservation.remaining_quantity} remains reserved on this reservation."
+        )
+
     balance = get_or_create_balance(warehouse=reservation.warehouse, item=reservation.item, for_update=True)
-    if balance.reserved_quantity - reservation.quantity < 0:
+    if balance.reserved_quantity - release_quantity < 0:
         # Defense in depth (spec section 22: "Never allow reserved_quantity
         # < 0") — should be unreachable given reserve_stock's own
         # invariant, but this is the last line of defense if it ever is.
@@ -79,14 +99,21 @@ def release_reservation(*, reservation, released_by=None):
         item=reservation.item,
         balance=balance,
         movement_type=StockMovementType.RELEASE,
-        quantity=-reservation.quantity,
+        quantity=-release_quantity,
         reference_type="reservation",
         reference_id=str(reservation.public_id),
         reason="Reservation released",
     )
-    reservation.status = ReservationStatus.RELEASED
-    reservation.released_by = released_by
-    reservation.released_at = timezone.now()
-    reservation.save(update_fields=["status", "released_by", "released_at", "updated_at"])
-    logger.info("inventory.stock_reservation_released", extra={"reservation_id": reservation.pk})
+    reservation.released_quantity = reservation.released_quantity + release_quantity
+    if reservation.released_quantity >= reservation.quantity:
+        reservation.status = ReservationStatus.RELEASED
+        reservation.released_by = released_by
+        reservation.released_at = timezone.now()
+        reservation.save(update_fields=["released_quantity", "status", "released_by", "released_at", "updated_at"])
+    else:
+        reservation.save(update_fields=["released_quantity", "updated_at"])
+    logger.info(
+        "inventory.stock_reservation_released",
+        extra={"reservation_id": reservation.pk, "quantity": str(release_quantity), "remaining": str(reservation.remaining_quantity)},
+    )
     return reservation

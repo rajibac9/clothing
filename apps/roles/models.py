@@ -74,6 +74,9 @@ class PermissionAction(models.TextChoices):
     SEND = "send", "Send"  # Phase 10
     POST = "post", "Post"  # Phase 10
     SUSPEND = "suspend", "Suspend"  # Phase 11
+    CONFIRM = "confirm", "Confirm"  # Phase 12
+    FULFILL = "fulfill", "Fulfill"  # Phase 12
+    OVERRIDE_PRICE = "override_price", "Override Price"  # Phase 12
 
 
 class Permission(models.Model):

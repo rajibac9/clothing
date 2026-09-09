@@ -14,6 +14,7 @@ class StockReservationSerializer(serializers.ModelSerializer):
     sku = serializers.CharField(source="item.sku", read_only=True)
     reserved_by_email = serializers.SerializerMethodField()
     released_by_email = serializers.SerializerMethodField()
+    remaining_quantity = serializers.DecimalField(max_digits=16, decimal_places=4, read_only=True)
 
     class Meta:
         model = StockReservation
@@ -25,6 +26,8 @@ class StockReservationSerializer(serializers.ModelSerializer):
             "variant_id",
             "sku",
             "quantity",
+            "released_quantity",
+            "remaining_quantity",
             "status",
             "reference_type",
             "reference_id",
