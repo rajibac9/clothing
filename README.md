@@ -217,7 +217,7 @@ ERPFORNEPAL/
 │   │   ├── urls.py, admin.py
 │   │   └── tests/                    # customer CRUD/validation/lifecycle, groups, addresses (primary-per-type),
 │   │                                  # duplicate detection, RBAC, tenant isolation, privacy/sensitive-field gating
-│   └── sales/                     # Sales Orders + Fulfillments (Phase 12)
+│   ├── sales/                     # Sales Orders + Fulfillments (Phase 12)
 │       ├── models/                  # sales_order.py, sales_order_line.py, fulfillment.py, choices.py
 │       ├── services/                 # numbering.py (reuses Phase 10's DocumentSequence), calculations.py,
 │       │                            # pricing.py (wraps Phase 07's effective-price logic), sales_orders.py,
@@ -227,6 +227,16 @@ ERPFORNEPAL/
 │       └── tests/                    # SO creation/numbering/lifecycle/snapshots, lines (pricing/override/totals),
 │                                      # fulfillment (partial/full/over-fulfillment/idempotency), inventory + reservation
 │                                      # integration, RBAC, cost-visibility, tenant isolation, concurrency
+│   └── pos/                       # Point of Sale: registers, sessions, carts, cash (Phase 13)
+│       ├── models/                  # register.py, session.py, cart.py (POSCart + POSCartItem), cash_movement.py, choices.py
+│       ├── services/                 # registers.py, sessions.py, cash.py, carts.py, product_lookup.py,
+│       │                            # checkout.py (the ONE place a POS sale becomes a real SalesOrder)
+│       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│       ├── urls.py, admin.py
+│       └── tests/                    # register CRUD, session open/close + cash calculation, cash movements,
+│                                      # product lookup (barcode/SKU/name), cart CRUD + hold/resume, full checkout
+│                                      # flow (simple/variant/override/insufficient-stock/idempotency), RBAC,
+│                                      # tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -457,6 +467,28 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH | `/api/v1/sales-fulfillments/{id}/` | Yes‡ | PATCH (notes) only while `DRAFT` |
 | POST   | `.../sales-fulfillments/{id}/post/`  | Yes‡ | `DRAFT` → `POSTED` — the one call that invokes Phase 08's `sell_stock()` + releases the line's reservation |
 | POST   | `.../sales-fulfillments/{id}/cancel/`| Yes‡ | `DRAFT` → `CANCELLED` only; a `POSTED` fulfillment is never cancellable (see Phase 12 section) |
+| GET/POST | `/api/v1/pos/registers/`           | Yes‡ | `?is_active=` `?branch=` |
+| GET/PATCH/DELETE | `/api/v1/pos/registers/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../pos/registers/{id}/activate/`   | Yes‡ | |
+| POST   | `.../pos/registers/{id}/deactivate/` | Yes‡ | |
+| GET    | `/api/v1/pos/sessions/`             | Yes‡ | `?register=` `?cashier=` `?status=` |
+| POST   | `/api/v1/pos/sessions/open/`        | Yes‡ | `{register_id, opening_cash, notes}` — fails on an inactive register or one with an already-open session |
+| GET    | `/api/v1/pos/sessions/{id}/`        | Yes‡ | |
+| POST   | `.../pos/sessions/{id}/close/`      | Yes‡ | `{closing_cash, notes}` — `expected_cash`/`cash_difference` always server-computed |
+| GET    | `.../pos/sessions/{id}/summary/`    | Yes‡ | Sales/cash summary for this session (spec section 31) |
+| GET    | `.../pos/sessions/{id}/cash-movements/` | Yes‡ | |
+| POST   | `.../pos/sessions/{id}/cash-in/`    | Yes‡ | `{amount, reason, reference}` |
+| POST   | `.../pos/sessions/{id}/cash-out/`   | Yes‡ | `{amount, reason, reference}` |
+| GET    | `/api/v1/pos/products/search/`      | Yes‡ | `?q=` `?warehouse_id=` — barcode/SKU/name across Product + ProductVariant, active only |
+| GET    | `/api/v1/pos/products/barcode/{barcode}/` | Yes‡ | `?warehouse_id=` — exact match, product barcode checked before variant barcode |
+| GET/POST | `/api/v1/pos/carts/`               | Yes‡ | `?session=` `?status=` `?customer=` |
+| GET/PATCH/DELETE | `/api/v1/pos/carts/{id}/`  | Yes‡ | DELETE cancels, never a hard delete |
+| GET/POST | `.../pos/carts/{id}/items/`        | Yes‡ | `unit_price_override` needs `sales.order.override_price`; non-zero `discount_amount` needs `pos.discount.apply` |
+| PATCH/DELETE | `.../items/{item_id}/`         | Yes‡ | |
+| POST   | `.../pos/carts/{id}/hold/`          | Yes‡ | `DRAFT` → `HELD` |
+| POST   | `.../pos/carts/{id}/resume/`        | Yes‡ | `HELD` → `DRAFT` — the one two-way status flip in this project |
+| POST   | `.../pos/carts/{id}/cancel/`        | Yes‡ | Same effect as DELETE |
+| POST   | `.../pos/carts/{id}/checkout/`      | Yes‡ | Create → confirm → fulfill → post, atomically, via Phase 12 services — returns `{cart, sales_order, fulfillment_number}` |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -465,10 +497,12 @@ within their owning parent's URL space use a plain integer id instead —
 `{mid}` (a membership's own internal id, see
 [Roles & Permissions](#roles--permissions-phase-04)), `ProductImage`/
 `ProductVariantImage`'s `{image_id}` (Phase 06/07), and now
-`{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09)
-and `/customer-addresses/` (Phase 11) — the same class of record,
-never independently sensitive to enumerate, always reached through an
-already-tenant-scoped parent lookup first.
+`{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09),
+`/customer-addresses/` (Phase 11), and `.../lines/{line_id}/` /
+`.../items/{item_id}/` on Purchase Orders, Sales Orders, and POS Carts
+(Phase 10/12/13) — the same class of record, never independently
+sensitive to enumerate, always reached through an already-tenant-scoped
+parent lookup first.
 † = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
@@ -1777,6 +1811,112 @@ ownership-verified server-side in one shared place
 customer, warehouse, branch, product, or order line 404s before it can
 ever reach a service function.
 
+## Point of Sale (Phase 13)
+
+```text
+POSRegister (physical counter — branch + warehouse, both required)
+   ↓
+POSSession (one cashier's shift — opening_cash, one OPEN session per register)
+   ↓
+POSCart + POSCartItem (temporary, pre-checkout working state)
+   ↓
+checkout_pos_cart()
+   ↓
+create_sales_order() → confirm_sales_order() → create_sales_fulfillment() → post_sales_fulfillment()
+   ↓                        ↓                         ↓                          ↓
+  (Phase 12)          reserves stock            (Phase 12)              Phase 08 sell_stock()
+                        (Phase 08)                                    + release_reservation()
+```
+
+**POS is an operational layer over Sales, never a second sales
+engine (spec's own central architecture rule).** `services/checkout.py:checkout_pos_cart()`
+is pure orchestration — it calls Phase 12's `create_sales_order()`,
+`confirm_sales_order()`, `create_sales_fulfillment()`, and
+`post_sales_fulfillment()` in exactly that order, and nothing in
+`apps.pos` computes a price, a discount, a tax, a total, or touches
+`InventoryBalance`/`StockMovement` directly. There is no `POSOrder`,
+`POSOrderLine`, or duplicate reservation model — a completed POS sale
+**is** a `SalesOrder`, full stop.
+
+**A POS checkout auto-fulfills immediately and in full** — the one
+POS-specific business decision this phase makes. A general `SalesOrder`
+may sit `CONFIRMED` for a while before shipping; walking up to a
+register and paying means walking out with the goods right now, so
+`checkout_pos_cart()` runs create → confirm → fulfill → post as one
+atomic sequence, never leaving a POS sale merely `CONFIRMED`.
+
+**No separate `HeldCart` model (a deliberate simplification of the
+spec's own suggested section 25 model).** Holding a cart is a STATUS
+TRANSITION on `POSCart` itself (`DRAFT` → `HELD` → `DRAFT` again on
+resume) — the ONE lifecycle field in this entire project that
+legitimately goes both ways, because "resuming" genuinely means "make
+it active again," not a one-way progression every other status field in
+this codebase follows. The spec's own suggested `HeldCart` fields
+(`cart_reference`, `customer`, `status`, `notes`, `created_by`) are
+already fully covered by `POSCart` + its own fields; a second table
+would just describe the same row under a different name.
+
+**Two Phase 04 permission-catalog placeholders reinterpreted with
+hindsight, not renamed.** `pos.register.open`/`pos.register.close`
+were seeded before any POS module existed and, in hindsight, almost
+certainly meant "open/close a SESSION" (a shift) rather than CRUD on
+register hardware. Phase 13 keeps both codes untouched (Development
+Rule 18) but introduces the correctly-scoped split going forward:
+`pos.register.*` now means physical-device CRUD (with a genuinely new
+`DEACTIVATE` `PermissionAction` — spec section 32 wants a distinct
+counterpart to `ACTIVATE`, unlike every prior phase's DELETE-as-
+deactivate convention), and the new `pos.session.{view,open,close}`
+means shift lifecycle.
+
+**Price override reuses `sales.order.override_price` verbatim — no
+`pos.override_price`.** Spec section 20 explicitly instructs this
+reuse; a POS cart item's `unit_price_override` is checked against the
+exact same Phase 12 permission a Sales Order line's `unit_price`
+override is, in the view, before `add_cart_item()`/`update_cart_item()`
+ever runs (Development Rule 42's field-level write-permission pattern,
+now applied a third time: Customer notes, Sales price override, POS
+price override). A non-zero `discount_amount`, by contrast, needs the
+new `pos.discount.apply` — a routine, cashier-level authority, distinct
+from the exceptional, manager-level price override.
+
+**Idempotency needs no new mechanism beyond what Phase 10/12 already
+established.** `POSCart` has an optional `idempotency_key` (checked at
+CREATION, identical to `GoodsReceipt`/`SalesFulfillment`) for the
+"client never saw the first response" case; `checkout_pos_cart()`
+itself needs no separate key at all — it locks the cart with
+`select_for_update()` and checks its one-way `DRAFT → COMPLETED`
+transition, so a retried checkout on the same cart either blocks behind
+the first request's transaction and then cleanly rejects, or genuinely
+runs once. No cart is ever checked out twice.
+
+**Expected cash is a documented approximation, not a full ledger (spec
+section 10).** `calculate_expected_cash()` = `opening_cash + cash_sales
++ CASH_IN − CASH_OUT`, where `cash_sales` sums every `POSCart` completed
+during the session with `tender_type == CASH`. Phase 13 has no
+per-tender AMOUNT tracking (spec section 11: no real Payments system
+yet, `TenderType` is a label only) — a split-tender sale isn't
+representable, and this is flagged as a stated scope limit for a future
+Payments phase to refine, not silently glossed over.
+
+**Two Phase 08 services get their new PRODUCT LOOKUP consumer, but zero
+new inventory-mutating logic.** `services/product_lookup.py` reads
+`InventoryBalance` directly (never `get_or_create_balance()`, which
+would create a row as a side effect of a mere search) and treats a
+missing balance as zero stock — a barcode scan must never mutate
+anything. Cost fields are never selected at all, not stripped by a
+permission check, matching how `apps.sales`'s own serializers already
+keep `cost_price` out of every POS-reachable response.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+Every ViewSet reaches its queryset through `TenantScopedQuerySetMixin`;
+every client-supplied id (`branch_id`, `warehouse_id`, `register_id`,
+`session_id`, `customer_id`, `product_id`, `variant_id`) is resolved AND
+ownership-verified server-side in one shared place
+(`apps/pos/views/resolvers.py`) — referencing another tenant's
+register, session, or cart 404s before it can ever reach a service
+function; opening a session locks the REGISTER row first so two
+concurrent "open" requests for the same register can never both win.
+
 ## Docker
 
 ```bash
@@ -2029,24 +2169,45 @@ These apply to every phase, not just this one:
     remaining amount as a property. Reusing one field for both "the
     original commitment" and "the current remainder" either breaks the
     constraint or silently changes what the column has always meant.
+46. A workflow layer built OVER an already-complete lower layer (POS
+    over Sales, the same shape a future E-commerce checkout or Returns
+    intake will also be in) should orchestrate that layer's own
+    services in sequence, never reimplement or shortcut any step of
+    them — even when the orchestration itself makes ONE new, genuinely
+    layer-specific decision (POS auto-fulfills immediately; a future
+    channel might not). Draw the line precisely there: the new
+    decision lives in the orchestrating layer, everything downstream of
+    it stays exactly Phase N's own code, unmodified.
+47. A model's lifecycle field is allowed to move backward — the ONE
+    exception to every other status field in this project being
+    one-way-only — when the real-world action it represents is
+    genuinely reversible on its face ("hold" / "resume" a cart, not
+    "cancel" / "uncancel" an order). Name the two states so the
+    reversibility reads as obviously intentional (`DRAFT`/`HELD`, not
+    e.g. `ACTIVE`/`INACTIVE` reused for a different axis), and say so
+    explicitly in the model's docstring — a reviewer's default
+    assumption in this codebase is one-way, so the exception needs to
+    announce itself.
 
 ## Current Phase
 
-**Phase 12 — Sales & Sales Orders** is complete (see the Phase 12
-report for full details: the two Phase 08 inventory extensions
-[`sell_stock()`, partial reservation release] and why they belong in
-`apps.inventory` rather than a parallel Sales-side implementation, the
-unconditional reserve-on-confirm decision, the RELEASE+SALE movement
-pairing at fulfillment, the two-mechanism SO lifecycle, customer/product
-snapshotting, the `list_price`/`unit_price` override design, and the
-documented customer-status policy). `SalesOrder`/`SalesFulfillment`
-never write to `InventoryBalance`/`StockMovement` directly —
-`post_sales_fulfillment()` is the one call site that invokes Phase 08's
-`sell_stock()` + `release_reservation()`, and it is the ONLY
-inventory-affecting operation anywhere in this app. No POS, Payments,
-Invoices, Returns, Loyalty, Promotions, or Accounting exist yet —
-Phase 12 built the order-and-fulfillment workflow those future phases
-will read from and extend, not anything that takes a payment, prints a
-receipt, or reverses a posted sale. Do not start implementing
+**Phase 13 — Point of Sale (POS)** is complete (see the Phase 13
+report for full details: why POS has no `POSOrder`/duplicate
+reservation model, the auto-fulfill-immediately decision, the
+no-separate-`HeldCart` simplification, the `pos.register.open/close`
+placeholder reinterpretation, reusing `sales.order.override_price`
+verbatim per the spec's own instruction, and the documented
+approximate-cash-sales scope limit pending a real Payments phase).
+`services/checkout.py:checkout_pos_cart()` is pure orchestration over
+Phase 12's own `create_sales_order()`/`confirm_sales_order()`/
+`create_sales_fulfillment()`/`post_sales_fulfillment()` — nothing in
+`apps.pos` computes a price, a discount, a tax, or a total, and nothing
+touches `InventoryBalance`/`StockMovement` directly; a completed POS
+sale **is** a `SalesOrder`. No Payments, Payment Gateways, Invoices,
+Returns/Refunds, Loyalty, Promotions, or Accounting exist yet — Phase 13
+built the in-store checkout workflow those future phases will extend
+(a `TenderType` label exists specifically for a future Payments phase
+to attach real amounts to), not anything that processes a card, prints
+a receipt, or reverses a completed sale. Do not start implementing
 later-phase modules against this foundation without confirming the
 plan.

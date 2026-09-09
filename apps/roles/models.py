@@ -77,6 +77,13 @@ class PermissionAction(models.TextChoices):
     CONFIRM = "confirm", "Confirm"  # Phase 12
     FULFILL = "fulfill", "Fulfill"  # Phase 12
     OVERRIDE_PRICE = "override_price", "Override Price"  # Phase 12
+    HOLD = "hold", "Hold"  # Phase 13
+    RESUME = "resume", "Resume"  # Phase 13
+    IN = "in", "In"  # Phase 13
+    OUT = "out", "Out"  # Phase 13
+    APPLY = "apply", "Apply"  # Phase 13
+    DEACTIVATE = "deactivate", "Deactivate"  # Phase 13 — spec section 32 explicitly wants a distinct
+    # counterpart to ACTIVATE for POSRegister, unlike every prior phase's DELETE-as-deactivate convention.
 
 
 class Permission(models.Model):

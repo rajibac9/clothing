@@ -126,7 +126,22 @@ CATALOG = [
     ("sales", "fulfillment", [A.VIEW, A.CREATE, A.UPDATE, A.POST, A.CANCEL]),  # Phase 12
     ("sales", "discount", [A.APPROVE]),
     ("pos", "sale", [A.VIEW, A.CREATE, A.VOID]),
-    ("pos", "register", [A.OPEN, A.CLOSE]),
+    # Phase 04 seeded OPEN/CLOSE on "register" as placeholders before any
+    # POS module existed — with hindsight (now that Phase 13 actually
+    # builds session lifecycle) they almost certainly meant "open/close
+    # a SESSION" (a shift), not CRUD on the physical register hardware.
+    # Kept, never removed (Development Rule 18), but no longer granted
+    # for anything new; the correctly-scoped `inventory.stock`-style
+    # split is below: "register" now means physical-device CRUD,
+    # "session" means shift lifecycle.
+    ("pos", "register", [A.OPEN, A.CLOSE, A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.DEACTIVATE]),  # Phase 13
+    ("pos", "session", [A.VIEW, A.OPEN, A.CLOSE]),  # Phase 13
+    ("pos", "cart", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.HOLD, A.RESUME, A.CANCEL]),  # Phase 13
+    ("pos", "cash", [A.VIEW, A.IN, A.OUT]),  # Phase 13
+    # `pos.discount.apply` is new; `sales.order.override_price` (Phase
+    # 12) is reused verbatim for POS price overrides per spec section
+    # 20's own explicit instruction — no separate `pos.override_price`.
+    ("pos", "discount", [A.APPLY]),  # Phase 13
     ("returns", "return", [A.VIEW, A.CREATE, A.APPROVE]),
     ("payments", "payment", [A.VIEW, A.CREATE, A.REFUND]),
     ("expenses", "expense", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
@@ -229,6 +244,11 @@ SYSTEM_ROLES = [
                 ("sales", "fulfillment"),  # Phase 12
                 ("sales", "discount"),
                 ("pos", "sale"),
+                ("pos", "register"),  # Phase 13 — managing the fleet of registers IS a manager-level task
+                ("pos", "session"),  # Phase 13
+                ("pos", "cart"),  # Phase 13
+                ("pos", "cash"),  # Phase 13
+                ("pos", "discount"),  # Phase 13
                 ("returns", "return"),
                 ("reports", "sales"),
                 ("reports", "inventory"),
@@ -283,6 +303,11 @@ SYSTEM_ROLES = [
                 ("customers", "group"),  # Phase 11
                 ("customers", "address"),  # Phase 11
                 ("pos", "sale"),
+                ("pos", "register"),  # Phase 13
+                ("pos", "session"),  # Phase 13
+                ("pos", "cart"),  # Phase 13
+                ("pos", "cash"),  # Phase 13
+                ("pos", "discount"),  # Phase 13
                 ("reports", "sales"),
             ),
         ],
@@ -295,8 +320,7 @@ SYSTEM_ROLES = [
             "branches.branch.view",  # "view required branch information" — Phase 05 spec section 28
             "pos.sale.view",
             "pos.sale.create",
-            "pos.register.open",
-            "pos.register.close",
+            "pos.register.view",  # sees their assigned register, does not manage the fleet of registers
             "products.product.view",
             "products.variant.view",  # a cashier sells a specific variant (e.g. Black/M), not just the base product
             "customers.customer.view",
@@ -307,6 +331,12 @@ SYSTEM_ROLES = [
             "payments.payment.create",
             "returns.return.view",
             "returns.return.create",
+            *_all_codes(
+                ("pos", "session"),  # Phase 13 — opening/closing their own shift
+                ("pos", "cart"),  # Phase 13 — day-to-day cart operations
+                ("pos", "cash"),  # Phase 13 — managing their own drawer
+                ("pos", "discount"),  # Phase 13 — routine discounts; sales.order.override_price stays manager-only
+            ),
         ],
     ),
     (
