@@ -264,6 +264,51 @@ def sell_stock(
 
 
 @transaction.atomic
+def return_stock(
+    *, warehouse, product=None, variant=None, quantity, performed_by=None, reference_type="", reference_id="", reason="", notes="", occurred_at=None, idempotency_key=""
+):
+    """Generic stock increase for a RESTOCKABLE customer return (Phase 15
+    spec) — NOT the Returns module's own logic; called from
+    `apps.returns.services` exactly like `sell_stock()` is Sales/POS's
+    one integration point into this ledger. A dedicated `RETURN_IN`
+    movement type (Development Rule 44's backward-compatible-extension
+    pattern) rather than reusing `RECEIPT` — a customer return and a
+    supplier receipt are different business events even though both
+    increase on_hand the same way, and reporting/analytics need to tell
+    them apart. Never called for a NON-restockable return line — the
+    caller decides that, this function only ever adds stock back."""
+    item = get_or_create_item(product=product or (variant.product if variant else None), variant=variant)
+    tenant = warehouse.business.tenant
+
+    existing = _existing_movement_for_key(tenant, idempotency_key)
+    if existing is not None:
+        return existing, InventoryBalance.objects.get(warehouse=warehouse, item=item)
+
+    if quantity <= 0:
+        raise ApplicationError("Returned quantity must be greater than zero.")
+    validate_quantity_precision(quantity, item.unit)
+
+    balance = get_or_create_balance(warehouse=warehouse, item=item, for_update=True)
+    movement = _post_movement(
+        tenant=tenant,
+        warehouse=warehouse,
+        item=item,
+        balance=balance,
+        movement_type=StockMovementType.RETURN_IN,
+        quantity=quantity,
+        reference_type=reference_type or "sales_return",
+        reference_id=reference_id,
+        reason=reason,
+        notes=notes,
+        performed_by=performed_by,
+        occurred_at=occurred_at,
+        idempotency_key=idempotency_key,
+    )
+    logger.info("inventory.stock_returned", extra={"item_id": item.pk, "warehouse_id": warehouse.pk, "quantity": str(quantity)})
+    return movement, balance
+
+
+@transaction.atomic
 def adjust_stock(
     *, warehouse, direction, quantity, reason, product=None, variant=None, performed_by=None, notes="", occurred_at=None, idempotency_key=""
 ):

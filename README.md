@@ -238,18 +238,27 @@ ERPFORNEPAL/
 │   │                                  # product lookup (barcode/SKU/name), cart CRUD + hold/resume, full checkout
 │   │                                  # flow (simple/variant/override/insufficient-stock/idempotency), RBAC,
 │   │                                  # tenant isolation, concurrency, real-Payment checkout integration (Phase 14)
-│   └── payments/                  # Payments, PaymentTransactions (incl. refunds), PaymentMethods, Providers (Phase 14)
-│       ├── models/                   # payment_method.py, provider.py, payment.py, transaction.py, choices.py
-│       ├── providers/                # base.py (PaymentProviderAdapter interface), mock.py (the only implementation)
-│       ├── services/                 # numbering.py, payment_methods.py, providers.py, payments.py,
-│       │                            # transactions.py (the ONE place a PaymentTransaction is created/decided), refunds.py
-│       ├── selectors.py              # read-only query helpers, incl. real cash-transaction queries for POS sessions
-│       ├── resolvers.py, serializers/, views/  # views/webhook.py is the (deliberately-always-rejecting) webhook scaffold
-│       ├── urls.py, admin.py
-│       └── tests/                    # method/provider CRUD + system-immutability, payment create/process/cancel
-│                                      # (incl. cash tendered/change, split tender, overpayment rejection), transaction
-│                                      # immutability, refund create/process (incl. double-refund rejection), API,
-│                                      # RBAC (incl. cashier-cannot-approve-refund), tenant isolation, concurrency
+│   ├── payments/                  # Payments, PaymentTransactions (incl. refunds), PaymentMethods, Providers (Phase 14)
+│   │   ├── models/                   # payment_method.py, provider.py, payment.py, transaction.py, choices.py
+│   │   ├── providers/                # base.py (PaymentProviderAdapter interface), mock.py (the only implementation)
+│   │   ├── services/                 # numbering.py, payment_methods.py, providers.py, payments.py,
+│   │   │                            # transactions.py (the ONE place a PaymentTransaction is created/decided), refunds.py
+│   │   ├── selectors.py              # read-only query helpers, incl. real cash-transaction queries for POS sessions
+│   │   ├── resolvers.py, serializers/, views/  # views/webhook.py is the (deliberately-always-rejecting) webhook scaffold
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # method/provider CRUD + system-immutability, payment create/process/cancel
+│   │                                  # (incl. cash tendered/change, split tender, overpayment rejection), transaction
+│   │                                  # immutability, refund create/process (incl. double-refund rejection), API,
+│   │                                  # RBAC (incl. cashier-cannot-approve-refund), tenant isolation, concurrency
+│   └── returns/                   # SalesReturn + SalesReturnLine, ReturnReason (Phase 15) — Return != Refund
+│       ├── models/                   # choices.py (ReturnStatus), reason.py, sales_return.py, sales_return_line.py
+│       ├── services/                 # numbering.py, reasons.py, returns.py (the ONE place the lifecycle +
+│       │                            # quantity-claiming + Phase 08/14 integration happen)
+│       ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│       └── tests/                    # return/reason CRUD, full lifecycle (submit/approve/reject/receive/complete/
+│                                      # cancel), quantity-claim + release, restockable vs non-restockable inventory
+│                                      # integration (RETURN_IN movement), refund-via-Phase-14 integration, API,
+│                                      # RBAC (incl. cashier-cannot-approve/receive), tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -516,6 +525,20 @@ All API routes are versioned under `/api/v1/`.
 | GET/POST | `/api/v1/payments/providers/`      | Yes‡ | |
 | GET/PATCH/DELETE | `/api/v1/payments/providers/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
 | POST   | `/api/v1/payments/webhooks/{provider_code}/` | No | Unauthenticated by necessity; always rejects in Phase 14 — see Payments section |
+| GET/POST | `/api/v1/returns/`                 | Yes‡ | `?sales_order=` `?status=` |
+| GET/DELETE | `/api/v1/returns/{id}/`          | Yes‡ | DELETE only while `DRAFT` — cancels via the lifecycle |
+| GET/POST | `.../returns/{id}/lines/`          | Yes‡ | Only while `DRAFT` — claims `SalesOrderLine.returned_quantity` immediately |
+| DELETE | `.../returns/{id}/lines/{line_id}/` | Yes‡ | `DRAFT` only — releases the claim |
+| POST   | `.../returns/{id}/submit/`          | Yes‡ | `DRAFT` → `REQUESTED` |
+| POST   | `.../returns/{id}/approve/`         | Yes‡ | `REQUESTED` → `APPROVED` |
+| POST   | `.../returns/{id}/reject/`          | Yes‡ | `{rejection_reason}` required — `REQUESTED`/`APPROVED` → `REJECTED`, releases the claim |
+| POST   | `.../returns/{id}/receive/`         | Yes‡ | `APPROVED` → `RECEIVED` — posts Phase 08 `return_stock()` per restockable line |
+| POST   | `.../returns/{id}/complete/`        | Yes‡ | `RECEIVED` → `COMPLETED` — issues the refund via Phase 14's `create_refund()`/`process_refund()` |
+| POST   | `.../returns/{id}/cancel/`          | Yes‡ | `DRAFT`/`REQUESTED`/`APPROVED` → `CANCELLED`, releases the claim; unavailable once `RECEIVED` |
+| GET/POST | `/api/v1/returns/reasons/`         | Yes‡ | Lists system + tenant-custom reasons |
+| GET/PATCH/DELETE | `/api/v1/returns/reasons/{id}/` | Yes‡ | A system reason (`is_system=true`) rejects every write |
+| POST   | `.../returns/reasons/{id}/activate/` | Yes‡ | |
+| POST   | `.../returns/reasons/{id}/deactivate/` | Yes‡ | |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -526,10 +549,10 @@ within their owning parent's URL space use a plain integer id instead —
 `ProductVariantImage`'s `{image_id}` (Phase 06/07), and now
 `{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09),
 `/customer-addresses/` (Phase 11), and `.../lines/{line_id}/` /
-`.../items/{item_id}/` on Purchase Orders, Sales Orders, and POS Carts
-(Phase 10/12/13) — the same class of record, never independently
-sensitive to enumerate, always reached through an already-tenant-scoped
-parent lookup first.
+`.../items/{item_id}/` on Purchase Orders, Sales Orders, POS Carts, and
+Sales Returns (Phase 10/12/13/15) — the same class of record, never
+independently sensitive to enumerate, always reached through an
+already-tenant-scoped parent lookup first.
 † = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
@@ -2087,6 +2110,107 @@ is resolved AND ownership-verified server-side in
 `apps/payments/resolvers.py` — referencing another tenant's sales order
 or payment 404s before it can ever reach a service function.
 
+## Returns & Refunds (Phase 15)
+
+```text
+SalesReturn (header — DRAFT -> REQUESTED -> APPROVED -> RECEIVED -> COMPLETED
+                                    \\            \\
+                                     -> REJECTED    -> CANCELLED)
+   ↓
+SalesReturnLine (references the original, already-frozen SalesOrderLine;
+                 refund_amount computed proportionally from its line_total)
+   ↓                                                    ↓
+receive_return()                                complete_return()
+   ↓                                                    ↓
+apps.inventory.services.return_stock()          apps.payments.services.create_refund()
+(restockable lines only, RETURN_IN movement)     + process_refund() (Phase 14, reused directly)
+```
+
+**Return ≠ Refund — kept as two separate concepts throughout, per the
+spec's own central rule.** `SalesReturn`/`SalesReturnLine` own the
+RETURN workflow only (requesting, approving, receiving physical goods
+back, rejecting, cancelling); the actual money movement is a
+`PaymentTransaction(transaction_type=REFUND)` created via Phase 14's
+own `create_refund()`/`process_refund()` at `complete_return()` — the
+ONE place this module ever touches money. No `ReturnPayment`, no
+`ReturnInventory`, no duplicate refund or stock-movement ledger; the
+spec's own explicit "do not create" list is honored exactly.
+
+**A strictly linear, fully user-driven 7-state lifecycle — no
+system-computed carve-out needed (Development Rule 38's other branch).**
+Unlike `SalesOrder`'s PARTIALLY_FULFILLED/FULFILLED (reachable only via
+fulfillment posting), every `ReturnStatus` transition here — submit,
+approve, reject, receive, complete, cancel — is a genuine staff/system
+decision, so one plain `VALID_RETURN_TRANSITIONS` dict is the complete
+picture. Once `RECEIVED`, physical stock has already moved back —
+cancelling stops being reachable; only `COMPLETED` remains.
+
+**Quantity claiming mirrors `StockReservation`'s reserve/release shape
+(spec's own concurrency requirement).** `add_return_line()` locks the
+target `SalesOrderLine` and checks `quantity <=
+remaining_returnable_quantity` (`fulfilled_quantity − returned_quantity`
+— never the ORDERED quantity, since undelivered stock was never in the
+customer's hands to return) before incrementing
+`SalesOrderLine.returned_quantity` immediately, not deferred to
+`RECEIVED` — two concurrent returns claiming the same line's last unit
+serialize instead of racing. Rejecting or cancelling a return (before
+`RECEIVED`) releases that same claim back. `returned_quantity` is a new
+field on `SalesOrderLine` (Development Rule 44's backward-compatible
+extension — every existing Phase 12/13/14 caller that never references
+it is unaffected, default 0), with the same `CHECK (returned_quantity
+<= fulfilled_quantity)` defense-in-depth Phase 12 already applies to
+`fulfilled_quantity <= quantity`.
+
+**`ReturnReason` mirrors `PaymentMethod`/`Unit`'s exact system/
+tenant-custom split** — 6 seeded system reasons (Damaged, Wrong Item,
+Defective, Size/Fit Issue, No Longer Needed, Other), immutable via the
+API, plus any tenant-specific reason a business wants to add. No
+separate `ReturnInspection` model — a line's `condition_notes` free-text
+field covers inspection-at-receipt without a table only ever used
+1:1 with its own return line (spec: "not unless required").
+
+**`RETURN_IN` is a new, dedicated `StockMovementType` (Development Rule
+44) — never reuses `RECEIPT`.** A customer return and a supplier
+receipt increase `on_hand_quantity` identically, but they're different
+business events for reporting/analytics, so `apps.inventory.services.
+return_stock()` posts its own movement type, called from
+`receive_return()` once per RESTOCKABLE line only — a damaged/defective
+line (`is_restockable=False`) is still refunded in full but never added
+back to sellable stock.
+
+**Refund value is computed from the HISTORICAL `SalesOrderLine.line_total`
+snapshot, proportional to the returned quantity — never the product's
+current price (spec's own explicit requirement).**
+`calculate_return_line_refund_amount()` takes `line_total × (returned_
+quantity / ordered_quantity)`, reusing the line's own already-computed
+discount/tax-inclusive total rather than re-deriving a separate
+discount/tax breakdown. `SalesReturnLine` references `SalesOrderLine`
+directly instead of re-snapshotting price/discount/tax onto itself —
+this does NOT violate Development Rule 37 ("copy a live, mutable
+master-data value in at creation time"): `SalesOrderLine`'s own
+commercial fields are already frozen the moment its `SalesOrder` leaves
+`DRAFT`, and a return can only be raised against an already-fulfilled
+(hence long past `DRAFT`) line, so reading it here is reading an
+already-immutable historical document, not live master data.
+
+**Completing a return greedily consumes each of the original sale's
+successful PAYMENT transactions' own remaining refundable amounts, in
+order, until the return amount is fully covered** — correctly handling
+a split-tender original sale (Phase 14) without inventing any new
+model. If the sales order's payment history can't cover the full
+return amount, `complete_return()` raises rather than silently issuing
+a partial refund.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+`SalesReturnViewSet` reaches its queryset through
+`TenantScopedQuerySetMixin`; every client-supplied id (`sales_order_id`,
+`sales_order_line_id`, `warehouse_id`, `reason_id`) is resolved AND
+ownership-verified server-side in `apps/returns/resolvers.py`.
+`payments.refund.approve`-style separation applies here too — Cashier
+gets `returns.return.create`/`.submit` but never `.approve`/`.receive`/
+`.complete`, consistent with Phase 14's Cashier-can-request-but-not-
+approve-money-movement pattern.
+
 ## Docker
 
 ```bash
@@ -2383,23 +2507,40 @@ These apply to every phase, not just this one:
     refunded" is an aggregate over the same table, not a second table
     to keep in sync.
 
+51. A follow-on document that only ever REFERENCES an already-frozen
+    line from an earlier phase (`SalesReturnLine` -> `SalesOrderLine`,
+    once that line's parent has left `DRAFT`) does not need its own
+    re-snapshot of that line's commercial fields — Development Rule 37
+    protects against reading LIVE, still-mutable master data, not
+    against reading a document that is already, independently,
+    immutable. Reference it directly and compute derived values (a
+    proportional refund amount) from its existing frozen fields.
+52. A quantity that must never be double-claimed across multiple,
+    independently-created follow-on documents (a `SalesReturnLine`
+    against a `SalesOrderLine`, mirroring `StockReservation`'s own
+    reserve/release shape) claims its share on the SOURCE row
+    immediately, under a lock, at the moment the follow-on line is
+    created — not deferred to a later lifecycle step — and releases
+    that exact claim back if the follow-on document is later rejected
+    or cancelled before its point of no return. Deferring the claim to
+    a later step leaves a window where two concurrent follow-on
+    documents can each pass validation against the same unclaimed
+    remainder.
+
 ## Current Phase
 
-**Phase 14 — Payments & Payment Management** is complete (see the
-Phase 14 report for full details: the `Payment`/`PaymentTransaction`
-split with no separate `Refund` model, the `PaymentProviderAdapter`
-mock-only abstraction and its deliberately-failing webhook signature
-check, the overpayment-rejection policy, the refund-approval RBAC gate,
-and the POS checkout + session-cash-accounting integration that
-replaces Phase 13's own approximation). `apps.payments` is a
-self-contained module every future phase's own money-movement will
-route through — nothing in it processes a REAL card, calls a real
-gateway, or generates an invoice/receipt document; `MockPaymentProviderAdapter`
-always succeeds synchronously and `verify_webhook_signature()` always
-returns `False`, by design, until a real provider is integrated. No
-Returns/Refunds-as-inventory-events, Invoices, Loyalty, Promotions, or
-Accounting modules exist yet — Phase 14 built the payment ledger those
-future phases (Returns/Refunds chief among them, already specified as
-Phase 15) will reuse directly rather than duplicate. Do not start
-implementing later-phase modules against this foundation without
-confirming the plan.
+**Phase 15 — Returns & Refunds** is complete (see the Phase 15 report
+for full details: the `SalesReturn`/`SalesReturnLine` return workflow
+with Return kept strictly separate from Refund, the quantity-claiming
+mechanism mirroring `StockReservation`'s reserve/release shape, the new
+`RETURN_IN` stock movement type and `SalesOrderLine.returned_quantity`
+field extending Phase 08/12 rather than duplicating them, and
+`complete_return()`'s direct reuse of Phase 14's `create_refund()`/
+`process_refund()` with zero new refund or inventory tables). No
+Invoices, Loyalty, Promotions, or Accounting modules exist yet —
+Phase 15 built the return/refund workflow those future phases may
+extend, not a general product-exchange, store-credit, or warranty-claim
+system (a return always resolves to a cash-equivalent refund against
+the original payment history, never a replacement item or a credit
+note). Do not start implementing later-phase modules against this
+foundation without confirming the plan.

@@ -20,12 +20,23 @@ class StockMovementType(models.TextChoices):
     RELEASE = "release", "Release"
     SALE = "sale", "Sale"  # Phase 12 — a normal, expected stock decrease, never an ADJUSTMENT_OUT
     # (which means "correction"); see services/stock.py:sell_stock().
+    RETURN_IN = "return_in", "Return In"  # Phase 15 — restockable customer return, distinct from RECEIPT
+    # (supplier receiving) even though both increase on_hand the same way; see services/stock.py:return_stock().
 
     @classmethod
     def on_hand_types(cls):
         """Movement types whose `quantity` is a signed delta applied to
         InventoryBalance.on_hand_quantity."""
-        return {cls.OPENING, cls.RECEIPT, cls.ADJUSTMENT_IN, cls.ADJUSTMENT_OUT, cls.TRANSFER_IN, cls.TRANSFER_OUT, cls.SALE}
+        return {
+            cls.OPENING,
+            cls.RECEIPT,
+            cls.ADJUSTMENT_IN,
+            cls.ADJUSTMENT_OUT,
+            cls.TRANSFER_IN,
+            cls.TRANSFER_OUT,
+            cls.SALE,
+            cls.RETURN_IN,
+        }
 
     @classmethod
     def reserved_types(cls):

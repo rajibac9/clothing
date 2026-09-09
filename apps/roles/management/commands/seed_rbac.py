@@ -142,7 +142,10 @@ CATALOG = [
     # 12) is reused verbatim for POS price overrides per spec section
     # 20's own explicit instruction — no separate `pos.override_price`.
     ("pos", "discount", [A.APPLY]),  # Phase 13
-    ("returns", "return", [A.VIEW, A.CREATE, A.APPROVE]),
+    # Phase 15: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholder only ever had VIEW/CREATE/APPROVE.
+    ("returns", "return", [A.VIEW, A.CREATE, A.SUBMIT, A.APPROVE, A.REJECT, A.RECEIVE, A.COMPLETE, A.CANCEL]),
+    ("returns", "reason", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # ReturnReason lookup config
     # Phase 14: `payments.payment` (the Phase 04 placeholder) is extended,
     # never renamed (Development Rule 18) — REFUND is kept on the aggregate
     # even though refunds are actually recorded via `payments.refund`
@@ -258,6 +261,7 @@ SYSTEM_ROLES = [
                 ("pos", "cash"),  # Phase 13
                 ("pos", "discount"),  # Phase 13
                 ("returns", "return"),
+                ("returns", "reason"),  # Phase 15
                 ("payments", "payment"),  # Phase 14 — day-to-day payment handling
                 ("payments", "transaction"),  # Phase 14
                 ("payments", "refund"),  # Phase 14 — a manager may approve/process a refund
@@ -281,6 +285,8 @@ SYSTEM_ROLES = [
             "suppliers.product_cost.view",  # Phase 09 — lead time/MOQ decisions need supplier cost visibility
             "purchasing.purchase_order_cost.view",  # Phase 10 — placing/receiving orders needs cost visibility
             "sales.order.view",  # Phase 12 — needs to see what's awaiting fulfillment, not administer orders
+            "returns.return.view",  # Phase 15 — sees what's awaiting physical receipt
+            "returns.return.receive",  # Phase 15 — receiving returned stock IS this role's core job, like purchasing.receipt
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
@@ -323,6 +329,7 @@ SYSTEM_ROLES = [
                 ("pos", "cart"),  # Phase 13
                 ("pos", "cash"),  # Phase 13
                 ("pos", "discount"),  # Phase 13
+                ("returns", "return"),  # Phase 15 — a sales manager runs the return workflow end to end
                 ("reports", "sales"),
             ),
         ],
@@ -348,6 +355,8 @@ SYSTEM_ROLES = [
             "payments.payment.process",  # Phase 14 spec section 36 — process, but NOT refund.approve
             "returns.return.view",
             "returns.return.create",
+            "returns.return.submit",  # Phase 15 — a cashier can request a return, never approve/receive/complete one
+            "returns.reason.view",
             *_all_codes(
                 ("pos", "session"),  # Phase 13 — opening/closing their own shift
                 ("pos", "cart"),  # Phase 13 — day-to-day cart operations
@@ -372,6 +381,8 @@ SYSTEM_ROLES = [
             "purchasing.purchase_order_cost.view",  # Phase 10
             "sales.order.view",  # Phase 12 — financial visibility into revenue, no sales authority
             "sales.order_cost.view",  # Phase 12
+            "returns.return.view",  # Phase 15 — financial visibility into refund exposure, no return-workflow authority
+            "returns.reason.view",
             *_all_codes(
                 ("payments", "payment"),
                 ("payments", "transaction"),  # Phase 14 — the accountant reconciles the raw ledger

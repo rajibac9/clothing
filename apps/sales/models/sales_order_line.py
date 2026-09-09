@@ -40,6 +40,14 @@ class SalesOrderLine(models.Model):
 
     quantity = models.DecimalField(max_digits=14, decimal_places=4, validators=[MinValueValidator(Decimal("0.0001"))])
     fulfilled_quantity = models.DecimalField(max_digits=14, decimal_places=4, default=Decimal("0"), validators=[MinValueValidator(0)])
+    # Phase 15 (Development Rule 44 — a backward-compatible extension of
+    # an earlier phase's model): a running total incremented the moment
+    # a return LINE is added to a return (reserving the claim, mirroring
+    # StockReservation's reserve-then-release shape), decremented back if
+    # that return is later REJECTED/CANCELLED before RECEIVED. Every
+    # existing Phase 12/13/14 caller that never references this field is
+    # completely unaffected — default 0.
+    returned_quantity = models.DecimalField(max_digits=14, decimal_places=4, default=Decimal("0"), validators=[MinValueValidator(0)])
 
     list_price = models.DecimalField(max_digits=14, decimal_places=4, validators=[MinValueValidator(0)])
     unit_price = models.DecimalField(max_digits=14, decimal_places=4, validators=[MinValueValidator(0)])
@@ -69,6 +77,12 @@ class SalesOrderLine(models.Model):
             models.CheckConstraint(
                 condition=models.Q(fulfilled_quantity__lte=models.F("quantity")), name="so_line_fulfilled_not_exceeding_ordered"
             ),
+            # Phase 15 — same defense-in-depth discipline: you can only
+            # return what was actually fulfilled/delivered, never more.
+            models.CheckConstraint(condition=models.Q(returned_quantity__gte=0), name="so_line_returned_quantity_non_negative"),
+            models.CheckConstraint(
+                condition=models.Q(returned_quantity__lte=models.F("fulfilled_quantity")), name="so_line_returned_not_exceeding_fulfilled"
+            ),
         ]
         indexes = [
             models.Index(fields=["sales_order"]),
@@ -92,6 +106,14 @@ class SalesOrderLine(models.Model):
     @property
     def is_fully_fulfilled(self):
         return self.fulfilled_quantity >= self.quantity
+
+    @property
+    def remaining_returnable_quantity(self):
+        """How much of what was actually DELIVERED hasn't already been
+        claimed by a return (Phase 15) — never based on `quantity`
+        (ordered), since undelivered stock was never in the customer's
+        hands to return."""
+        return self.fulfilled_quantity - self.returned_quantity
 
     @property
     def is_price_overridden(self):
