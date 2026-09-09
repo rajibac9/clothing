@@ -86,7 +86,20 @@ CATALOG = [
     ("suppliers", "contact", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 09
     ("suppliers", "address", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 09
     ("suppliers", "product", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.PREFERRED]),  # Phase 09
-    ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.APPROVE, A.CANCEL]),
+    # Phase 04 seeded VIEW/CREATE/UPDATE/APPROVE/CANCEL as placeholders
+    # before any purchasing module existed. Phase 10 keeps all five
+    # (Development Rule 18) and adds DELETE/SUBMIT/SEND/CLOSE/EXPORT.
+    # `suppliers.export`-style spec naming (`purchasing.export`, 2
+    # segments) maps to `purchasing.purchase_order.export` instead —
+    # the same reshaping precedent from Phase 06/08/09.
+    ("purchasing", "purchase_order", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.SUBMIT, A.APPROVE, A.SEND, A.CANCEL, A.CLOSE, A.EXPORT]),
+    # Mirrors products.product_cost / suppliers.product_cost exactly
+    # (spec section 52) — gates unit_cost/discount/tax/shipping/
+    # other_charges/subtotal/total_amount specifically, independent of
+    # general PO visibility (e.g. a receiving clerk can see WHAT is on a
+    # PO without seeing what it cost).
+    ("purchasing", "purchase_order_cost", [A.VIEW]),  # Phase 10
+    ("purchasing", "receipt", [A.VIEW, A.CREATE, A.UPDATE, A.POST, A.CANCEL]),  # Phase 10
     ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.CANCEL]),
     ("sales", "discount", [A.APPROVE]),
@@ -165,6 +178,7 @@ SYSTEM_ROLES = [
             "warehouses.warehouse.view",
             "products.product_cost.view",  # a manager needs margin visibility
             "suppliers.product_cost.view",  # Phase 09 — and supplier-quoted cost visibility too
+            "purchasing.purchase_order_cost.view",  # Phase 10 — and PO commercial totals too
             "products.unit.view",
             *_all_codes(
                 ("products", "product"),
@@ -182,6 +196,8 @@ SYSTEM_ROLES = [
                 ("suppliers", "contact"),  # Phase 09
                 ("suppliers", "address"),  # Phase 09
                 ("suppliers", "product"),  # Phase 09 — the vendor relationship IS day-to-day operations
+                ("purchasing", "purchase_order"),  # Phase 10 — ordering stock IS day-to-day operations
+                ("purchasing", "receipt"),  # Phase 10
                 ("customers", "customer"),
                 ("sales", "order"),
                 ("sales", "discount"),
@@ -205,6 +221,7 @@ SYSTEM_ROLES = [
             "products.brand.view",
             "products.variant.view",  # inventory is tracked at variant level (Phase 07 spec section 64)
             "suppliers.product_cost.view",  # Phase 09 — lead time/MOQ decisions need supplier cost visibility
+            "purchasing.purchase_order_cost.view",  # Phase 10 — placing/receiving orders needs cost visibility
             *_all_codes(
                 ("warehouses", "warehouse"),
                 ("inventory", "stock"),
@@ -217,6 +234,7 @@ SYSTEM_ROLES = [
                 ("suppliers", "address"),  # Phase 09
                 ("suppliers", "product"),  # Phase 09 — which supplier for which SKU is operational, not vendor admin
                 ("purchasing", "purchase_order"),
+                ("purchasing", "receipt"),  # Phase 10 — receiving IS this role's core job
                 ("reports", "inventory"),
             ),
         ],
@@ -264,6 +282,8 @@ SYSTEM_ROLES = [
             "suppliers.supplier.view",  # Phase 09 — vendor visibility for financial records, no vendor administration
             "suppliers.product.view",
             "suppliers.product_cost.view",  # supplier-quoted cost is financially relevant
+            "purchasing.purchase_order.view",  # Phase 10 — financial visibility into committed spend, no PO authority
+            "purchasing.purchase_order_cost.view",  # Phase 10
             *_all_codes(
                 ("payments", "payment"),
                 ("expenses", "expense"),

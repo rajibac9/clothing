@@ -70,6 +70,9 @@ class PermissionAction(models.TextChoices):
     COMPLETE = "complete", "Complete"  # Phase 08
     FINALIZE = "finalize", "Finalize"  # Phase 08
     PREFERRED = "preferred", "Preferred"  # Phase 09
+    SUBMIT = "submit", "Submit"  # Phase 10
+    SEND = "send", "Send"  # Phase 10
+    POST = "post", "Post"  # Phase 10
 
 
 class Permission(models.Model):

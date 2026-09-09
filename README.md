@@ -192,13 +192,23 @@ ERPFORNEPAL/
 │   │   ├── urls.py, admin.py
 │   │   └── tests/                    # opening stock/receiving/adjustments/transfers/reservations/counts,
 │   │                                  # precision, RBAC, cross-tenant security, concurrency
-│   └── suppliers/                 # Suppliers: contacts, addresses, supplier-product relationships (Phase 09)
-│       ├── models/                  # supplier.py, contact.py, address.py, supplier_product.py, choices.py
-│       ├── services/                 # suppliers.py, contacts.py, addresses.py, supplier_products.py
+│   ├── suppliers/                 # Suppliers: contacts, addresses, supplier-product relationships (Phase 09)
+│   │   ├── models/                  # supplier.py, contact.py, address.py, supplier_product.py, choices.py
+│   │   ├── services/                 # suppliers.py, contacts.py, addresses.py, supplier_products.py
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # supplier CRUD/lifecycle, contacts, addresses, supplier-product
+│   │                                  # relationships (simple + variant), RBAC, cost-visibility, tenant isolation
+│   └── purchasing/                # Purchase Orders + Goods Receipts (Phase 10)
+│       ├── models/                  # purchase_order.py, purchase_order_line.py, goods_receipt.py,
+│       │                            # goods_receipt_line.py, numbering.py (DocumentSequence), choices.py
+│       ├── services/                 # numbering.py, calculations.py, purchase_orders.py,
+│       │                            # purchase_order_lines.py, goods_receipts.py (the ONE place inventory changes)
 │       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
 │       ├── urls.py, admin.py
-│       └── tests/                    # supplier CRUD/lifecycle, contacts, addresses, supplier-product
-│                                      # relationships (simple + variant), RBAC, cost-visibility, tenant isolation
+│       └── tests/                    # PO creation/numbering/lifecycle, lines (MOQ/order-multiple/snapshots/
+│                                      # totals), goods receipt (partial/full/over-receiving/idempotency),
+│                                      # inventory integration, RBAC, cost-visibility, tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -394,6 +404,19 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH/DELETE | `/api/v1/supplier-products/{id}/` | Yes‡ | DELETE deactivates; PATCH `{"is_preferred": true}` atomically promotes for that sellable item |
 | GET    | `/api/v1/products/{id}/suppliers/`   | Yes‡ | Read-only — which suppliers can supply this simple product |
 | GET    | `/api/v1/variants/{id}/suppliers/`   | Yes‡ | Read-only — which suppliers can supply this specific variant |
+| GET/POST | `/api/v1/purchase-orders/`         | Yes‡ | `?supplier=` `?warehouse=` `?status=` `?currency=` `?po_number=` `?order_date_from/to=` `?expected_delivery_from/to=` `?search=` `?ordering=` |
+| GET/PATCH | `/api/v1/purchase-orders/{id}/`   | Yes‡ | PATCH: commercial fields only while `DRAFT`; notes always (until terminal) |
+| POST   | `.../purchase-orders/{id}/submit/`   | Yes‡ | `DRAFT` → `SUBMITTED` (requires at least one line) |
+| POST   | `.../purchase-orders/{id}/approve/`  | Yes‡ | `SUBMITTED` → `APPROVED` |
+| POST   | `.../purchase-orders/{id}/send/`     | Yes‡ | `APPROVED` → `SENT` |
+| POST   | `.../purchase-orders/{id}/cancel/`   | Yes‡ | From `DRAFT`/`SUBMITTED`/`APPROVED`/`SENT` only — never once any quantity is received |
+| POST   | `.../purchase-orders/{id}/close/`    | Yes‡ | `RECEIVED` → `CLOSED` only, always explicit, never automatic |
+| GET/POST | `.../purchase-orders/{id}/lines/`  | Yes‡ | List / add a line — add only while `DRAFT` |
+| PATCH/DELETE | `.../lines/{line_id}/`        | Yes‡ | Update/remove a line — only while `DRAFT` |
+| GET/POST | `/api/v1/goods-receipts/`          | Yes‡ | `?purchase_order=` `?supplier=` `?warehouse=` `?status=` `?receipt_number=` `?search=` `?ordering=` |
+| GET/PATCH | `/api/v1/goods-receipts/{id}/`    | Yes‡ | PATCH (notes/delivery note) only while `DRAFT` |
+| POST   | `.../goods-receipts/{id}/post/`      | Yes‡ | `DRAFT` → `POSTED` — the one call that invokes Phase 08's `receive_stock()` |
+| POST   | `.../goods-receipts/{id}/cancel/`    | Yes‡ | `DRAFT` → `CANCELLED` only; a `POSTED` receipt is never cancellable (see Phase 10 section) |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -1252,6 +1275,208 @@ never trusted directly — linking a tenant's own supplier to a foreign
 tenant's product (or vice versa) 404s before it can ever reach
 `SupplierProductService`.
 
+## Purchasing (Phase 10)
+
+```text
+Supplier
+   ↓
+SupplierProduct (Phase 09 — supplier_sku, unit_cost, MOQ, order_multiple, lead_time)
+   ↓
+PurchaseOrder ── SNAPSHOTS the commercial data above onto each line at creation time
+   ↓
+PurchaseOrderLine
+   ↓
+GoodsReceipt ── DRAFT (no inventory effect) → POSTED (the one moment inventory changes)
+   ↓
+GoodsReceiptLine
+   ↓
+apps.inventory.services.receive_stock()   ← Phase 08, reused verbatim, never duplicated
+   ↓
+InventoryBalance + StockMovement
+```
+
+**The one rule this whole app exists to enforce (spec section 3):** a
+`PurchaseOrder` is a commercial commitment ("we ordered this"), never
+inventory itself; a `GoodsReceipt` becoming `POSTED` is the only event,
+anywhere in this app, that calls Phase 08's `receive_stock()`. Every
+other PO/receipt state change — create, submit, approve, send, cancel,
+close, or even creating a `DRAFT` receipt — touches zero inventory rows.
+`services/goods_receipts.py:post_goods_receipt()` is the single call
+site; grep the app and there is no other.
+
+**Tenant ownership**: `PurchaseOrder`/`GoodsReceipt` both inherit
+`apps.tenants.models.TenantOwnedModel` directly, with no `business` FK
+— the same rejection Phase 06 (`Product`) and Phase 09 (`Supplier`)
+already made, for the same reason (`BusinessProfile` is optional,
+deferred paperwork). Both models also genuinely span two independent,
+already-tenant-scoped relations at once (`PurchaseOrder`: `supplier` +
+`warehouse`; `GoodsReceipt`: `purchase_order` + `warehouse`, since a
+receipt's warehouse may deliberately differ from the PO's own for a
+split/redirected delivery) — the identical shape `StockTransfer`/
+`StockReservation` (Phase 08) and `SupplierProduct` (Phase 09) are in.
+`tenant` is validated against every relation explicitly in the service
+layer, never assumed from one FK alone (Development Rule 31).
+
+**PO numbering (spec sections 5, 22) — a genuinely new utility.** No
+document-numbering mechanism existed anywhere in Phases 01-09,
+so `apps/purchasing/models/numbering.py`'s `DocumentSequence` (one row
+per `tenant` + `document_type` + `period_key`, e.g. the calendar year)
+is new infrastructure, not a reuse. `services/numbering.py`'s
+`next_document_number()` is deliberately NOT `count() + 1` (concurrent
+requests reading the same count before either inserts would collide) —
+it locks the counter row with `select_for_update()` inside its own
+`transaction.atomic()`, so a concurrent second caller genuinely waits
+for the first to commit before it can even read the number, tested
+directly in `tests/test_concurrency.py` with 5 real threads racing to
+create a PO simultaneously. `DocumentSequence` was kept in
+`apps.purchasing` rather than promoted to `common/` (unlike Phase 09's
+`validate_quantity_precision`) because `common` is a plain Python
+package, not a registered Django app with its own migrations — turning
+it into one just to host a single model would be exactly the kind of
+architecture change Phase 10's own instructions warn against absent a
+second real consumer today. The table is generic (`document_type` is a
+free string) so a future phase needing its own sequence can reuse it
+directly.
+
+**Commercial data is SNAPSHOTTED, never live-referenced (spec section
+11).** `PurchaseOrderLine.supplier_sku`/`unit_cost` are copied from
+`SupplierProduct` at the moment the line is created; if the
+`SupplierProduct`'s price later changes from $10 to $12, every
+already-created line keeps reading $10 — verified directly in
+`test_purchase_order_lines.py::test_supplier_product_snapshot`. A line
+may also be created WITHOUT a `SupplierProduct` at all (spec section
+10: "preferably", not "always") — an ad-hoc `unit_cost` is then
+required directly.
+
+**MOQ / order multiple enforcement (spec sections 12-13, 40-41)**: unlike
+Phase 09, which only validates that `SupplierProduct.minimum_order_quantity`/
+`order_multiple` are themselves positive, Purchasing adds the actual
+consumer of those fields — `validate_order_quantity()` checks a
+PROPOSED PO line quantity against them (`quantity >= MOQ`,
+`quantity % order_multiple == 0`, using `Decimal.__mod__` — never
+`float` — so `24 % 12 == 0` is exact). Absent on the `SupplierProduct`
+means no restriction at all, never a silent default.
+
+**Money calculation order (spec section 16), documented once, in
+`services/calculations.py`:**
+
+```text
+line_subtotal = quantity × unit_cost
+line_total    = line_subtotal − line.discount_amount + line.tax_amount
+
+po.subtotal     = Σ line_total                     (every line's own final amount)
+po.total_amount = po.subtotal − po.discount_amount + po.tax_amount
+                   + po.shipping_amount + po.other_charges
+```
+
+Line-level `discount_amount`/`tax_amount` are per-SKU adjustments already
+folded into `line_total`; the PO header's own four charge fields are
+separate, order-wide adjustments applied exactly once on top of the sum
+of already-adjusted line totals — never a second pass over the same
+figures. Both `PurchaseOrder` and `PurchaseOrderLine` totals are STORED
+columns, not computed properties (unlike, say,
+`InventoryBalance.available_quantity`) — recalculated by
+`calculate_purchase_order_totals()`/`calculate_line_totals()` after
+every line or header-charge change, kept queryable for future reporting
+per spec section 61, and never independently client-writable.
+
+**PO lifecycle — two different state-transition mechanisms, on
+purpose.** `services/purchase_orders.py`'s `VALID_PO_TRANSITIONS`
+governs only the five USER-driven actions (submit/approve/send/cancel/
+close); `PARTIALLY_RECEIVED` and `RECEIVED` are deliberately absent as
+reachable VALUES in that table — nothing ever transitions into them
+through it. They exist only as a side effect of
+`services/goods_receipts.py:_refresh_receiving_status()`, called
+exclusively from inside `post_goods_receipt()`, computed purely from
+`Σ line.received_quantity` vs. `Σ line.quantity`. Cancellation is
+rejected once ANY quantity has been received (spec section 7 — allowed
+only from `DRAFT`/`SUBMITTED`/`APPROVED`/`SENT`); closing is **always**
+an explicit, separate action from `RECEIVED` only, never automatic,
+even when a PO becomes fully received (spec section 33's "do not
+automatically close" extended, deliberately, to the fully-received case
+too — a human decision, the same philosophy as every other terminal
+transition in this project).
+
+**Editability (spec section 32)**: PO lines and commercial header
+fields (`warehouse`, dates, `supplier_reference`, `currency`, the four
+charge fields) are only mutable while `DRAFT`; `notes`/`internal_notes`
+remain editable through `SUBMITTED`/`APPROVED`/`SENT` too (never on a
+`CANCELLED`/`CLOSED` PO) — notes are never "commercial commitment"
+data. Reassigning `supplier` isn't exposed as an update field at all:
+existing lines' `supplier_product` FKs would silently point at the
+wrong vendor's relationship.
+
+**Receiving (spec sections 24-30)**: `remaining_quantity` is always
+computed (`quantity - received_quantity`), never stored independently.
+Over-receiving is checked TWICE — once at `create_goods_receipt()` (a
+fast, friendly rejection) and again, authoritatively, inside
+`post_goods_receipt()` after locking every touched `PurchaseOrderLine`
+with `select_for_update()` — the create-time check alone can't prevent
+two DRAFT receipts, each individually valid, from jointly over-
+committing before either posts; only the lock-protected check at POST
+time is the real guard (proven with two real threads in
+`tests/test_concurrency.py`). PO lines touched by one receipt are
+locked in sorted-by-pk order, mirroring Phase 08's `complete_transfer()`
+deadlock-avoidance discipline for its two warehouse balances.
+
+**Receipt cancellation — a deliberate, documented non-feature (spec
+section 31).** A `POSTED` `GoodsReceipt` can never be cancelled in
+Phase 10. Phase 08's `StockMovement` rows are immutable by design
+(`save()` on an existing row raises); safely reversing a posted receipt
+would need either editing that immutable history (forbidden outright)
+or a real compensating-movement/return-to-supplier workflow this phase
+deliberately does not build — exactly the spec's own explicit fallback
+instruction ("keep POSTED non-cancellable... do not invent unsafe
+reversal logic"). A correction today is a manual Phase 08 stock
+adjustment referencing the receipt. Flagged below as a Phase 11
+candidate.
+
+**Idempotency (spec sections 28-29)**: two independent mechanisms, for
+two different retry scenarios. (1) Retrying the CREATE call: an
+optional client-supplied `idempotency_key` on `GoodsReceipt`, unique per
+tenant when given — `create_goods_receipt()` checks for an existing row
+with that key before doing anything else and returns it unchanged on a
+repeat. (2) Retrying the POST call: no key needed — `GoodsReceipt.status`
+only ever moves `DRAFT` → `POSTED` once, so a retried
+`.../post/` call 400s immediately (`test_repost_via_retried_post_call_does_not_double_inventory`).
+`post_goods_receipt()` also passes its own derived idempotency key
+(`f"goods_receipt:{receipt.public_id}:{po_line.pk}"`) into each
+`receive_stock()` call, a defense-in-depth third layer at the Phase 08
+boundary itself.
+
+**Cost data security (spec section 52)**: a dedicated
+`purchasing.purchase_order_cost.view` permission (mirroring
+`products.product_cost.view` / `suppliers.product_cost.view` exactly)
+gates `unit_cost`/`discount_amount`/`tax_amount`/`line_subtotal`/
+`line_total` on every line and `currency`/`subtotal`/`discount_amount`/
+`tax_amount`/`shipping_amount`/`other_charges`/`total_amount`/
+`internal_notes` at the PO header — stripped in
+`PurchaseOrderSerializer`/`PurchaseOrderLineSerializer.to_representation()`
+for any caller lacking it, list and detail alike. A Cashier (no
+`purchasing.*` permission at all in the seeded catalog) is denied before
+cost visibility is even reached.
+
+**RBAC naming**: most of the spec's suggested permission names
+(`purchasing.purchase_order.submit`, `.approve`, `.send`, `.close`;
+`purchasing.receipt.post`) fit this project's exactly-3-segment
+`<module>.<resource>.<action>` convention directly — three new
+`PermissionAction` values (`SUBMIT`/`SEND`/`POST`) were added for them.
+`purchasing.export` (2 segments) doesn't fit and maps to
+`purchasing.purchase_order.export` instead, the same reshaping Phase 06/
+08/09 already established. The Phase 04 placeholders
+(`purchasing.purchase_order.{view,create,update,approve,cancel}`) are
+kept and extended with `DELETE`/`SUBMIT`/`SEND`/`CLOSE`/`EXPORT`, never
+renamed (Development Rule 18).
+
+**Security**: identical defense-in-depth chain to every prior phase.
+Both ViewSets reach their querysets through `TenantScopedQuerySetMixin`;
+every client-supplied id (`supplier_id`, `warehouse_id`, `product_id`,
+`variant_id`, `supplier_product_id`, `purchase_order_line_id`) is
+resolved AND ownership-verified server-side in one shared place
+(`apps/purchasing/views/resolvers.py`), never trusted directly —
+referencing another tenant's supplier, warehouse, product, or PO line
+404s before it can ever reach a service function.
+
 ## Docker
 
 ```bash
@@ -1427,19 +1652,59 @@ These apply to every phase, not just this one:
     validated against both relations explicitly — never assumed from
     one FK alone (extends Development Rule 31 to a second recurring
     shape of the same underlying problem).
+36. A human-readable sequential document number (PO number, receipt
+    number, invoice number, ...) is never generated with
+    `count() + 1` — two concurrent requests can read the same count
+    before either inserts. Lock a dedicated per-tenant counter row with
+    `select_for_update()` inside `transaction.atomic()` instead
+    (`apps/purchasing/models/numbering.py`'s `DocumentSequence` +
+    `services/numbering.py`), and prove it with a real multi-threaded
+    test, not just a single-threaded assertion.
+37. When one module's document (`PurchaseOrderLine`) captures a
+    commercial fact from another module's live, mutable record
+    (`SupplierProduct.unit_cost`), copy the value in at creation time —
+    never store a live reference and read it later. A historical
+    document must never change because unrelated master data changed
+    afterward (Phase 10 spec section 11; the same principle
+    `ProductVariant`'s price-inheritance fields deliberately do NOT
+    follow, since those exist specifically to track the parent live —
+    know which behavior a given nullable/copied field needs, and say so
+    in its docstring).
+38. A multi-step lifecycle where some states are reached by explicit
+    user action and others are computed purely from other data (a PO's
+    `PARTIALLY_RECEIVED`/`RECEIVED`, derived from line quantities) needs
+    TWO separate transition mechanisms, not one shared state machine —
+    the set of values a user-facing action can move a record TO should
+    never include a value only a computed side effect produces, or a
+    client could set it directly and desynchronize it from the data
+    it's supposed to reflect.
+39. Before building a reversal/undo workflow for an operation that
+    already posted an immutable ledger entry (Development Rule 30),
+    check whether a real compensating-transaction design actually
+    exists yet. If it doesn't, don't invent one under time pressure —
+    explicitly forbid the reversal for now (a clear `ApplicationError`,
+    not a silent no-op), document why, and flag it as a decision for a
+    later phase (Phase 10's goods-receipt cancellation is the reference
+    example).
 
 ## Current Phase
 
-**Phase 09 — Suppliers & Supplier Management** is complete (see the
-Phase 09 report for full details: the `business`-FK-on-Supplier
-rejection, the `InventoryItem`-reuse-vs-direct-reference decision on
-`SupplierProduct`, the two distinct "preferred" concepts, atomic
-primary-contact/address/preferred-supplier promotion, cost-visibility
-RBAC gating, tenant isolation, security tests). No Purchase Orders,
-Purchase Order Lines, Goods Receipts, supplier invoices, supplier
-payments, or Accounts Payable exist yet — Phase 09 built the vendor
-information (who can supply what, at what cost, on what terms) a future
-Purchasing phase will read from, not anything that spends money,
-receives stock, or creates a financial obligation on its own. Do not
-start implementing later-phase modules against this foundation without
-confirming the plan.
+**Phase 10 — Purchasing (Purchase Orders & Goods Receipts)** is
+complete (see the Phase 10 report for full details: the `business`-FK
+rejection on `PurchaseOrder`/`GoodsReceipt`, the new `DocumentSequence`
+numbering utility and why it wasn't promoted to `common/`, the
+commercial-data-snapshot decision, the two-mechanism PO lifecycle
+[user-driven transitions vs. receiving-computed status], the
+create-time-plus-post-time-locked over-receiving check, the deliberate
+non-cancellable-once-posted receipt decision, three-layer idempotency,
+and cost-visibility RBAC gating). Purchasing never writes to
+`InventoryBalance`/`StockMovement` directly — `post_goods_receipt()` is
+the one call site that invokes Phase 08's `receive_stock()`, and it is
+the ONLY inventory-affecting operation anywhere in this app. No
+Supplier Invoices, Supplier Payments, Accounts Payable, accounting
+journal entries, inventory valuation (FIFO/LIFO/weighted-average), or a
+receipt-reversal/goods-return workflow exist yet — Phase 10 built the
+commitment-and-receiving workflow a future Accounting/AP phase will
+read from, not anything that recognizes an expense, pays a supplier, or
+reverses a posted receipt. Do not start implementing later-phase
+modules against this foundation without confirming the plan.
