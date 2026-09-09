@@ -73,6 +73,7 @@ class PermissionAction(models.TextChoices):
     SUBMIT = "submit", "Submit"  # Phase 10
     SEND = "send", "Send"  # Phase 10
     POST = "post", "Post"  # Phase 10
+    SUSPEND = "suspend", "Suspend"  # Phase 11
 
 
 class Permission(models.Model):

@@ -199,16 +199,24 @@ ERPFORNEPAL/
 │   │   ├── urls.py, admin.py
 │   │   └── tests/                    # supplier CRUD/lifecycle, contacts, addresses, supplier-product
 │   │                                  # relationships (simple + variant), RBAC, cost-visibility, tenant isolation
-│   └── purchasing/                # Purchase Orders + Goods Receipts (Phase 10)
-│       ├── models/                  # purchase_order.py, purchase_order_line.py, goods_receipt.py,
-│       │                            # goods_receipt_line.py, numbering.py (DocumentSequence), choices.py
-│       ├── services/                 # numbering.py, calculations.py, purchase_orders.py,
-│       │                            # purchase_order_lines.py, goods_receipts.py (the ONE place inventory changes)
+│   ├── purchasing/                # Purchase Orders + Goods Receipts (Phase 10)
+│   │   ├── models/                  # purchase_order.py, purchase_order_line.py, goods_receipt.py,
+│   │   │                            # goods_receipt_line.py, numbering.py (DocumentSequence), choices.py
+│   │   ├── services/                 # numbering.py, calculations.py, purchase_orders.py,
+│   │   │                            # purchase_order_lines.py, goods_receipts.py (the ONE place inventory changes)
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # PO creation/numbering/lifecycle, lines (MOQ/order-multiple/snapshots/
+│   │                                  # totals), goods receipt (partial/full/over-receiving/idempotency),
+│   │                                  # inventory integration, RBAC, cost-visibility, tenant isolation, concurrency
+│   └── customers/                 # Customers: groups, addresses, duplicate detection (Phase 11)
+│       ├── models/                  # customer.py, group.py, address.py, choices.py
+│       ├── services/                 # customers.py, groups.py, addresses.py, duplicate_detection.py
+│       ├── validators.py              # normalize_phone(), validate_customer_name()
 │       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
 │       ├── urls.py, admin.py
-│       └── tests/                    # PO creation/numbering/lifecycle, lines (MOQ/order-multiple/snapshots/
-│                                      # totals), goods receipt (partial/full/over-receiving/idempotency),
-│                                      # inventory integration, RBAC, cost-visibility, tenant isolation, concurrency
+│       └── tests/                    # customer CRUD/validation/lifecycle, groups, addresses (primary-per-type),
+│                                      # duplicate detection, RBAC, tenant isolation, privacy/sensitive-field gating
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -417,6 +425,17 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH | `/api/v1/goods-receipts/{id}/`    | Yes‡ | PATCH (notes/delivery note) only while `DRAFT` |
 | POST   | `.../goods-receipts/{id}/post/`      | Yes‡ | `DRAFT` → `POSTED` — the one call that invokes Phase 08's `receive_stock()` |
 | POST   | `.../goods-receipts/{id}/cancel/`    | Yes‡ | `DRAFT` → `CANCELLED` only; a `POSTED` receipt is never cancellable (see Phase 10 section) |
+| GET/POST | `/api/v1/customers/`               | Yes‡ | `?customer_type=` `?status=` `?customer_group=` `?country=` `?city=` `?preferred_contact_method=` `?created_from/to=` `?search=` `?ordering=` — list response is intentionally lean (spec section 35) |
+| GET/PATCH/DELETE | `/api/v1/customers/{id}/` | Yes‡ | Full detail shape; DELETE archives — reversible, unlike every other resource's terminal archive (see Phase 11 section) |
+| POST   | `/api/v1/customers/{id}/activate/`   | Yes‡ | `inactive`/`suspended`/`archived` → `active` |
+| POST   | `/api/v1/customers/{id}/deactivate/` | Yes‡ | `active` → `inactive` |
+| POST   | `/api/v1/customers/{id}/suspend/`    | Yes‡ | `active` → `suspended` |
+| POST   | `/api/v1/customers/{id}/archive/`    | Yes‡ | `active` → `archived` (same effect as DELETE) |
+| GET/POST | `/api/v1/customers/{id}/addresses/`| Yes‡ | Nested list/create |
+| GET/PATCH/DELETE | `/api/v1/customer-addresses/{id}/` | Yes‡ | `?customer=` filters the list; DELETE deactivates; PATCH `{"is_primary": true}` promotes within that address's own type only |
+| GET/POST | `/api/v1/customer-groups/`         | Yes‡ | `?is_active=` |
+| GET/PATCH/DELETE | `/api/v1/customer-groups/{id}/` | Yes‡ | DELETE deactivates — historical customers keep their FK (`PROTECT`) |
+| POST   | `/api/v1/customers/duplicate-check/` | Yes‡ | `{email, phone, mobile_phone, first_name, last_name, company_name, exclude_customer_id}` — returns possible matches only, never blocks/merges |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -425,9 +444,10 @@ within their owning parent's URL space use a plain integer id instead —
 `{mid}` (a membership's own internal id, see
 [Roles & Permissions](#roles--permissions-phase-04)), `ProductImage`/
 `ProductVariantImage`'s `{image_id}` (Phase 06/07), and now
-`{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09,
-the same class of record — never independently sensitive to enumerate,
-always reached through an already-tenant-scoped parent lookup first).
+`{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09)
+and `/customer-addresses/` (Phase 11) — the same class of record,
+never independently sensitive to enumerate, always reached through an
+already-tenant-scoped parent lookup first.
 † = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
@@ -1477,6 +1497,129 @@ resolved AND ownership-verified server-side in one shared place
 referencing another tenant's supplier, warehouse, product, or PO line
 404s before it can ever reach a service function.
 
+## Customer Management (Phase 11)
+
+```text
+Tenant
+  ├── Customer Groups (Regular/VIP/Wholesale/... — never hard-coded)
+  └── Customers                                    ← the selling-side counterpart to Supplier (Phase 09)
+        ├── INDIVIDUAL (first/middle/last name) or BUSINESS (company_name) — one generic model
+        ├── customer_number — server-generated (CUS-2026-000001), reuses Phase 10's numbering utility
+        ├── CustomerAddress (many; one primary PER address_type — billing ≠ shipping)
+        └── sensitive-PII bundle (dob/tax_number/registration_number/notes) — RBAC-gated
+```
+
+**`Customer` is not `User` (spec section 3).** No FK to
+`apps.accounts.User` at all — a walk-in customer has no login
+credentials and never needs any. A future e-commerce phase can add a
+genuinely optional link without touching this model.
+
+**Tenant ownership**: `Customer`/`CustomerGroup` both inherit
+`apps.tenants.models.TenantOwnedModel` directly, matching every other
+tenant-level master-data model in this project — no `business` FK,
+same rejection Product/Supplier/PurchaseOrder already made.
+
+**Customer numbering reuses Phase 10, doesn't duplicate it.**
+`services/customers.py` calls
+`apps.purchasing.services.numbering.next_document_number()` — the same
+`select_for_update()`-locked `DocumentSequence` counter PO/GR numbers
+already use (`document_type="customer"`), rather than building a
+second copy. Customers (Phase 11) depending on a Phase 10 service
+follows this project's existing "later phase depends on an earlier
+phase's service" pattern throughout (`apps.purchasing` itself already
+depends on `apps.suppliers`/`apps.inventory`/`apps.products`/
+`apps.warehouses` the same way) — not a new or backward direction.
+`customer_number` has NO client-override path at all (spec section 6 is
+stricter than Supplier's own `code`, which does allow one).
+
+**ARCHIVED is reversible here — a deliberate exception to this
+project's own established convention.** Every prior phase's lifecycle
+field (`Product.status`, `Supplier.status`, `PurchaseOrderStatus`) makes
+ARCHIVED terminal. Phase 11 spec section 49 explicitly and unusually
+lists `ARCHIVED → ACTIVE` among its recommended transitions ("Whether
+archived customers can be reactivated should be explicitly defined" —
+and then explicitly defines it: yes). `services/customers.py`'s
+`VALID_STATUS_TRANSITIONS` honors that literal, closed list exactly:
+`INACTIVE`/`SUSPENDED` only return to `ACTIVE` directly (never straight
+to `ARCHIVED` or to each other) — a spec-mandated simplification, not
+an oversight.
+
+**Two distinct read shapes — list vs. detail — a genuine exception to
+this project's usual "one serializer, gate a field via
+`to_representation()`" convention** (Phase 06's `ProductSerializer` on).
+Spec section 35 explicitly wants list responses leaner than detail ONE,
+independent of permission — no prior phase's spec drew this particular
+line. `CustomerListSerializer` never includes `date_of_birth`/
+`tax_number`/`registration_number`/`notes`/addresses, for ANY caller;
+`CustomerSerializer` (retrieve/create/update) is the fuller shape, and
+ADDITIONALLY gates that same sensitive-PII bundle behind
+`customers.notes.view` in `to_representation()` — the
+`products.product_cost.view` pattern, applied to a bundle of fields
+instead of one. Addresses are never nested on either shape (spec
+section 35: "full addresses... should not automatically be included
+everywhere") — always fetched via `/customers/{id}/addresses/` instead.
+
+**Notes are also write-protected, not just read-protected.** A PATCH
+payload containing `notes` is rejected with 403
+(`customers.notes.update` required) even for a caller who otherwise
+holds `customers.customer.update` — checked explicitly in
+`CustomerViewSet.partial_update()` before calling `update_customer()`,
+since a plain serializer field can't express "this field needs a
+DIFFERENT permission than the rest of the payload."
+
+**RBAC naming**: `customers.notes` gates a single sensitive-PII FIELD
+BUNDLE (the field literally named `notes`, plus `date_of_birth`/
+`tax_number`/`registration_number` bundled alongside it — see
+`CustomerSerializer`'s own docstring for why), not an independently
+addressable resource — so only `VIEW`/`UPDATE` were actually seeded and
+wired; the spec's own suggested `customers.notes.create`/`.delete` were
+deliberately NOT seeded, since they would gate nothing real (a
+`notes` field always exists, possibly empty — there's nothing to
+independently "create" or "delete"). A genuine new `SUSPEND`
+`PermissionAction` was added, unlike Phase 09's `Supplier.suspend`
+action (which reuses `suppliers.supplier.archive` — a fine
+simplification there since that spec never named a distinct suspend
+permission; this spec does, so it gets one).
+
+**Address primary rule — deliberately DIFFERENT from Phase 09's
+`SupplierAddress`.** One primary ACTIVE address PER `address_type`, not
+one primary address globally: spec section 14 explicitly recommends
+this ("Primary Billing and Primary Shipping... preferable for future
+e-commerce compatibility") far more directly than Phase 09's spec did,
+and a customer routinely needs a different billing vs. shipping address
+at once, unlike a supplier's single office address. A documented,
+spec-directed departure from precedent, not an inconsistency —
+`set_primary_address()` clears siblings sharing the SAME
+`(customer, address_type)` only.
+
+**Duplicate detection is advisory only (spec sections 20-21, 57)** —
+`find_possible_duplicate_customers()` returns POSSIBLE matches and never
+blocks creation or merges anything; `merge_customers()` is deliberately
+NOT implemented — this module exists so a future phase can build one
+against real match candidates without inventing the matching logic from
+scratch. Phone matching happens in PYTHON, not SQL: `phone`/`mobile_phone` are
+stored exactly as given (spec section 9 — never reformatted in the
+database), so `normalize_phone()` (strip everything but digits and a
+leading `+`) is applied to a bounded, tenant-scoped candidate set and
+compared in application code, then unioned with the cheap, exact SQL
+matches (email/company_name/name). `normalize_phone()` does NOT
+reconcile a missing vs. present country code — that needs a real
+phone-number library (`phonenumbers`), not present in
+`requirements/base.txt`; adding one for a single field was judged a
+bigger call than this phase warrants, documented in `validators.py`'s
+own docstring.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+`CustomerViewSet`/`CustomerGroupViewSet` reach their querysets through
+`TenantScopedQuerySetMixin`; `CustomerAddressViewSet` isn't a
+`*OwnedModel` (no direct `tenant` field — reached through its owning
+`Customer`) so it scopes explicitly via `customer__tenant=request.tenant`
+instead, the same shape `SupplierAddressViewSet` uses. Every
+client-supplied id (`customer_group_id`) is resolved AND
+ownership-verified server-side (`apps/customers/views/resolvers.py`) —
+assigning a foreign tenant's group 404s before it can ever reach
+`create_customer()`/`update_customer()`.
+
 ## Docker
 
 ```bash
@@ -1686,25 +1829,53 @@ These apply to every phase, not just this one:
     not a silent no-op), document why, and flag it as a decision for a
     later phase (Phase 10's goods-receipt cancellation is the reference
     example).
+40. When a spec's own suggested field list conflicts with the actual
+    lifecycle a later section of the SAME spec describes in detail
+    (Customer's suggested `status` + `is_active` fields vs. section 49's
+    explicit, closed transition table), the detailed behavioral
+    description wins — implement exactly what's described, not
+    everything that's merely listed, and note the field you deliberately
+    left out.
+41. A resource's LIST response and its DETAIL response are allowed to
+    have genuinely different shapes (not just a permission-gated subset
+    of one shared shape) when a spec explicitly asks for list responses
+    to stay lean independent of permission (Customer, Phase 11 — no
+    prior phase's spec drew this particular line). Don't force every
+    resource through the "one serializer, gate a field" mold once a spec
+    asks for something that mold can't express.
+42. A field-level permission that gates WRITE access (not just read
+    visibility) can't be expressed inside a plain serializer — check it
+    explicitly in the view before calling the service, the same way
+    `CustomerViewSet.partial_update()` rejects a `notes` field in the
+    payload for a caller without `customers.notes.update`, even though
+    they hold the general `customers.customer.update` permission.
+43. A lightweight, dependency-free normalizer (`normalize_phone()`)
+    belongs in the SAME module/app as its only real consumer
+    (duplicate detection) until a second consumer actually needs it —
+    unlike `validate_quantity_precision`, which was promoted to
+    `common/` the moment a SECOND app needed the identical rule
+    (Development Rule 33). Don't promote code preemptively; promote it
+    when the second real use case actually arrives.
 
 ## Current Phase
 
-**Phase 10 — Purchasing (Purchase Orders & Goods Receipts)** is
-complete (see the Phase 10 report for full details: the `business`-FK
-rejection on `PurchaseOrder`/`GoodsReceipt`, the new `DocumentSequence`
-numbering utility and why it wasn't promoted to `common/`, the
-commercial-data-snapshot decision, the two-mechanism PO lifecycle
-[user-driven transitions vs. receiving-computed status], the
-create-time-plus-post-time-locked over-receiving check, the deliberate
-non-cancellable-once-posted receipt decision, three-layer idempotency,
-and cost-visibility RBAC gating). Purchasing never writes to
-`InventoryBalance`/`StockMovement` directly — `post_goods_receipt()` is
-the one call site that invokes Phase 08's `receive_stock()`, and it is
-the ONLY inventory-affecting operation anywhere in this app. No
-Supplier Invoices, Supplier Payments, Accounts Payable, accounting
-journal entries, inventory valuation (FIFO/LIFO/weighted-average), or a
-receipt-reversal/goods-return workflow exist yet — Phase 10 built the
-commitment-and-receiving workflow a future Accounting/AP phase will
-read from, not anything that recognizes an expense, pays a supplier, or
-reverses a posted receipt. Do not start implementing later-phase
-modules against this foundation without confirming the plan.
+**Phase 11 — Customer Management** is complete (see the Phase 11
+report for full details: the `Customer ≠ User` decision, reusing Phase
+10's `DocumentSequence` numbering utility for `customer_number` rather
+than duplicating it, the reversible-ARCHIVED deviation from this
+project's own terminal-archive convention, the list-vs-detail
+serializer split driven directly by spec section 35, the
+read-AND-write-gated `notes` field bundle, the address
+primary-per-type rule deliberately different from Phase 09's
+`SupplierAddress`, and the Python-side phone-normalization approach to
+duplicate detection). `Customer` carries no FK to `apps.accounts.User`
+and never will by default — a walk-in customer needs no login
+credentials, and a future e-commerce phase can add an optional online-
+account relationship without touching this model. No Sales Orders,
+POS transactions, Invoices, Payments, Returns, Loyalty Points,
+Promotions, or a `merge_customers()` workflow exist yet — Phase 11
+built the customer master-data foundation those future phases will
+reference by `customer_id`, not anything that records a transaction,
+recognizes revenue, or awards loyalty. Do not start implementing
+later-phase modules against this foundation without confirming the
+plan.

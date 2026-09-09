@@ -100,7 +100,20 @@ CATALOG = [
     # PO without seeing what it cost).
     ("purchasing", "purchase_order_cost", [A.VIEW]),  # Phase 10
     ("purchasing", "receipt", [A.VIEW, A.CREATE, A.UPDATE, A.POST, A.CANCEL]),  # Phase 10
-    ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    # Phase 04 seeded VIEW/CREATE/UPDATE/DELETE as placeholders before any
+    # customer module existed. Phase 11 keeps all four and adds
+    # ARCHIVE/ACTIVATE/SUSPEND/EXPORT (Development Rule 18).
+    ("customers", "customer", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ARCHIVE, A.ACTIVATE, A.SUSPEND, A.EXPORT]),
+    ("customers", "group", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 11
+    ("customers", "address", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 11
+    # "notes" gates a single sensitive-PII FIELD BUNDLE (notes itself,
+    # plus date_of_birth/tax_number/registration_number — see
+    # CustomerSerializer's own docstring), not an independently
+    # addressable resource — so only VIEW (visibility) and UPDATE (may
+    # this PATCH change it) have a real enforcement point. The spec's
+    # own suggested `customers.notes.create`/`.delete` are omitted
+    # rather than seeded as permissions that would gate nothing real.
+    ("customers", "notes", [A.VIEW, A.UPDATE]),  # Phase 11
     ("sales", "order", [A.VIEW, A.CREATE, A.UPDATE, A.CANCEL]),
     ("sales", "discount", [A.APPROVE]),
     ("pos", "sale", [A.VIEW, A.CREATE, A.VOID]),
@@ -198,7 +211,10 @@ SYSTEM_ROLES = [
                 ("suppliers", "product"),  # Phase 09 — the vendor relationship IS day-to-day operations
                 ("purchasing", "purchase_order"),  # Phase 10 — ordering stock IS day-to-day operations
                 ("purchasing", "receipt"),  # Phase 10
-                ("customers", "customer"),
+                ("customers", "customer"),  # Phase 11
+                ("customers", "group"),  # Phase 11
+                ("customers", "address"),  # Phase 11
+                ("customers", "notes"),  # Phase 11 — a manager needs the sensitive-PII bundle visible
                 ("sales", "order"),
                 ("sales", "discount"),
                 ("pos", "sale"),
@@ -243,13 +259,18 @@ SYSTEM_ROLES = [
         "SALES_MANAGER",
         "Sales Manager",
         "Sales, orders, and customers — no accounting or system administration access.",
-        _all_codes(
-            ("sales", "order"),
-            ("sales", "discount"),
-            ("customers", "customer"),
-            ("pos", "sale"),
-            ("reports", "sales"),
-        ),
+        [
+            "customers.notes.view",  # Phase 11 — a sales manager needs the sensitive-PII bundle visible
+            *_all_codes(
+                ("sales", "order"),
+                ("sales", "discount"),
+                ("customers", "customer"),
+                ("customers", "group"),  # Phase 11
+                ("customers", "address"),  # Phase 11
+                ("pos", "sale"),
+                ("reports", "sales"),
+            ),
+        ],
     ),
     (
         "CASHIER",
