@@ -84,6 +84,7 @@ class PermissionAction(models.TextChoices):
     APPLY = "apply", "Apply"  # Phase 13
     DEACTIVATE = "deactivate", "Deactivate"  # Phase 13 — spec section 32 explicitly wants a distinct
     # counterpart to ACTIVATE for POSRegister, unlike every prior phase's DELETE-as-deactivate convention.
+    PROCESS = "process", "Process"  # Phase 14 — settling a PaymentTransaction, distinct from CREATE
 
 
 class Permission(models.Model):

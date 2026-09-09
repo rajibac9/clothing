@@ -14,12 +14,16 @@ client-supplied value. See `calculate_expected_cash()`:
 
     expected = opening_cash + cash_sales + CASH_IN - CASH_OUT
 
-`cash_sales` is the sum of every POSCart completed during this session
-whose `tender_type == CASH` — Phase 13 has no payment-amount tracking
-(spec section 11: no real Payments system yet), so "cash sales" is
-approximated as the full total of every CASH-tendered completed sale,
-documented here as a deliberate, stated scope limit for a future
-Payments phase to refine (a split-tender sale isn't representable yet).
+`cash_sales` is now (Phase 14) the sum of every SUCCESSFUL cash
+`PaymentTransaction` (type PAYMENT, minus type REFUND) recorded against
+a SalesOrder that came from a POSCart of this session — see
+`apps.payments.selectors.cash_payment_transactions_for_session()`. This
+replaces Phase 13's own `POSCart.tender_type`-label approximation
+(documented back then as "no payment-amount tracking yet... a
+deliberate, stated scope limit for a future Payments phase to refine")
+now that real per-transaction amounts exist, and correctly represents a
+split-tender sale (only the CASH portion counts, not the full order
+total the way the old approximation did).
 """
 
 import logging
@@ -30,7 +34,9 @@ from django.utils import timezone
 
 from common.exceptions.exceptions import ApplicationError
 
-from ..models import CashMovementType, POSCart, POSCartStatus, POSRegister, POSSession, POSSessionStatus, TenderType
+from apps.payments.selectors import cash_payment_transactions_for_session, cash_refund_transactions_for_session
+
+from ..models import CashMovementType, POSCartStatus, POSRegister, POSSession, POSSessionStatus
 
 logger = logging.getLogger("erpfornepal.pos")
 
@@ -58,6 +64,15 @@ def open_session(*, tenant, register, cashier, opening_cash, notes=""):
     return session
 
 
+def calculate_cash_sales(*, session):
+    """Net cash actually taken in the drawer for this session's sales:
+    successful cash PAYMENT transactions minus successful cash REFUND
+    transactions (Phase 14 — see this module's own docstring)."""
+    cash_in_payments = sum((t.amount for t in cash_payment_transactions_for_session(session)), Decimal("0"))
+    cash_refunds = sum((t.amount for t in cash_refund_transactions_for_session(session)), Decimal("0"))
+    return cash_in_payments - cash_refunds
+
+
 def calculate_expected_cash(*, session):
     cash_in = sum(
         (m.amount for m in session.cash_movements.filter(movement_type=CashMovementType.CASH_IN)), Decimal("0")
@@ -65,13 +80,7 @@ def calculate_expected_cash(*, session):
     cash_out = sum(
         (m.amount for m in session.cash_movements.filter(movement_type=CashMovementType.CASH_OUT)), Decimal("0")
     )
-    cash_sales = sum(
-        (
-            cart.sales_order.total_amount
-            for cart in session.carts.filter(status=POSCartStatus.COMPLETED, tender_type=TenderType.CASH, sales_order__isnull=False)
-        ),
-        Decimal("0"),
-    )
+    cash_sales = calculate_cash_sales(session=session)
     return session.opening_cash + cash_sales + cash_in - cash_out
 
 
@@ -109,9 +118,7 @@ def calculate_session_summary(*, session):
     discounts = sum((so.discount_amount for so in orders), Decimal("0"))
     taxes = sum((so.tax_amount for so in orders), Decimal("0"))
     net_sales = sum((so.total_amount for so in orders), Decimal("0"))
-    cash_sales = sum(
-        (cart.sales_order.total_amount for cart in completed_carts if cart.tender_type == TenderType.CASH), Decimal("0")
-    )
+    cash_sales = calculate_cash_sales(session=session)
 
     cash_in = sum((m.amount for m in session.cash_movements.filter(movement_type=CashMovementType.CASH_IN)), Decimal("0"))
     cash_out = sum((m.amount for m in session.cash_movements.filter(movement_type=CashMovementType.CASH_OUT)), Decimal("0"))

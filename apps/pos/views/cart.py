@@ -190,6 +190,7 @@ class POSCartViewSet(
     @action(detail=True, methods=["post"])
     def checkout(self, request, public_id=None):
         cart, sales_order, fulfillment = checkout_pos_cart(cart=self.get_object(), actor=request.user)
+        from apps.payments.serializers import PaymentWithTransactionsSerializer
         from apps.sales.serializers import SalesOrderSerializer
 
         return Response(
@@ -197,6 +198,7 @@ class POSCartViewSet(
                 "cart": POSCartSerializer(cart, context=self.get_serializer_context()).data,
                 "sales_order": SalesOrderSerializer(sales_order, context=self.get_serializer_context()).data,
                 "fulfillment_number": fulfillment.fulfillment_number,
+                "payment": PaymentWithTransactionsSerializer(sales_order.payment, context=self.get_serializer_context()).data,
             },
             status=200,
         )

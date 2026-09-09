@@ -227,16 +227,29 @@ ERPFORNEPAL/
 │       └── tests/                    # SO creation/numbering/lifecycle/snapshots, lines (pricing/override/totals),
 │                                      # fulfillment (partial/full/over-fulfillment/idempotency), inventory + reservation
 │                                      # integration, RBAC, cost-visibility, tenant isolation, concurrency
-│   └── pos/                       # Point of Sale: registers, sessions, carts, cash (Phase 13)
-│       ├── models/                  # register.py, session.py, cart.py (POSCart + POSCartItem), cash_movement.py, choices.py
-│       ├── services/                 # registers.py, sessions.py, cash.py, carts.py, product_lookup.py,
-│       │                            # checkout.py (the ONE place a POS sale becomes a real SalesOrder)
-│       ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│   ├── pos/                       # Point of Sale: registers, sessions, carts, cash (Phase 13)
+│   │   ├── models/                  # register.py, session.py, cart.py (POSCart + POSCartItem), cash_movement.py, choices.py
+│   │   ├── services/                 # registers.py, sessions.py, cash.py, carts.py, product_lookup.py,
+│   │   │                            # checkout.py (the ONE place a POS sale becomes a real SalesOrder,
+│   │   │                            # and — Phase 14 — a real settled Payment)
+│   │   ├── serializers/, views/       # split into one module per resource — see each __init__.py; views/resolvers.py
+│   │   ├── urls.py, admin.py
+│   │   └── tests/                    # register CRUD, session open/close + cash calculation, cash movements,
+│   │                                  # product lookup (barcode/SKU/name), cart CRUD + hold/resume, full checkout
+│   │                                  # flow (simple/variant/override/insufficient-stock/idempotency), RBAC,
+│   │                                  # tenant isolation, concurrency, real-Payment checkout integration (Phase 14)
+│   └── payments/                  # Payments, PaymentTransactions (incl. refunds), PaymentMethods, Providers (Phase 14)
+│       ├── models/                   # payment_method.py, provider.py, payment.py, transaction.py, choices.py
+│       ├── providers/                # base.py (PaymentProviderAdapter interface), mock.py (the only implementation)
+│       ├── services/                 # numbering.py, payment_methods.py, providers.py, payments.py,
+│       │                            # transactions.py (the ONE place a PaymentTransaction is created/decided), refunds.py
+│       ├── selectors.py              # read-only query helpers, incl. real cash-transaction queries for POS sessions
+│       ├── resolvers.py, serializers/, views/  # views/webhook.py is the (deliberately-always-rejecting) webhook scaffold
 │       ├── urls.py, admin.py
-│       └── tests/                    # register CRUD, session open/close + cash calculation, cash movements,
-│                                      # product lookup (barcode/SKU/name), cart CRUD + hold/resume, full checkout
-│                                      # flow (simple/variant/override/insufficient-stock/idempotency), RBAC,
-│                                      # tenant isolation, concurrency
+│       └── tests/                    # method/provider CRUD + system-immutability, payment create/process/cancel
+│                                      # (incl. cash tendered/change, split tender, overpayment rejection), transaction
+│                                      # immutability, refund create/process (incl. double-refund rejection), API,
+│                                      # RBAC (incl. cashier-cannot-approve-refund), tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -488,7 +501,21 @@ All API routes are versioned under `/api/v1/`.
 | POST   | `.../pos/carts/{id}/hold/`          | Yes‡ | `DRAFT` → `HELD` |
 | POST   | `.../pos/carts/{id}/resume/`        | Yes‡ | `HELD` → `DRAFT` — the one two-way status flip in this project |
 | POST   | `.../pos/carts/{id}/cancel/`        | Yes‡ | Same effect as DELETE |
-| POST   | `.../pos/carts/{id}/checkout/`      | Yes‡ | Create → confirm → fulfill → post, atomically, via Phase 12 services — returns `{cart, sales_order, fulfillment_number}` |
+| POST   | `.../pos/carts/{id}/checkout/`      | Yes‡ | Create → confirm → fulfill → post → pay, atomically, via Phase 12+14 services — returns `{cart, sales_order, fulfillment_number, payment}` |
+| GET/POST | `/api/v1/payments/`                | Yes‡ | `?sales_order=` `?status=` — POST lazily get-or-creates a `Payment` for `{sales_order_id}` |
+| GET    | `/api/v1/payments/{id}/`            | Yes‡ | Includes the full `PaymentTransaction` history |
+| POST   | `.../payments/{id}/process/`        | Yes‡ | `{payment_method_id, amount, amount_tendered?, provider_id?, idempotency_key?}` — records + settles one PAYMENT transaction |
+| POST   | `.../payments/{id}/cancel/`         | Yes‡ | Only while `amount_paid` is still 0 |
+| POST   | `.../payments/{id}/refund/`         | Yes‡ | `{transaction_id, amount, reason?, idempotency_key?}` — needs `payments.refund.approve`, not `.create` (see Payments section) |
+| GET    | `.../payments/{id}/transactions/`   | Yes‡ | |
+| GET    | `/api/v1/payments/transactions/`    | Yes‡ | `?payment=` `?status=` `?transaction_type=` — read-only |
+| GET/POST | `/api/v1/payments/methods/`        | Yes‡ | Lists system (`tenant=null`) + tenant-custom methods |
+| GET/PATCH/DELETE | `/api/v1/payments/methods/{id}/` | Yes‡ | A system method (`is_system=true`) rejects every write |
+| POST   | `.../payments/methods/{id}/activate/` | Yes‡ | |
+| POST   | `.../payments/methods/{id}/deactivate/` | Yes‡ | |
+| GET/POST | `/api/v1/payments/providers/`      | Yes‡ | |
+| GET/PATCH/DELETE | `/api/v1/payments/providers/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `/api/v1/payments/webhooks/{provider_code}/` | No | Unauthenticated by necessity; always rejects in Phase 14 — see Payments section |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -1889,14 +1916,16 @@ transition, so a retried checkout on the same cart either blocks behind
 the first request's transaction and then cleanly rejects, or genuinely
 runs once. No cart is ever checked out twice.
 
-**Expected cash is a documented approximation, not a full ledger (spec
-section 10).** `calculate_expected_cash()` = `opening_cash + cash_sales
-+ CASH_IN − CASH_OUT`, where `cash_sales` sums every `POSCart` completed
-during the session with `tender_type == CASH`. Phase 13 has no
-per-tender AMOUNT tracking (spec section 11: no real Payments system
-yet, `TenderType` is a label only) — a split-tender sale isn't
-representable, and this is flagged as a stated scope limit for a future
-Payments phase to refine, not silently glossed over.
+**Expected cash was a documented approximation, refined in Phase 14.**
+`calculate_expected_cash()` = `opening_cash + cash_sales + CASH_IN −
+CASH_OUT`. Phase 13 approximated `cash_sales` as the full total of
+every `POSCart` completed with `tender_type == CASH` (no per-tender
+AMOUNT tracking yet, a split-tender sale wasn't representable) — a
+stated scope limit, not silently glossed over. **Phase 14 replaces this
+approximation** with the sum of real, successful, cash-method
+`PaymentTransaction`s (minus successful cash refunds) via
+`apps.payments.selectors.cash_payment_transactions_for_session()`; see
+[Payments](#payments-phase-14) below.
 
 **Two Phase 08 services get their new PRODUCT LOOKUP consumer, but zero
 new inventory-mutating logic.** `services/product_lookup.py` reads
@@ -1916,6 +1945,147 @@ ownership-verified server-side in one shared place
 register, session, or cart 404s before it can ever reach a service
 function; opening a session locks the REGISTER row first so two
 concurrent "open" requests for the same register can never both win.
+
+## Payments (Phase 14)
+
+```text
+Payment (1:1 with SalesOrder — amount_due, amount_paid, amount_refunded, status)
+   ↓
+PaymentTransaction (every attempt/movement — PAYMENT or REFUND, never a separate Refund model)
+   ↓
+CASH / no-provider method → settles directly     |     provider-required method → PaymentProviderAdapter
+                                                          (MockPaymentProviderAdapter — the only implementation)
+```
+
+**`Payment` vs `PaymentTransaction` — an aggregate and its ledger, not
+two ledgers.** `Payment` is a 1:1 aggregate per `SalesOrder`, created
+lazily the first time a payment is initiated (`get_or_create_payment()`)
+— an order can exist, even be fulfilled, with no payment attempt yet;
+Payment and Fulfillment are deliberately independent state machines.
+`PaymentTransaction` is every individual money movement against that
+aggregate, PAYMENT or REFUND, and `status` on both is exclusively
+system-computed (`_refresh_payment_aggregate()`), never directly
+settable through the API — the same two-mechanism pattern as
+`SalesOrder`/`SalesFulfillment` (Development Rule 38).
+
+**No separate `Refund` model.** A refund is a `PaymentTransaction` with
+`transaction_type=REFUND` and `refund_of` pointing at the original
+PAYMENT transaction — identical numbering (`REF-2026-000001` vs
+`TXN-2026-000001`), validation, and immutability machinery as a normal
+payment, and "how much has been refunded" is an aggregate over the same
+table (`calculate_refundable_amount()`), not a second table to keep in
+sync (Development Rule 50).
+
+**Immutable-once-decided, not immutable-from-creation — a different
+shape from `StockMovement` (Rule 30).** `PaymentTransaction.save()`
+allows exactly ONE PENDING → terminal transition (SUCCESS/FAILED/
+CANCELLED); once terminal, any further status, amount, or currency
+change raises `ApplicationError`. `delete()` still refuses
+unconditionally, like every other ledger row in this project. This
+"settle once, then freeze" shape reflects that a transaction genuinely
+starts provisional and must be decided exactly once — `StockMovement`
+and `CashMovement`, by contrast, are correct/complete the instant
+they're written and never have a provisional state at all.
+
+**Overpayment is rejected outright, not allowed (spec's own explicit
+preference).** `create_payment_transaction()` locks the `Payment` row,
+computes `remaining = amount_due − amount_paid`, and refuses a PAYMENT
+transaction whose amount exceeds it — this is also the concurrency
+guard: two simultaneous payment attempts against the same remaining
+balance serialize instead of racing (see Concurrency below).
+`PaymentStatus.OVERPAID` stays defined for schema completeness but is
+unreachable through current logic, the same "defined but unreachable"
+pattern as `SalesOrderStatus.PROCESSING`/`TransferStatus.IN_TRANSIT`.
+
+**Cash tendered/change is computed server-side, only for CASH
+PAYMENTs.** `amount_tendered` defaults to `amount` when omitted;
+supplying less than `amount` is rejected; `change_amount =
+amount_tendered − amount` is stored on the transaction itself, never
+recomputed client-side.
+
+**`PaymentMethod` mirrors `Unit`'s (Phase 06) exact system/tenant-custom
+split** — `tenant IS NULL` means one of the 5 seeded system methods
+(CASH, CARD, BANK_TRANSFER, DIGITAL_WALLET, OTHER — immutable via the
+API, `update_payment_method()`/`deactivate_payment_method()` both
+reject `is_system=true`); `tenant` set means a tenant's own custom
+method (real provider/brand names like "eSewa"/"Khalti" belong HERE,
+never hard-coded into `PaymentMethodType`). Two partial unique
+constraints on `Lower(code)` handle NULL-tenant correctly, the same
+technique `Unit` established.
+
+**`PaymentProvider.configuration_reference` is a reference, never a
+secret.** It exists purely so a future real integration knows WHERE to
+look up an actual credential (an external secrets-manager key, an env
+var name) — nothing in this app ever reads it as a credential itself.
+`provider_type` is a free-text string, deliberately not an enum:
+providers are open-ended and tenant-configurable by design.
+
+**`PaymentProviderAdapter` — a clean interface with exactly one, always-
+succeeding mock implementation.** `initiate_payment`/`verify_payment`/
+`capture_payment`/`cancel_payment`/`refund_payment`/
+`verify_webhook_signature` are the 6 methods any future real gateway
+integration (Stripe, Khalti, ...) implements; `MockPaymentProviderAdapter`
+is the only one that exists today, and it always succeeds synchronously
+— safe to call from inside the caller's own `transaction.atomic()`
+block specifically because there is no real network call anywhere in
+this phase. `verify_webhook_signature()` deliberately returns `False`,
+never `True` — a mock has no real secret to check a signature against,
+and silently succeeding would let a future real webhook view be
+copy-pasted without ever implementing genuine verification (Development
+Rule 49). `POST /api/v1/payments/webhooks/{provider_code}/` is
+correspondingly unauthenticated (a real gateway has no ERPFORNEPAL JWT)
+and, in Phase 14, can only ever reject — it is the correctly-shaped
+scaffold a real integration's signature check fills in, not a working
+webhook yet.
+
+**Refund approval is gated on `payments.refund.approve`, not
+`.create`.** Settling money back to a customer is the sensitive step,
+so `PaymentViewSet.refund` — a single call that creates AND
+immediately settles the refund transaction against the mock's
+synchronous provider — requires the stronger permission. Cashiers get
+`payments.payment.create`/`.process` but no `payments.refund.*`
+permission at all (spec's explicit requirement); Sales Managers,
+Store Managers, and Accountants can approve/settle a refund.
+`payments.refund.create`/`.process` stay defined and granted in the
+RBAC catalog for a future two-step (request-then-separately-approve)
+workflow — e.g. a Phase 15 return-triggered refund request — without
+being wired to their own endpoint yet, the same "defined for schema
+completeness, reachable via a future phase" pattern as
+`PaymentStatus.OVERPAID` above.
+
+**POS checkout now creates and settles a real `Payment` (Phase 14 spec
+section 27) — one more orchestration step over an already-complete
+lower layer (Development Rule 46), never a reimplementation.**
+`checkout_pos_cart(cart, actor, tenders=None)` gained one new, optional
+parameter. When `tenders` is omitted, EVERY Phase 13-era caller keeps
+working unchanged: checkout infers a single full-amount tender from the
+cart's own pre-existing `tender_type` label
+(`apps.payments.resolvers.resolve_payment_method_for_tender_type()`)
+and settles it — Phase 13's old "no amount tracking" label becomes a
+real, settled `PaymentTransaction`. `tenders` also accepts an explicit
+list of `{payment_method, amount, amount_tendered?, provider?}` dicts
+for genuine split-tender sales. Payment and Fulfillment stay
+independent state machines — a `Payment` that doesn't fully settle does
+NOT roll back the fulfillment already posted; the caller sees exactly
+how much was paid via `sales_order.payment` and can collect the
+remainder through `PaymentViewSet.process` afterwards.
+
+**Concurrency**: two simultaneous `process_payment()` calls against the
+same `Payment`'s remaining balance serialize on the row lock taken in
+`create_payment_transaction()` — one succeeds, the other cleanly sees
+an updated (lower or zero) `remaining` and is rejected, never both
+succeeding and overpaying (mirrors the exact `select_for_update()`
+pattern Phase 08's stock reservations and Phase 13's session-opening
+already established).
+
+**Security**: identical defense-in-depth chain to every prior phase.
+Every ViewSet reaches its queryset through `TenantScopedQuerySetMixin`
+(`PaymentMethod`, being tenant-nullable like `Unit`, filters `tenant IS
+NULL OR tenant = current` directly instead); every client-supplied id
+(`sales_order_id`, `payment_method_id`, `provider_id`, `transaction_id`)
+is resolved AND ownership-verified server-side in
+`apps/payments/resolvers.py` — referencing another tenant's sales order
+or payment 404s before it can ever reach a service function.
 
 ## Docker
 
@@ -2188,26 +2358,48 @@ These apply to every phase, not just this one:
     explicitly in the model's docstring — a reviewer's default
     assumption in this codebase is one-way, so the exception needs to
     announce itself.
+48. An immutable-ledger row that must still transition ONCE from a
+    provisional to a decided state (`PaymentTransaction`: PENDING →
+    SUCCESS/FAILED/CANCELLED) is a different shape from a row that's
+    immutable from the moment of creation (`StockMovement`/
+    `CashMovement`, Rule 30) — its `save()` guard allows exactly one
+    status/amount/currency decision, then refuses any further change;
+    its `delete()` still refuses unconditionally like every other
+    ledger row. Model this distinction explicitly rather than forcing
+    every ledger row into the same single "never touch it again" shape.
+49. A provider/adapter integration a phase can't fully build yet (no
+    real payment gateway exists) gets a clean abstract interface plus
+    ONE mock implementation that satisfies it completely — including a
+    security-sensitive method (`verify_webhook_signature`) returning
+    the SAFE failure value (`False`), never a plausible-looking success
+    stand-in. A future real implementation is thereby forced to
+    actually implement the check rather than silently trusting a
+    copy-pasted mock.
+50. A refund is a same-type ledger row with an opposite type flag
+    referencing the original (`PaymentTransaction(transaction_type=
+    REFUND, refund_of=...)`), never a separate `Refund` model —
+    identical numbering, validation, and immutability machinery apply
+    to both directions of money movement, and "how much has been
+    refunded" is an aggregate over the same table, not a second table
+    to keep in sync.
 
 ## Current Phase
 
-**Phase 13 — Point of Sale (POS)** is complete (see the Phase 13
-report for full details: why POS has no `POSOrder`/duplicate
-reservation model, the auto-fulfill-immediately decision, the
-no-separate-`HeldCart` simplification, the `pos.register.open/close`
-placeholder reinterpretation, reusing `sales.order.override_price`
-verbatim per the spec's own instruction, and the documented
-approximate-cash-sales scope limit pending a real Payments phase).
-`services/checkout.py:checkout_pos_cart()` is pure orchestration over
-Phase 12's own `create_sales_order()`/`confirm_sales_order()`/
-`create_sales_fulfillment()`/`post_sales_fulfillment()` — nothing in
-`apps.pos` computes a price, a discount, a tax, or a total, and nothing
-touches `InventoryBalance`/`StockMovement` directly; a completed POS
-sale **is** a `SalesOrder`. No Payments, Payment Gateways, Invoices,
-Returns/Refunds, Loyalty, Promotions, or Accounting exist yet — Phase 13
-built the in-store checkout workflow those future phases will extend
-(a `TenderType` label exists specifically for a future Payments phase
-to attach real amounts to), not anything that processes a card, prints
-a receipt, or reverses a completed sale. Do not start implementing
-later-phase modules against this foundation without confirming the
-plan.
+**Phase 14 — Payments & Payment Management** is complete (see the
+Phase 14 report for full details: the `Payment`/`PaymentTransaction`
+split with no separate `Refund` model, the `PaymentProviderAdapter`
+mock-only abstraction and its deliberately-failing webhook signature
+check, the overpayment-rejection policy, the refund-approval RBAC gate,
+and the POS checkout + session-cash-accounting integration that
+replaces Phase 13's own approximation). `apps.payments` is a
+self-contained module every future phase's own money-movement will
+route through — nothing in it processes a REAL card, calls a real
+gateway, or generates an invoice/receipt document; `MockPaymentProviderAdapter`
+always succeeds synchronously and `verify_webhook_signature()` always
+returns `False`, by design, until a real provider is integrated. No
+Returns/Refunds-as-inventory-events, Invoices, Loyalty, Promotions, or
+Accounting modules exist yet — Phase 14 built the payment ledger those
+future phases (Returns/Refunds chief among them, already specified as
+Phase 15) will reuse directly rather than duplicate. Do not start
+implementing later-phase modules against this foundation without
+confirming the plan.

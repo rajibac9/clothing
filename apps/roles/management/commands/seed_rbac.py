@@ -143,7 +143,15 @@ CATALOG = [
     # 20's own explicit instruction — no separate `pos.override_price`.
     ("pos", "discount", [A.APPLY]),  # Phase 13
     ("returns", "return", [A.VIEW, A.CREATE, A.APPROVE]),
-    ("payments", "payment", [A.VIEW, A.CREATE, A.REFUND]),
+    # Phase 14: `payments.payment` (the Phase 04 placeholder) is extended,
+    # never renamed (Development Rule 18) — REFUND is kept on the aggregate
+    # even though refunds are actually recorded via `payments.refund`
+    # below, since a `Payment`'s own status can transition to REFUNDED.
+    ("payments", "payment", [A.VIEW, A.CREATE, A.PROCESS, A.CANCEL, A.REFUND]),
+    ("payments", "transaction", [A.VIEW, A.CREATE]),  # the PaymentTransaction ledger
+    ("payments", "method", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # tenant-custom PaymentMethod config
+    ("payments", "provider", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # PaymentProvider config
+    ("payments", "refund", [A.VIEW, A.CREATE, A.APPROVE, A.PROCESS]),  # refund-flavored PaymentTransaction workflow
     ("expenses", "expense", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("accounting", "record", [A.VIEW, A.MANAGE, A.RECONCILE]),
     ("accounting", "invoice", [A.VIEW, A.MANAGE, A.PRINT]),
@@ -250,6 +258,9 @@ SYSTEM_ROLES = [
                 ("pos", "cash"),  # Phase 13
                 ("pos", "discount"),  # Phase 13
                 ("returns", "return"),
+                ("payments", "payment"),  # Phase 14 — day-to-day payment handling
+                ("payments", "transaction"),  # Phase 14
+                ("payments", "refund"),  # Phase 14 — a manager may approve/process a refund
                 ("reports", "sales"),
                 ("reports", "inventory"),
             ),
@@ -295,6 +306,10 @@ SYSTEM_ROLES = [
         [
             "customers.notes.view",  # Phase 11 — a sales manager needs the sensitive-PII bundle visible
             "sales.order_cost.view",  # Phase 12 — a manager needs commercial totals visibility
+            "payments.payment.view",  # Phase 14 — visibility into whether an order was paid, no financial admin
+            "payments.transaction.view",  # Phase 14
+            "payments.refund.view",  # Phase 14
+            "payments.refund.approve",  # Phase 14 — approving a customer-facing refund IS a sales decision
             *_all_codes(
                 ("sales", "order"),
                 ("sales", "fulfillment"),  # Phase 12
@@ -328,7 +343,9 @@ SYSTEM_ROLES = [
             "sales.order.view",  # Phase 12 — ringing up and confirming a sale, not administering orders
             "sales.order.create",
             "sales.order.confirm",
+            "payments.payment.view",
             "payments.payment.create",
+            "payments.payment.process",  # Phase 14 spec section 36 — process, but NOT refund.approve
             "returns.return.view",
             "returns.return.create",
             *_all_codes(
@@ -357,6 +374,10 @@ SYSTEM_ROLES = [
             "sales.order_cost.view",  # Phase 12
             *_all_codes(
                 ("payments", "payment"),
+                ("payments", "transaction"),  # Phase 14 — the accountant reconciles the raw ledger
+                ("payments", "method"),  # Phase 14 — configuring accepted tender types is a finance decision
+                ("payments", "provider"),  # Phase 14
+                ("payments", "refund"),  # Phase 14 — full refund authority, including approval
                 ("expenses", "expense"),
                 ("accounting", "record"),
                 ("accounting", "invoice"),

@@ -23,6 +23,22 @@ and checkout's own one-way `DRAFT -> COMPLETED` transition, guarded by
 either blocks behind the first request's transaction and then sees
 `COMPLETED` (clean rejection), or genuinely runs once. No cart is ever
 checked out twice.
+
+PAYMENT INTEGRATION (Phase 14 spec section 27): checkout now also
+creates the order's `Payment` and settles it via one or more real
+`PaymentTransaction`s, on top of everything Phase 13 already did here —
+one more orchestration step, per Development Rule 46, never a
+reimplementation of Phase 14's own services. `tenders` is optional and
+defaults to a SINGLE full-amount tender inferred from the cart's own
+`tender_type` label (Phase 13's pre-existing field), so every
+Phase 13-era caller that passes no `tenders` at all keeps working
+unchanged and still ends up with a real, settled `PaymentTransaction`
+instead of Phase 13's old "no amount tracking" label-only tender.
+Payment and Fulfillment stay independent state machines (spec section
+25) — a `Payment` failing to fully settle does NOT roll back the
+fulfillment already posted above; the caller sees exactly how much was
+actually paid via `sales_order.payment` and can collect the remainder
+through `PaymentViewSet.process` afterwards.
 """
 
 import logging
@@ -32,6 +48,8 @@ from django.utils import timezone
 
 from common.exceptions.exceptions import ApplicationError
 
+from apps.payments.resolvers import resolve_payment_method_for_tender_type
+from apps.payments.services import get_or_create_payment, process_payment
 from apps.sales.services import confirm_sales_order, create_sales_fulfillment, create_sales_order, post_sales_fulfillment
 
 from ..models import POSCart, POSCartStatus, POSSession, POSSessionStatus
@@ -40,7 +58,7 @@ logger = logging.getLogger("erpfornepal.pos")
 
 
 @transaction.atomic
-def checkout_pos_cart(*, cart, actor):
+def checkout_pos_cart(*, cart, actor, tenders=None):
     cart = POSCart.objects.select_for_update().get(pk=cart.pk)
     if cart.status != POSCartStatus.DRAFT:
         raise ApplicationError(f"Cannot check out a cart in status '{cart.status}'.")
@@ -93,6 +111,29 @@ def checkout_pos_cart(*, cart, actor):
     # so THIS `sales_order` reference is now stale — it still shows
     # CONFIRMED even though the row itself has moved to
     # PARTIALLY_FULFILLED/FULFILLED. Refresh before returning it.
+    sales_order.refresh_from_db()
+
+    payment = get_or_create_payment(tenant=tenant, sales_order=sales_order, created_by=actor)
+    if tenders is None:
+        payment_method = resolve_payment_method_for_tender_type(tenant, cart.tender_type)
+        tenders = [{"payment_method": payment_method, "amount": sales_order.total_amount}]
+    for tender in tenders:
+        process_payment(
+            payment=payment,
+            payment_method=tender["payment_method"],
+            amount=tender["amount"],
+            amount_tendered=tender.get("amount_tendered"),
+            provider=tender.get("provider"),
+            created_by=actor,
+            idempotency_key=tender.get("idempotency_key", ""),
+        )
+    # get_or_create_payment()'s `Payment(sales_order=sales_order, ...)`
+    # construction cached that FIRST (still-UNPAID) Payment instance onto
+    # THIS `sales_order` object's own reverse-o2o accessor — the same
+    # stale-reference gotcha `post_sales_fulfillment()` already causes
+    # above. process_payment() settled a separately-fetched Payment row,
+    # so `sales_order.payment` would otherwise keep returning the stale
+    # pre-payment snapshot; refresh to clear that cache.
     sales_order.refresh_from_db()
 
     cart.status = POSCartStatus.COMPLETED
