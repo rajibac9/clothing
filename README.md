@@ -250,15 +250,28 @@ ERPFORNEPAL/
 │   │                                  # (incl. cash tendered/change, split tender, overpayment rejection), transaction
 │   │                                  # immutability, refund create/process (incl. double-refund rejection), API,
 │   │                                  # RBAC (incl. cashier-cannot-approve-refund), tenant isolation, concurrency
-│   └── returns/                   # SalesReturn + SalesReturnLine, ReturnReason (Phase 15) — Return != Refund
-│       ├── models/                   # choices.py (ReturnStatus), reason.py, sales_return.py, sales_return_line.py
-│       ├── services/                 # numbering.py, reasons.py, returns.py (the ONE place the lifecycle +
-│       │                            # quantity-claiming + Phase 08/14 integration happen)
+│   ├── returns/                   # SalesReturn + SalesReturnLine, ReturnReason (Phase 15) — Return != Refund
+│   │   ├── models/                   # choices.py (ReturnStatus), reason.py, sales_return.py, sales_return_line.py
+│   │   ├── services/                 # numbering.py, reasons.py, returns.py (the ONE place the lifecycle +
+│   │   │                            # quantity-claiming + Phase 08/14 integration happen)
+│   │   ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│   │   └── tests/                    # return/reason CRUD, full lifecycle (submit/approve/reject/receive/complete/
+│   │                                  # cancel), quantity-claim + release, restockable vs non-restockable inventory
+│   │                                  # integration (RETURN_IN movement), refund-via-Phase-14 integration, API,
+│   │                                  # RBAC (incl. cashier-cannot-approve/receive), tenant isolation, concurrency
+│   └── expenses/                  # ExpenseCategory, Expense, ExpensePayee, ExpenseAttachment,
+│       │                          # RecurringExpenseTemplate (Phase 16) — business spending, NOT accounting
+│       ├── models/                   # category.py, payee.py, expense.py, attachment.py, recurring.py, choices.py
+│       ├── services/                 # numbering.py, categories.py, payees.py, calculations.py, attachments.py,
+│       │                            # recurring.py, expenses.py (the ONE place the lifecycle + self-approval
+│       │                            # policy + business/branch/warehouse validation happen)
+│       ├── management/commands/generate_recurring_expenses.py  # schedule-agnostic — see that file's own docstring
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
-│       └── tests/                    # return/reason CRUD, full lifecycle (submit/approve/reject/receive/complete/
-│                                      # cancel), quantity-claim + release, restockable vs non-restockable inventory
-│                                      # integration (RETURN_IN movement), refund-via-Phase-14 integration, API,
-│                                      # RBAC (incl. cashier-cannot-approve/receive), tenant isolation, concurrency
+│       └── tests/                    # category (incl. circular-hierarchy prevention), payee, expense CRUD +
+│                                      # Decimal calculation + business/branch/warehouse validation, full lifecycle
+│                                      # (incl. reject-then-resubmit, self-approval policy), attachments (incl.
+│                                      # file-type/size validation), recurring generation (incl. idempotent replay,
+│                                      # month-end edge case), API, RBAC, tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -539,6 +552,26 @@ All API routes are versioned under `/api/v1/`.
 | GET/PATCH/DELETE | `/api/v1/returns/reasons/{id}/` | Yes‡ | A system reason (`is_system=true`) rejects every write |
 | POST   | `.../returns/reasons/{id}/activate/` | Yes‡ | |
 | POST   | `.../returns/reasons/{id}/deactivate/` | Yes‡ | |
+| GET/POST | `/api/v1/expenses/`                | Yes‡ | `?category= ?payee= ?supplier= ?branch= ?warehouse= ?status= ?payment_method= ?currency= ?created_by= ?approved_by= ?expense_date_from= ?expense_date_to= ?min_amount= ?max_amount= ?search= ?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/expenses/{id}/`  | Yes‡ | PATCH/DELETE only while `DRAFT` (`notes`/`internal_notes` stay editable at any status) |
+| POST   | `.../expenses/{id}/submit/`         | Yes‡ | `DRAFT`/`REJECTED` → `SUBMITTED` |
+| POST   | `.../expenses/{id}/approve/`        | Yes‡ | `SUBMITTED` → `APPROVED` — rejects self-approval unless `expenses.expense.approve_own` |
+| POST   | `.../expenses/{id}/reject/`         | Yes‡ | `{rejection_reason}` required — `SUBMITTED` → `REJECTED` |
+| POST   | `.../expenses/{id}/pay/`            | Yes‡ | `{payment_method_id?, payment_reference?}` — `APPROVED` → `PAID` |
+| POST   | `.../expenses/{id}/cancel/`         | Yes‡ | `DRAFT`/`SUBMITTED`/`APPROVED`/`REJECTED` → `CANCELLED`; unavailable once `PAID` |
+| GET/POST | `.../expenses/{id}/attachments/`   | Yes‡ | POST needs `expenses.attachment.upload`; GET needs `expenses.attachment.view` |
+| DELETE | `/api/v1/expense-attachments/{id}/` | Yes‡ | |
+| GET/POST | `/api/v1/expense-categories/`      | Yes‡ | `?is_active= ?parent=` |
+| GET/PATCH/DELETE | `/api/v1/expense-categories/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../expense-categories/{id}/activate/` | Yes‡ | |
+| POST   | `.../expense-categories/{id}/deactivate/` | Yes‡ | |
+| GET/POST | `/api/v1/expense-payees/`          | Yes‡ | `?is_active= ?payee_type=` |
+| GET/PATCH/DELETE | `/api/v1/expense-payees/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../expense-payees/{id}/activate/` | Yes‡ | |
+| POST   | `.../expense-payees/{id}/deactivate/` | Yes‡ | |
+| GET/POST | `/api/v1/recurring-expenses/`      | Yes‡ | `?is_active= ?category= ?frequency=` |
+| GET/PATCH/DELETE | `/api/v1/recurring-expenses/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../recurring-expenses/{id}/generate/` | Yes‡ | On-demand generation — same idempotent path the management command uses |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -2211,6 +2244,142 @@ gets `returns.return.create`/`.submit` but never `.approve`/`.receive`/
 `.complete`, consistent with Phase 14's Cashier-can-request-but-not-
 approve-money-movement pattern.
 
+## Expenses (Phase 16)
+
+```text
+ExpenseCategory (tenant taxonomy, optional parent hierarchy)     ExpensePayee (generic — landlord, utility, gov't, employee, ...)
+        \\                                                              /
+         \\                                                            /
+                              Expense (business/branch/warehouse, DRAFT -> SUBMITTED -> APPROVED -> PAID
+                                                                              \\              \\
+                                                                               -> REJECTED      -> CANCELLED,
+                                                                          REJECTED -> SUBMITTED resubmission allowed)
+                                       |                        |
+                              ExpenseAttachment          payment_method (Phase 14's own PaymentMethod, reused directly)
+
+RecurringExpenseTemplate --generate--> Expense (always DRAFT, never auto-PAID)
+```
+
+**Expenses are NOT accounting — a hard boundary, not a soft guideline.**
+No General Ledger, Chart of Accounts, journal entries, double-entry
+bookkeeping, Accounts Payable/Receivable, or tax engine exist anywhere
+in this module, and none were added. `Expense` simply records that the
+business spent money; a future Accounting phase is the one that would
+ever turn it into a journal entry — nothing here anticipates that by
+adding `debit_account`/`credit_account`/`journal_entry` fields ahead of
+time (spec's own explicit instruction).
+
+**`business` is a required FK here — the ONE deliberate exception to
+this project's usual "no `business` FK" rule (Development Rule 53;
+established piecemeal for Product/Supplier/PurchaseOrder/SalesOrder/
+Payment/SalesReturn, each in their own module docstring, before being
+codified as a rule here).** Every one of those documents rejects a
+mandatory `business` FK because a `BusinessProfile` is optional,
+deferred registration paperwork. Expense
+is different: the spec's own business/branch/warehouse consistency
+rules ("branch.business must equal expense.business") are meaningless
+without a real `business` column, and `Branch`/`Warehouse` are already
+`BusinessOwnedModel` themselves — you cannot even reference one without
+a `BusinessProfile` already existing. `Expense`/`RecurringExpenseTemplate`
+therefore inherit `apps.businesses.models.BusinessOwnedModel` directly,
+the same single-owner shape `Branch`/`Warehouse` are already in — never
+chosen by the client (`resolve_business(tenant)` auto-resolves it,
+exactly like every POS resolver already does, since a tenant has at
+most one `BusinessProfile` today).
+
+**No duplicate payment system (spec's own central rule).**
+`Expense.payment_method` is a direct FK to Phase 14's own
+`payments.PaymentMethod` — CASH/CARD/BANK_TRANSFER/DIGITAL_WALLET/OTHER,
+system + tenant-custom, reused verbatim, never a second enum.
+`payment_reference` is a plain business/reference string (a bank
+reference, a cheque number) — explicitly NOT a `PaymentTransaction`;
+nothing here ever stores a card number, CVV, or payment secret. There
+is no `ExpensePayment`/`ExpenseTransaction`/`ExpenseGateway` — an
+expense's payment fields describe HOW/with-what-reference it was paid,
+never a second money-movement ledger alongside Phase 14's own.
+
+**`ExpensePayee` vs `Expense.supplier` — two separate, optional FKs,
+never one collapsed into the other.** A rent payment to a landlord, a
+government tax office, or an employee reimbursement has no home in
+`apps.suppliers.Supplier` (a product-SOURCING vendor relationship);
+`ExpensePayee` is the generic superset every expense payee can use.
+`Expense.supplier` exists purely for the one case a payee already has a
+full `Supplier` record — both fields coexist, and neither forces the
+other.
+
+**No system-seeded `ExpenseCategory` rows (a deliberate scope decision,
+unlike `PaymentMethod`/`ReturnReason`).** The spec's own worked examples
+(Rent, Electricity, Advertising, ...) are explicitly "examples only",
+and its central rule — "DO NOT hard-code fashion, grocery,
+electronics... into the core architecture" — argues against shipping
+an opinionated universal default set. Every category is tenant-created,
+`TenantOwnedModel` directly (mirroring `Customer`/`Supplier`'s own
+"no `BusinessProfile` prerequisite" reasoning). Circular parent
+relationships are rejected by walking the proposed parent's own
+ancestor chain in `services/categories.py` before saving.
+
+**Attachments are URL-referenced, not uploaded through this app —
+consistent with this project's ONLY existing precedent
+(`apps.products.models.ProductImage`, Phase 06), not a one-off
+S3/Cloudinary integration invented for this phase alone.** This project
+has no real file-upload/object-storage architecture anywhere yet — that
+remains explicitly deferred to "a future dedicated media-handling
+phase" (Phase 06's own words). `ExpenseAttachment.file_url` is a URL
+the client already uploaded to; `file_name`/`file_type`/`file_size` are
+client-supplied metadata, still validated server-side (an allowlisted
+extension/MIME type — images and PDFs only, a 10&nbsp;MB ceiling) even
+though the remote bytes themselves can't be inspected here.
+
+**No dedicated Employee model — `employee` is `apps.accounts.User`.**
+`employees.employee` remains only a Phase 04 RBAC catalog placeholder
+for a future HR module; nothing in this project has a real Employee
+model yet. `Expense.employee` reuses the same actor reference every
+other phase already uses for `created_by`/`approved_by`/etc. —
+sufficient for a reimbursement/travel-expense scenario without
+inventing a placeholder model or any payroll concept.
+
+**Self-approval is a real, separately-grantable permission, never a
+hard-coded role check (spec section 24).** `approve_expense()` refuses
+when the approver is also the expense's own creator/submitter, UNLESS
+that approver separately holds `expenses.expense.approve_own` — checked
+in the service layer via `apps.roles.engine.has_permission()`, not by
+name-checking a role. Store Manager gets the ordinary `.approve` (can
+approve OTHERS' expenses) but not `.approve_own`; Accountant/Store
+Owner get both, as the senior financial roles.
+
+**No scheduling engine — checked first, since this project has no
+Celery/task-queue configured anywhere.** `generate_expense_from_template()`
+generates exactly one `Expense` for a template's current
+`next_run_date`, then advances the schedule, both inside one
+`select_for_update()`-locked transaction — two concurrent calls
+serialize (one generates-and-advances, the other then correctly targets
+the NEXT period, never a duplicate of the same one). `manage.py
+generate_recurring_expenses` is the plain, schedule-agnostic command a
+future cron/Celery-beat setup would invoke; Phase 16 does not invent
+one. Generated expenses are always fresh `DRAFT` rows — never
+auto-marked `PAID` — and reuse `create_expense()`'s own idempotency-key
+mechanism (`recurring-{template_id}-{run_date}`), not a second one.
+
+**Financial-field immutability applies uniformly from `SUBMITTED`
+onward, not only from `PAID`.** The spec's own section 22 only strictly
+requires protecting `subtotal`/`currency`/`category`/`payee`/
+`payment_method`/`payment_reference`/`expense_date` once `PAID`; this
+project applies that same restriction starting at `SUBMITTED` instead
+(section 13's own "editing should be restricted" for `SUBMITTED`,
+simpler than tracking two different lines) — mirroring `SalesOrder`'s
+identical "only notes can change once locked" convention exactly.
+`notes`/`internal_notes` stay editable at any status.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+`ExpenseViewSet`/`ExpenseCategoryViewSet`/`ExpensePayeeViewSet`/
+`RecurringExpenseTemplateViewSet` all reach their querysets through
+`TenantScopedQuerySetMixin`; every client-supplied id (`category_id`,
+`payee_id`, `supplier_id`, `branch_id`, `warehouse_id`, `employee_id`,
+`payment_method_id`) is resolved AND ownership-verified server-side in
+`apps/expenses/resolvers.py` — referencing another tenant's category or
+a mismatched branch/warehouse pair is rejected before
+`create_expense()`/`update_expense()` ever runs.
+
 ## Docker
 
 ```bash
@@ -2527,20 +2696,45 @@ These apply to every phase, not just this one:
     documents can each pass validation against the same unclaimed
     remainder.
 
+53. A tenant-scoped DOCUMENT that spans an OPTIONAL branch/warehouse
+    refinement (`Expense`) needs a real, mandatory `business` FK to
+    validate that refinement against ("branch.business must equal
+    expense.business") — genuinely different from every other tenant
+    document (Product, Supplier, PurchaseOrder, SalesOrder, Payment,
+    SalesReturn) that rejects a `business` FK because a
+    `BusinessProfile` is optional, deferred registration paperwork
+    those documents never need to check anything against. `Branch`/
+    `Warehouse` are already `BusinessOwnedModel` themselves — you
+    cannot reference one at all without a `BusinessProfile` existing —
+    so requiring `business` here adds no real onboarding friction the
+    branch/warehouse fields didn't already impose.
+54. A permission that overrides a normally-forbidden self-action (a
+    creator approving their own submitted record) is its OWN,
+    separately-grantable permission code (`expenses.expense.approve_own`,
+    distinct from `.approve`), checked in the SERVICE layer via the
+    RBAC engine — never a hard-coded role-name check
+    (`if role == "OWNER"`) and never silently folded into the ordinary
+    action's own permission (which would let every approver
+    self-approve by default, the exact unsafe behavior the policy
+    exists to prevent).
+
 ## Current Phase
 
-**Phase 15 — Returns & Refunds** is complete (see the Phase 15 report
-for full details: the `SalesReturn`/`SalesReturnLine` return workflow
-with Return kept strictly separate from Refund, the quantity-claiming
-mechanism mirroring `StockReservation`'s reserve/release shape, the new
-`RETURN_IN` stock movement type and `SalesOrderLine.returned_quantity`
-field extending Phase 08/12 rather than duplicating them, and
-`complete_return()`'s direct reuse of Phase 14's `create_refund()`/
-`process_refund()` with zero new refund or inventory tables). No
-Invoices, Loyalty, Promotions, or Accounting modules exist yet —
-Phase 15 built the return/refund workflow those future phases may
-extend, not a general product-exchange, store-credit, or warranty-claim
-system (a return always resolves to a cash-equivalent refund against
-the original payment history, never a replacement item or a credit
-note). Do not start implementing later-phase modules against this
+**Phase 16 — Expenses & Expense Management** is complete (see the
+Phase 16 report for full details: the `BusinessOwnedModel` exception
+for `Expense`/`RecurringExpenseTemplate` and why it differs from every
+earlier tenant document, direct reuse of Phase 14's own `PaymentMethod`
+with zero duplicate payment infrastructure, `ExpensePayee` vs.
+`Expense.supplier` as two separate optional FKs, no system-seeded
+categories, URL-referenced attachments consistent with this project's
+only existing media precedent, the self-approval permission policy, and
+the schedule-agnostic recurring-expense foundation). `apps.expenses` is
+strictly a spending-record module — no General Ledger, Chart of
+Accounts, journal entries, double-entry bookkeeping, Accounts
+Payable/Receivable, or tax engine exist anywhere in it, and none were
+added; a future Accounting phase is the one that would ever consume
+these records as journal entries. No Invoices, Loyalty, Promotions, or
+further Accounting/Payroll/Tax modules exist yet — Phase 16 built the
+expense ledger those future phases may extend, not a bookkeeping
+engine. Do not start implementing later-phase modules against this
 foundation without confirming the plan.

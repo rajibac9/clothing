@@ -85,6 +85,11 @@ class PermissionAction(models.TextChoices):
     DEACTIVATE = "deactivate", "Deactivate"  # Phase 13 — spec section 32 explicitly wants a distinct
     # counterpart to ACTIVATE for POSRegister, unlike every prior phase's DELETE-as-deactivate convention.
     PROCESS = "process", "Process"  # Phase 14 — settling a PaymentTransaction, distinct from CREATE
+    PAY = "pay", "Pay"  # Phase 16 — marking an Expense paid, distinct from Phase 14's own PROCESS
+    UPLOAD = "upload", "Upload"  # Phase 16 — ExpenseAttachment
+    GENERATE = "generate", "Generate"  # Phase 16 — generating an Expense from a RecurringExpenseTemplate
+    APPROVE_OWN = "approve_own", "Approve Own"  # Phase 16 spec section 24 — the self-approval override,
+    # a distinct, separately-grantable permission rather than a hard-coded role check.
 
 
 class Permission(models.Model):

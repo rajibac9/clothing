@@ -155,7 +155,15 @@ CATALOG = [
     ("payments", "method", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # tenant-custom PaymentMethod config
     ("payments", "provider", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # PaymentProvider config
     ("payments", "refund", [A.VIEW, A.CREATE, A.APPROVE, A.PROCESS]),  # refund-flavored PaymentTransaction workflow
-    ("expenses", "expense", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    # Phase 16: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholder only ever had VIEW/CREATE/UPDATE/DELETE.
+    # `.approve_own` is a SEPARATE, narrower grant from `.approve` —
+    # spec section 24's self-approval policy (see README).
+    ("expenses", "expense", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.SUBMIT, A.APPROVE, A.APPROVE_OWN, A.REJECT, A.PAY, A.CANCEL, A.EXPORT]),
+    ("expenses", "category", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("expenses", "payee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("expenses", "attachment", [A.VIEW, A.UPLOAD, A.DELETE]),
+    ("expenses", "recurring", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.GENERATE]),
     ("accounting", "record", [A.VIEW, A.MANAGE, A.RECONCILE]),
     ("accounting", "invoice", [A.VIEW, A.MANAGE, A.PRINT]),
     ("employees", "employee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
@@ -267,6 +275,25 @@ SYSTEM_ROLES = [
                 ("payments", "refund"),  # Phase 14 — a manager may approve/process a refund
                 ("reports", "sales"),
                 ("reports", "inventory"),
+            ),
+            # Phase 16 — day-to-day business spending IS a manager-level task, mirroring the
+            # existing payments.refund.approve precedent above. `.approve_own` is deliberately
+            # withheld — self-approval stays an Accountant/Owner-level override (spec section 24).
+            "expenses.expense.view",
+            "expenses.expense.create",
+            "expenses.expense.update",
+            "expenses.expense.delete",
+            "expenses.expense.submit",
+            "expenses.expense.approve",
+            "expenses.expense.reject",
+            "expenses.expense.pay",
+            "expenses.expense.cancel",
+            "expenses.expense.export",
+            *_all_codes(
+                ("expenses", "category"),
+                ("expenses", "payee"),
+                ("expenses", "attachment"),
+                ("expenses", "recurring"),
             ),
         ],
     ),
@@ -389,7 +416,11 @@ SYSTEM_ROLES = [
                 ("payments", "method"),  # Phase 14 — configuring accepted tender types is a finance decision
                 ("payments", "provider"),  # Phase 14
                 ("payments", "refund"),  # Phase 14 — full refund authority, including approval
-                ("expenses", "expense"),
+                ("expenses", "expense"),  # includes approve_own — the accountant is the senior financial role
+                ("expenses", "category"),  # Phase 16
+                ("expenses", "payee"),  # Phase 16
+                ("expenses", "attachment"),  # Phase 16
+                ("expenses", "recurring"),  # Phase 16
                 ("accounting", "record"),
                 ("accounting", "invoice"),
                 ("reports", "financial"),
