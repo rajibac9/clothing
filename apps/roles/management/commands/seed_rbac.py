@@ -184,7 +184,14 @@ CATALOG = [
     ("employees", "emergency_contact", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("employees", "document", [A.VIEW, A.UPLOAD, A.DELETE]),
     ("employees", "compensation", [A.VIEW, A.CREATE, A.UPDATE]),
-    ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    # Phase 19: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholder only ever had VIEW/CREATE/UPDATE/DELETE.
+    # `.override` is a separately-grantable bypass of a promotion's own
+    # soft eligibility conditions (spec sections 55-56), never bundled
+    # into ordinary promotion-management authority.
+    ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.PAUSE, A.ARCHIVE, A.OVERRIDE, A.EXPORT]),
+    ("promotions", "coupon", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.DEACTIVATE]),
+    ("promotions", "usage", [A.VIEW, A.EXPORT]),
     ("loyalty", "program", [A.VIEW, A.MANAGE]),
     ("reports", "sales", [A.VIEW, A.EXPORT]),
     ("reports", "inventory", [A.VIEW, A.EXPORT]),
@@ -327,6 +334,20 @@ SYSTEM_ROLES = [
                 ("employees", "address"),
                 ("employees", "emergency_contact"),
             ),
+            # Phase 19 — day-to-day promotion administration IS a manager-level task, but
+            # `.override` (bypassing a promotion's own eligibility conditions) stays an
+            # Owner-level escalation, mirroring expenses.expense.approve_own /
+            # payments.refund.approve's own established separation.
+            "promotions.promotion.view",
+            "promotions.promotion.create",
+            "promotions.promotion.update",
+            "promotions.promotion.delete",
+            "promotions.promotion.activate",
+            "promotions.promotion.pause",
+            "promotions.promotion.archive",
+            "promotions.promotion.export",
+            *_all_codes(("promotions", "coupon")),
+            "promotions.usage.view",
         ],
     ),
     (
@@ -391,6 +412,16 @@ SYSTEM_ROLES = [
                 ("returns", "return"),  # Phase 15 — a sales manager runs the return workflow end to end
                 ("reports", "sales"),
             ),
+            # Phase 19 — running sales promotions IS a sales-manager-level task; `.override`
+            # stays Owner-level (see Store Manager's own grant above for the same reasoning).
+            "promotions.promotion.view",
+            "promotions.promotion.create",
+            "promotions.promotion.update",
+            "promotions.promotion.activate",
+            "promotions.promotion.pause",
+            "promotions.promotion.archive",
+            *_all_codes(("promotions", "coupon")),
+            "promotions.usage.view",
         ],
     ),
     (
@@ -416,6 +447,9 @@ SYSTEM_ROLES = [
             "returns.return.create",
             "returns.return.submit",  # Phase 15 — a cashier can request a return, never approve/receive/complete one
             "returns.reason.view",
+            # Phase 19 — a cashier reads the promotion catalog (to know what's available/apply a
+            # coupon during checkout) but never creates/edits/overrides one (spec section 56).
+            "promotions.promotion.view",
             *_all_codes(
                 ("pos", "session"),  # Phase 13 — opening/closing their own shift
                 ("pos", "cart"),  # Phase 13 — day-to-day cart operations
@@ -464,6 +498,9 @@ SYSTEM_ROLES = [
                 ("accounting", "report"),
                 ("reports", "financial"),
             ),
+            # Phase 19 — financial visibility into discount/promotion exposure, no promotion authority.
+            "promotions.usage.view",
+            "promotions.usage.export",
         ],
     ),
     (

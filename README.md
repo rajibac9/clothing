@@ -290,23 +290,37 @@ ERPFORNEPAL/
 │   │                                  # automatic posting for all 6 source types (incl. idempotency), reports
 │   │                                  # (incl. the accounting-equation invariants), API, RBAC, tenant isolation,
 │   │                                  # concurrency
-│   └── employees/                 # Employee, Department, JobPosition, EmployeeAddress, EmergencyContact,
-│       │                          # EmployeeDocument, EmployeeCompensationProfile (Phase 18) — workforce HR
-│       │                          # identity, strictly separate from User/RBAC Role/JobPosition-as-permission
-│       ├── models/                   # employee.py, department.py, position.py, address.py, emergency_contact.py,
-│       │                            # document.py, compensation.py, choices.py
-│       ├── services/                 # numbering.py, employees.py (lifecycle + manager-cycle + branch/warehouse
-│       │                            # validation), user_linking.py (the ONLY two places Employee.user changes),
-│       │                            # departments.py, positions.py, addresses.py, emergency_contacts.py,
-│       │                            # documents.py, compensation.py
+│   ├── employees/                 # Employee, Department, JobPosition, EmployeeAddress, EmergencyContact,
+│   │   │                          # EmployeeDocument, EmployeeCompensationProfile (Phase 18) — workforce HR
+│   │   │                          # identity, strictly separate from User/RBAC Role/JobPosition-as-permission
+│   │   ├── models/                   # employee.py, department.py, position.py, address.py, emergency_contact.py,
+│   │   │                            # document.py, compensation.py, choices.py
+│   │   ├── services/                 # numbering.py, employees.py (lifecycle + manager-cycle + branch/warehouse
+│   │   │                            # validation), user_linking.py (the ONLY two places Employee.user changes),
+│   │   │                            # departments.py, positions.py, addresses.py, emergency_contacts.py,
+│   │   │                            # documents.py, compensation.py
+│   │   ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│   │   └── tests/                    # department/position CRUD (incl. circular-hierarchy prevention), employee
+│   │                                  # CRUD + business/branch/warehouse validation, full lifecycle (5 named
+│   │                                  # services only), manager hierarchy (incl. self-manager and circular
+│   │                                  # rejection), user linking (incl. unlink-never-deletes-User), addresses/
+│   │                                  # emergency contacts (incl. one-active-primary), documents (incl. file
+│   │                                  # validation), compensation (incl. effective-dated succession), API, RBAC,
+│   │                                  # tenant isolation, concurrency
+│   └── promotions/                # Promotion, CouponCode, 7 typed target join tables, PromotionUsage (Phase 19)
+│       │                          # — the ONE centralized, server-authoritative discount engine for POS/Sales/
+│       │                          # a future e-commerce channel; never a per-channel discount reimplementation
+│       ├── models/                   # promotion.py, targets.py (7 typed join tables), coupon.py, usage.py, choices.py
+│       ├── services/                 # engine.py (evaluate_promotions() — the ONE discount-calculation function,
+│       │                            # reused by preview/confirm alike), usage.py (confirm-time apply + record,
+│       │                            # cancel-time reversal), preview.py, promotions.py (CRUD + lifecycle),
+│       │                            # targets.py, coupons.py
+│       ├── signals.py                # reacts to SalesOrder CONFIRMED/CANCELLED — never edits apps.sales/apps.pos
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
-│       └── tests/                    # department/position CRUD (incl. circular-hierarchy prevention), employee
-│                                      # CRUD + business/branch/warehouse validation, full lifecycle (5 named
-│                                      # services only), manager hierarchy (incl. self-manager and circular
-│                                      # rejection), user linking (incl. unlink-never-deletes-User), addresses/
-│                                      # emergency contacts (incl. one-active-primary), documents (incl. file
-│                                      # validation), compensation (incl. effective-dated succession), API, RBAC,
-│                                      # tenant isolation, concurrency
+│       └── tests/                    # CRUD, lifecycle, targets, coupons, engine (percentage/fixed/targeting/
+│                                      # customer/minimums/time-window/stacking/branch/channel/coupon), usage
+│                                      # limits + concurrency, Sales/POS/Returns integration, API, RBAC, tenant
+│                                      # isolation
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -654,6 +668,26 @@ All API routes are versioned under `/api/v1/`.
 | GET/POST | `/api/v1/job-positions/`           | Yes‡ | `?is_active= ?department=` |
 | GET/PATCH/DELETE | `/api/v1/job-positions/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
 | POST   | `.../job-positions/{id}/activate/`  | Yes‡ | |
+| GET/POST | `/api/v1/promotions/`              | Yes‡ | `?status= ?promotion_type= ?channel_scope= ?search= ?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/promotions/{id}/` | Yes‡ | DELETE only if never used (see `services.delete_promotion`) |
+| POST   | `.../promotions/{id}/activate/`     | Yes‡ | `DRAFT`/`PAUSED` → `ACTIVE` |
+| POST   | `.../promotions/{id}/pause/`        | Yes‡ | `ACTIVE` → `PAUSED` |
+| POST   | `.../promotions/{id}/archive/`      | Yes‡ | Terminal |
+| GET/POST | `.../promotions/{id}/products/`    | Yes‡ | `{product_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/variants/`    | Yes‡ | `{variant_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/categories/`  | Yes‡ | `{category_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/brands/`      | Yes‡ | `{brand_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/customers/`   | Yes‡ | `{customer_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/customer-groups/` | Yes‡ | `{customer_group_id}` — only while `DRAFT` |
+| GET/POST | `.../promotions/{id}/branches/`    | Yes‡ | `{branch_id}` — only while `DRAFT` |
+| DELETE | `.../promotions/{id}/{kind}/{target_id}/` | Yes‡ | Removes one target — only while `DRAFT` |
+| GET    | `.../promotions/{id}/usage/`        | Yes‡ | Paginated `PromotionUsage` history for this promotion |
+| GET/POST | `/api/v1/coupons/`                 | Yes‡ | `?promotion= ?is_active= ?search=` |
+| GET/PATCH/DELETE | `/api/v1/coupons/{id}/` | Yes‡ | DELETE only if never used |
+| POST   | `.../coupons/{id}/activate/`        | Yes‡ | |
+| POST   | `.../coupons/{id}/deactivate/`      | Yes‡ | |
+| GET    | `/api/v1/promotion-usages/`         | Yes‡ | `?promotion= ?customer= ?sales_order=` — read-only |
+| POST   | `/api/v1/promotions/validate/`      | Yes‡ | Stateless preview — recalculates server-side, consumes no usage |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -2763,6 +2797,170 @@ department/position/address/emergency-contact administration, but
 `.terminate`/`.resign`/`.retire`/`.delete` and ALL of
 `employees.compensation.*` stay Accountant/Store-Owner-tier only.
 
+## Promotions & Discounts (Phase 19)
+
+```text
+                        PROMOTION ENGINE (apps.promotions.services.engine)
+                                      │
+                 ┌────────────────────┼────────────────────┐
+                 ↓                    ↓                     ↓
+               SALES                 POS            future E-COMMERCE
+                 │                    │                     │
+                 └────────────────────┼─────────────────────┘
+                                      ↓
+                                 SALES ORDER
+                                      ↓
+                                   PAYMENT
+```
+
+**One Promotion Engine, many sales channels — the phase's own central
+rule.** `apps.promotions.services.engine.evaluate_promotions()` is the
+single function that ever computes a discount; the preview endpoint
+(`POST /promotions/validate/`), the Sales confirm-time signal, and the
+POS checkout path all call the exact same function with the exact same
+eligibility/stacking/calculation logic. No `POSPromotion`/`POSDiscount`/
+separate Sales discount engine exists anywhere.
+
+**`Promotion`/`CouponCode`/`PromotionUsage` inherit `BusinessOwnedModel`
+directly — the Development Rule 53 exception, continued from Phase 16-18
+— and per the spec's own explicit field list this time**, for the same
+reason as always: branch-scope validation needs a real `business` column
+to compare against.
+
+**No separate `is_active` boolean alongside `status` (spec section 6
+suggests one) — the OPPOSITE choice from Employee, and deliberately so.**
+`Promotion.status` only ever stores 4 values a service writes (`DRAFT`/
+`ACTIVE`/`PAUSED`/`ARCHIVED`); "is this promotion currently live" is
+*exactly* `status == ACTIVE` plus the time window — a second boolean
+would be perfectly redundant, not a genuinely separate axis the way
+Employee's `is_active` was (5 independent lifecycle services keeping a
+real second question in sync). This follows the OTHER established
+precedent instead — Product/Customer/Category/Brand each keep only one
+of the two. See Development Rule 60.
+
+**`SCHEDULED`/`EXPIRED` are real enum members that are never written by
+any service — only ever read back from `Promotion.computed_status`,**
+derived live from `start_at`/`end_at` at read time. This fully honors
+spec section 8's 6-state list (`DRAFT`/`SCHEDULED`/`ACTIVE`/`PAUSED`/
+`EXPIRED`/`ARCHIVED`) without a cron job ever having to flip a stored
+status the instant a window opens or closes — an `ACTIVE` promotion
+simply stops matching anything in `evaluate_promotions()`'s own
+`start_at`/`end_at` filter the moment its window lapses. See
+Development Rule 61.
+
+**No `PromotionAction`/`PromotionRule` polymorphic model (spec sections
+39-40, 60 explicitly leave this open).** One promotion has exactly one
+discount action and a small, fixed set of typed conditions
+(`promotion_type`/`percentage`/`fixed_amount`/`maximum_discount_amount`/
+`minimum_order_amount`/`minimum_quantity`), so they live as plain columns
+directly on `Promotion` rather than a child table that would only ever
+hold one row per promotion. Multi-value conditions DO get their own
+tables — `PromotionProductTarget`/`PromotionVariantTarget`/
+`PromotionCategoryTarget`/`PromotionBrandTarget`/`PromotionCustomerTarget`/
+`PromotionCustomerGroupTarget`/`PromotionBranchTarget` — because those are
+genuinely one-to-many, never an unrestricted JSON expression engine.
+
+**`Promotion.code` (an internal reference label) and `CouponCode` (the
+customer-facing redeemable code) are deliberately two different things**
+— resolving the spec's own section 9/27 overlap: a promotion with zero
+`CouponCode` rows auto-applies with no code entered at all (spec section
+9's own example); a promotion with one or more coupons requires a
+matching, valid code before it is even considered eligible
+(`Promotion.requires_coupon`). `CouponCode` extends `BusinessOwnedModel`
+independently (not merely reached through `promotion.business`)
+specifically so its own `code` can be enforced unique PER BUSINESS
+across every promotion with one DB constraint, matching spec section
+27's literal "unique within tenant."
+
+**Discount calculation (`services/engine.py`) is Decimal-exact and
+capped at every level**: a percentage discount is rounded once
+(`ROUND_HALF_UP`, 4 places) then capped at `maximum_discount_amount` if
+set; a fixed discount is capped at the eligible amount; a LINE_LEVEL
+discount is distributed across eligible lines proportionally to each
+line's own subtotal share via a largest-remainder-style split (the last
+line, in a stable key order, absorbs the rounding remainder) so the
+per-line shares always sum to EXACTLY the computed total — never
+independently rounded per line in a way that could drift.
+
+**Stacking is one deterministic ordered walk (spec sections 24-26), not
+a separate "resolve conflicts" pass**: candidates are sorted `-priority,
+created_at, pk`; a running `exclusive_locked` flag means once ANY
+`EXCLUSIVE` promotion has applied, nothing else in the same evaluation
+can join it, and an `EXCLUSIVE` candidate is itself rejected if anything
+has already applied. `STACKABLE` promotions simply keep applying in
+priority order until the list is exhausted.
+
+**Promotion discount is layered ADDITIVELY on top of the already-
+existing, already permission-gated MANUAL discount fields from Phase
+12/13 (`SalesOrderLine.discount_amount`/`POSCartItem.discount_amount`,
+gated by `sales.order.override_price`/`pos.discount.apply`) — never
+overwriting them.** Phase 19 closes the one gap those fields always had
+(no server-authoritative, promotion/coupon-driven discount existed
+before this phase); it does not re-litigate or duplicate the already-
+correct manual-discretionary-discount permission model from Phase 12/13.
+The combined discount is still capped so a line/order total can never go
+negative (spec section 10).
+
+**Usage is recorded ONLY at SalesOrder CONFIRMATION, via a decoupled
+signal (`apps/promotions/signals.py`) — never at draft-creation or
+preview time (spec sections 32, 66), and never by editing
+`apps.sales`/`apps.pos`'s own service files (Development Rule 56,
+continued).** The signal reacts to `sales.SalesOrder`'s own `post_save`,
+checking `instance.status == "confirmed"`; it is idempotent by
+construction — `apply_and_record_promotions_on_confirm()`'s very first
+check is "does a `PromotionUsage` already exist for this order", which
+is also what stops its own recalculation `.save()` at the end from
+recursing forever through the same receiver. Cancelling a CONFIRMED
+order with recorded usage REVERSES it (`PromotionUsage.is_reversed`/
+`reversed_at`) rather than deleting it — the historical row always
+stays, exactly the "reversal, not deletion" discipline Phase 15/17
+already established (Development Rule 57).
+
+**Concurrency (spec section 30)**: `apply_and_record_promotions_on_confirm()`
+re-validates each promotion's/coupon's usage count under a fresh
+`select_for_update()` — even though the read-only `evaluate_promotions()`
+moments earlier already checked it without one — combined with
+`PromotionUsage`'s own `UniqueConstraint(promotion, sales_order)`, so a
+usage limit of 1 can never be granted to two concurrently-confirmed
+orders, proven by a real `TransactionTestCase` with two threads.
+
+**POS integration (spec section 47) reuses the exact Phase 14 `tenders=`
+precedent** — `checkout_pos_cart()` gained one more optional, additive
+parameter (`coupon_code=None`), stored onto the new `SalesOrder.
+applied_coupon_code` field (itself a Phase 19 extension of an earlier
+phase's model, mirroring Phase 15's own `SalesOrderLine.returned_
+quantity` addition) — and the cart is now linked to its resulting
+`SalesOrder` a few lines EARLIER than before (still inside the same
+atomic transaction, same final committed state) specifically so the
+confirm-time signal can tell a POS-originated confirmation apart from a
+plain Sales one (`sales_order.pos_cart.exists()`) and apply the correct
+`channel_scope`.
+
+**Returns integration (spec section 45) needed ZERO changes to
+`apps.returns`.** A return already refunds based on `SalesOrderLine.
+line_total` — its own already-frozen, historical, discount-inclusive
+figure (Phase 15's `calculate_return_line_refund_amount()`) — which by
+construction already reflects whatever this phase wrote into
+`discount_amount`/`line_total` at confirm time. Proven by an integration
+test that changes nothing in `apps.returns` at all.
+
+**Security**: `evaluate_promotions()` never accepts a client-supplied
+discount/final-price parameter — it has none; every number it produces
+comes from a DB-stored `Promotion`/`CouponCode` row and a server-resolved
+`Product`/`ProductVariant` price. The `/promotions/validate/` preview
+endpoint recalculates from resolved records exactly the same way, so a
+`{"discount": 999999}` anywhere in a request body is simply not a field
+any serializer here accepts. `promotions.promotion.override` (spec
+sections 55-56) is a separately-grantable permission, checked only in
+`ValidatePromotionsView`, that lets an authorized user bypass a
+promotion's SOFT eligibility conditions (target mismatch, minimum order/
+quantity) — it can never resurrect an inactive/expired/wrong-currency/
+wrong-channel promotion, bypass a coupon's own validity, or exceed a
+usage limit; those stay hard invariants. Store Manager/Sales Manager get
+day-to-day promotion administration but not `.override` — the
+established `expenses.expense.approve_own`/`payments.refund.approve`
+sensitive-action separation, continued.
+
 ## Docker
 
 ```bash
@@ -3146,23 +3344,53 @@ These apply to every phase, not just this one:
     termination is ever desired, that is a DELIBERATE, SEPARATE action
     through the existing accounts/RBAC system, never an automatic side
     effect of an HR status change.
+60. When a model's own lifecycle has a fixed, small set of states a
+    service ever transitions it into, a second, independently-settable
+    `is_active` boolean alongside it is redundant — NOT added — the
+    moment "is this currently active" reduces to a single `status ==
+    X` check (`Promotion`, mirroring `Product`/`Customer`/`Category`/
+    `Brand`'s own precedent). A second boolean earns its place only when
+    it answers a genuinely separate question multiple distinct services
+    must independently keep in sync (`Employee.is_active`, kept by 5
+    different lifecycle transitions) — never as a blanket default.
+61. A lifecycle enum may include a value NO SERVICE EVER WRITES, that is
+    still fully reachable as a COMPUTED, read-only property derived live
+    from other stored fields (`Promotion.computed_status` returning
+    `SCHEDULED`/`EXPIRED` from `start_at`/`end_at` at read time) — a
+    variant of the "defined but unreachable" pattern (Development Rule:
+    `EmploymentStatus.ON_LEAVE`, `PaymentStatus.OVERPAID`) where the
+    value is reachable, just never as a persisted write. This avoids a
+    cron job/scheduled task existing solely to flip a status the instant
+    a time window opens or closes — the eligibility QUERY itself already
+    encodes the same condition.
+62. A later phase's checkout/orchestration entry point (an earlier
+    phase's own service, e.g. `checkout_pos_cart()`) may gain ADDITIONAL
+    OPTIONAL parameters from a later phase (Phase 14's `tenders=`, now
+    Phase 19's `coupon_code=`) without that being a violation of "don't
+    edit an earlier phase's files" — the violation that rule actually
+    guards against is reimplementing or duplicating the earlier phase's
+    OWN business logic elsewhere, not additively wiring one more already-
+    isolated service through the one legitimate orchestration seam that
+    already exists for exactly this purpose.
 
 ## Current Phase
 
-**Phase 18 — Employee & Workforce Management** is complete (see the
-Phase 18 report for full details: the Employee != User != JobPosition
-!= RBAC Role separation enforced structurally rather than by
-convention, the `BusinessOwnedModel` exception extended to `Employee`/
-`Department`/`JobPosition`, the five-service-only linear lifecycle,
-manager-hierarchy cycle prevention mirroring `Department`/`Account`/
-`ExpenseCategory`, addresses/emergency-contacts mirroring
-`CustomerAddress`, URL-referenced documents mirroring
-`ExpenseAttachment`, and the deliberately minimal, separately-
-RBAC-gated compensation foundation with zero payroll logic). No
-Payroll, salary calculation, payslips, tax deductions, attendance,
-leave management, recruitment, performance management, benefits, or
-employee self-service portal exist yet — Phase 18 built the workforce
-identity foundation those future phases may extend, reusing
-`Expense.employee` (Phase 16) directly rather than duplicating it. Do
-not start implementing later-phase modules against this foundation
-without confirming the plan.
+**Phase 19 — Promotions & Discounts** is complete (see the Phase 19
+report for full details: the single, centralized, server-authoritative
+`evaluate_promotions()` engine reused identically by the preview
+endpoint, the Sales confirm-time signal, and POS checkout; the
+`BusinessOwnedModel` exception extended to `Promotion`/`CouponCode`/
+`PromotionUsage`; the deliberate no-`is_active`-boolean choice alongside
+`status`; `SCHEDULED`/`EXPIRED` as computed-only enum values; 7 typed
+target join tables instead of an unrestricted JSON rule engine;
+Decimal-exact percentage/fixed discount calculation with proportional,
+exact-sum line distribution; deterministic priority-ordered stacking
+with exclusive-lock semantics; confirm-time-only, idempotent, signal-
+based usage recording with `select_for_update()`-guarded concurrency
+safety and cancel-time reversal; and zero-code-change Returns
+integration). No Loyalty points/tiers, referral/affiliate systems, full
+pricing management, customer-specific permanent price lists, supplier
+promotions, e-commerce checkout, or campaign/email/SMS marketing
+automation exist yet — Phase 19 built the promotion/discount foundation
+those future phases may extend. Do not start implementing later-phase
+modules against this foundation without confirming the plan.

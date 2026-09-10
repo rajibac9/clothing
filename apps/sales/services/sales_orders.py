@@ -122,6 +122,7 @@ def create_sales_order(
     customer_reference="",
     notes="",
     internal_notes="",
+    applied_coupon_code="",
     lines=None,
 ):
     _validate_relationship(tenant=tenant, customer=customer, warehouse=warehouse, branch=branch)
@@ -142,6 +143,7 @@ def create_sales_order(
         customer_reference=customer_reference,
         notes=notes,
         internal_notes=internal_notes,
+        applied_coupon_code=applied_coupon_code.strip().upper() if applied_coupon_code else "",
         created_by=created_by,
     )
     _snapshot_customer(sales_order, customer)

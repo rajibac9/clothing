@@ -98,6 +98,12 @@ class PermissionAction(models.TextChoices):
     TERMINATE = "terminate", "Terminate"  # Phase 18 — ending an Employee's employment, distinct from DELETE
     RESIGN = "resign", "Resign"  # Phase 18 — an employee-initiated departure, distinct from TERMINATE
     RETIRE = "retire", "Retire"  # Phase 18 — distinct from both of the above
+    PAUSE = "pause", "Pause"  # Phase 19 — suspending an active Promotion without archiving it
+    OVERRIDE = "override", "Override"  # Phase 19 — bypassing a promotion's own soft eligibility conditions
+    # (spec sections 55-56's `promotions.override`, reshaped into this project's
+    # <module>.<resource>.<action> convention as `promotions.promotion.override`,
+    # the same 2-segment-to-3-segment reshaping already applied to
+    # `pos.discount.apply`/`purchasing.purchase_order.export` in earlier phases).
 
 
 class Permission(models.Model):

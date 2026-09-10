@@ -87,6 +87,19 @@ class SalesOrder(TenantOwnedModel):
 
     customer_reference = models.CharField(max_length=100, blank=True, help_text="The customer's own PO/reference number, if given.")
 
+    # Phase 19 (Development Rule 44's continuation — a backward-compatible
+    # extension of an earlier phase's model, mirroring Phase 15's own
+    # `SalesOrderLine.returned_quantity` addition exactly): the coupon
+    # code a customer wants applied, set while the order is still DRAFT
+    # (it is just an ordinary field on `SalesOrderUpdateSerializer`/
+    # `create_sales_order()` — no new apps.sales service needed for it).
+    # It is NOT authoritative by itself — apps.promotions re-validates and
+    # applies it for real the moment this order is CONFIRMED (see
+    # apps.promotions.signals), never trusting that a coupon merely
+    # having been typed in means it's valid. Every existing Phase 12/13/14
+    # caller that never sets this is completely unaffected — default "".
+    applied_coupon_code = models.CharField(max_length=50, blank=True, default="")
+
     notes = models.TextField(blank=True, help_text="Customer-facing notes.")
     internal_notes = models.TextField(blank=True, help_text="Never shown to the customer.")
 

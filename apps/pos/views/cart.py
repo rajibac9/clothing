@@ -189,7 +189,8 @@ class POSCartViewSet(
 
     @action(detail=True, methods=["post"])
     def checkout(self, request, public_id=None):
-        cart, sales_order, fulfillment = checkout_pos_cart(cart=self.get_object(), actor=request.user)
+        coupon_code = (request.data or {}).get("coupon_code") or None
+        cart, sales_order, fulfillment = checkout_pos_cart(cart=self.get_object(), actor=request.user, coupon_code=coupon_code)
         from apps.payments.serializers import PaymentWithTransactionsSerializer
         from apps.sales.serializers import SalesOrderSerializer
 

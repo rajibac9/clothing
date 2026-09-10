@@ -39,6 +39,20 @@ Payment and Fulfillment stay independent state machines (spec section
 fulfillment already posted above; the caller sees exactly how much was
 actually paid via `sales_order.payment` and can collect the remainder
 through `PaymentViewSet.process` afterwards.
+
+PROMOTION INTEGRATION (Phase 19 spec section 47): `coupon_code` is a
+second, equally optional, additive orchestration parameter — the exact
+same precedent Phase 14 already set adding `tenders`. It is stored onto
+the new `SalesOrder.applied_coupon_code` field (a Phase 19 model
+extension, mirroring Phase 15's own `SalesOrderLine.returned_quantity`
+addition) and never interpreted here — `confirm_sales_order()` below is
+what actually makes the resulting SalesOrder row CONFIRMED, and
+`apps.promotions.signals` reacts to exactly that (never edited into this
+file), evaluating and applying any eligible promotion — coupon-driven or
+automatic — and recomputing this order's totals BEFORE the payment
+amount is read a few lines down. No POSPromotion/POSDiscount model was
+created (spec section 47's own explicit instruction) — this remains the
+one central Promotion Engine, just reached from one more call site.
 """
 
 import logging
@@ -58,7 +72,7 @@ logger = logging.getLogger("erpfornepal.pos")
 
 
 @transaction.atomic
-def checkout_pos_cart(*, cart, actor, tenders=None):
+def checkout_pos_cart(*, cart, actor, tenders=None, coupon_code=None):
     cart = POSCart.objects.select_for_update().get(pk=cart.pk)
     if cart.status != POSCartStatus.DRAFT:
         raise ApplicationError(f"Cannot check out a cart in status '{cart.status}'.")
@@ -99,6 +113,18 @@ def checkout_pos_cart(*, cart, actor, tenders=None):
         customer_reference=str(cart.public_id),
         lines=lines,
     )
+    if coupon_code:
+        sales_order.applied_coupon_code = coupon_code.strip().upper()
+        sales_order.save(update_fields=["applied_coupon_code", "updated_at"])
+    # Linked to the cart NOW (status/completed_at still follow further
+    # below, unchanged) rather than only at the very end — this is what
+    # lets apps.promotions.signals tell a POS-originated confirm apart
+    # from a plain Sales one (`sales_order.pos_cart.exists()`) the moment
+    # `confirm_sales_order()` fires its own save() a line below. Purely a
+    # same-transaction reordering: cart.status/completed_at still commit
+    # together with everything else exactly as before.
+    cart.sales_order = sales_order
+    cart.save(update_fields=["sales_order", "updated_at"])
     sales_order = confirm_sales_order(sales_order=sales_order, confirmed_by=actor)
 
     fulfillment_lines = [{"sales_order_line": line, "quantity": line.quantity} for line in sales_order.lines.all()]

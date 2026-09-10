@@ -18,7 +18,7 @@ from apps.roles.engine import has_permission
 from ..models import SalesOrder, SalesOrderLine
 
 LINE_COST_FIELDS = ("list_price", "unit_price", "discount_amount", "tax_amount", "line_subtotal", "line_total")
-SO_COST_FIELDS = ("currency", "subtotal", "discount_amount", "tax_amount", "shipping_amount", "other_charges", "total_amount")
+SO_COST_FIELDS = ("currency", "subtotal", "discount_amount", "tax_amount", "shipping_amount", "other_charges", "total_amount", "applied_coupon_code")
 
 
 class SalesOrderLineSerializer(serializers.ModelSerializer):
@@ -105,6 +105,7 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             "shipping_amount",
             "other_charges",
             "total_amount",
+            "applied_coupon_code",
             "customer_reference",
             "notes",
             "internal_notes",
@@ -178,6 +179,9 @@ class SalesOrderCreateSerializer(serializers.Serializer):
     customer_reference = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     notes = serializers.CharField(required=False, allow_blank=True, default="")
     internal_notes = serializers.CharField(required=False, allow_blank=True, default="")
+    # Phase 19 — see SalesOrder.applied_coupon_code's own docstring. Not
+    # authoritative here; apps.promotions re-validates it for real at confirm time.
+    applied_coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
     lines = SalesOrderLineInputSerializer(many=True, required=False, default=list)
 
 
@@ -192,3 +196,4 @@ class SalesOrderUpdateSerializer(serializers.Serializer):
     customer_reference = serializers.CharField(max_length=100, required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True)
     internal_notes = serializers.CharField(required=False, allow_blank=True)
+    applied_coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True)
