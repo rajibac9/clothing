@@ -272,24 +272,41 @@ ERPFORNEPAL/
 │   │                                  # (incl. reject-then-resubmit, self-approval policy), attachments (incl.
 │   │                                  # file-type/size validation), recurring generation (incl. idempotent replay,
 │   │                                  # month-end edge case), API, RBAC, tenant isolation, concurrency
-│   └── accounting/                # Account (Chart of Accounts), FiscalYear, AccountingPeriod, JournalEntry +
-│       │                          # JournalEntryLine, AccountingAccountMapping (Phase 17) — double-entry bookkeeping
-│       ├── models/                   # account.py, fiscal_year.py, period.py, journal.py, mapping.py, choices.py
-│       ├── services/                 # numbering.py, accounts.py, fiscal_years.py (auto-generates periods),
-│       │                            # periods.py, mappings.py, journal.py (create/add_line/post — the ONE place
-│       │                            # double-entry validation happens), reversal.py, posting.py (the 6 automatic
-│       │                            # posting integrations), reports.py (General Ledger/Trial Balance/P&L/Balance
-│       │                            # Sheet — query services, no duplicate ledger table), ar_ap.py (same principle)
-│       ├── signals.py                # wires the 6 automatic postings via post_save — Sales/Payments/Purchasing/
-│       │                            # Expenses/Returns files are NEVER modified; this app only ever listens
+│   ├── accounting/                # Account (Chart of Accounts), FiscalYear, AccountingPeriod, JournalEntry +
+│   │   │                          # JournalEntryLine, AccountingAccountMapping (Phase 17) — double-entry bookkeeping
+│   │   ├── models/                   # account.py, fiscal_year.py, period.py, journal.py, mapping.py, choices.py
+│   │   ├── services/                 # numbering.py, accounts.py, fiscal_years.py (auto-generates periods),
+│   │   │                            # periods.py, mappings.py, journal.py (create/add_line/post — the ONE place
+│   │   │                            # double-entry validation happens), reversal.py, posting.py (the 6 automatic
+│   │   │                            # posting integrations), reports.py (General Ledger/Trial Balance/P&L/Balance
+│   │   │                            # Sheet — query services, no duplicate ledger table), ar_ap.py (same principle)
+│   │   ├── signals.py                # wires the 6 automatic postings via post_save — Sales/Payments/Purchasing/
+│   │   │                            # Expenses/Returns files are NEVER modified; this app only ever listens
+│   │   ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│   │   └── tests/                    # account hierarchy (incl. circular prevention, demote-with-history
+│   │                                  # rejection), fiscal year/period (incl. auto-generated periods, non-calendar
+│   │                                  # years, overlap prevention, closing), journal CRUD + double-entry validation
+│   │                                  # + posting + immutability + reversal, mappings, AR/AP balance queries,
+│   │                                  # automatic posting for all 6 source types (incl. idempotency), reports
+│   │                                  # (incl. the accounting-equation invariants), API, RBAC, tenant isolation,
+│   │                                  # concurrency
+│   └── employees/                 # Employee, Department, JobPosition, EmployeeAddress, EmergencyContact,
+│       │                          # EmployeeDocument, EmployeeCompensationProfile (Phase 18) — workforce HR
+│       │                          # identity, strictly separate from User/RBAC Role/JobPosition-as-permission
+│       ├── models/                   # employee.py, department.py, position.py, address.py, emergency_contact.py,
+│       │                            # document.py, compensation.py, choices.py
+│       ├── services/                 # numbering.py, employees.py (lifecycle + manager-cycle + branch/warehouse
+│       │                            # validation), user_linking.py (the ONLY two places Employee.user changes),
+│       │                            # departments.py, positions.py, addresses.py, emergency_contacts.py,
+│       │                            # documents.py, compensation.py
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
-│       └── tests/                    # account hierarchy (incl. circular prevention, demote-with-history
-│                                      # rejection), fiscal year/period (incl. auto-generated periods, non-calendar
-│                                      # years, overlap prevention, closing), journal CRUD + double-entry validation
-│                                      # + posting + immutability + reversal, mappings, AR/AP balance queries,
-│                                      # automatic posting for all 6 source types (incl. idempotency), reports
-│                                      # (incl. the accounting-equation invariants), API, RBAC, tenant isolation,
-│                                      # concurrency
+│       └── tests/                    # department/position CRUD (incl. circular-hierarchy prevention), employee
+│                                      # CRUD + business/branch/warehouse validation, full lifecycle (5 named
+│                                      # services only), manager hierarchy (incl. self-manager and circular
+│                                      # rejection), user linking (incl. unlink-never-deletes-User), addresses/
+│                                      # emergency contacts (incl. one-active-primary), documents (incl. file
+│                                      # validation), compensation (incl. effective-dated succession), API, RBAC,
+│                                      # tenant isolation, concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -612,6 +629,31 @@ All API routes are versioned under `/api/v1/`.
 | GET    | `/api/v1/accounting/reports/trial-balance/` | Yes‡ | `?as_of_date=` |
 | GET    | `/api/v1/accounting/reports/profit-loss/` | Yes‡ | `?date_from= ?date_to=` both required |
 | GET    | `/api/v1/accounting/reports/balance-sheet/` | Yes‡ | `?as_of_date=` |
+| GET/POST | `/api/v1/employees/`               | Yes‡ | `?department= ?position= ?branch= ?warehouse= ?manager= ?employment_type= ?employment_status= ?is_active= ?search= ?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/employees/{id}/` | Yes‡ | DELETE only if no lifecycle event has ever happened |
+| POST   | `.../employees/{id}/activate/`      | Yes‡ | `SUSPENDED` → `ACTIVE` |
+| POST   | `.../employees/{id}/suspend/`       | Yes‡ | `ACTIVE` → `SUSPENDED` |
+| POST   | `.../employees/{id}/terminate/`     | Yes‡ | `{termination_reason}` required |
+| POST   | `.../employees/{id}/resign/`        | Yes‡ | |
+| POST   | `.../employees/{id}/retire/`        | Yes‡ | |
+| POST   | `.../employees/{id}/assign-branch/` | Yes‡ | `{branch_id}` |
+| POST   | `.../employees/{id}/assign-warehouse/` | Yes‡ | `{warehouse_id}` |
+| POST   | `.../employees/{id}/link-user/`     | Yes‡ | `{user_id}` — never auto-created/deleted |
+| POST   | `.../employees/{id}/unlink-user/`   | Yes‡ | Never deletes the `User` |
+| GET/POST | `.../employees/{id}/addresses/`    | Yes‡ | |
+| GET/POST | `.../employees/{id}/emergency-contacts/` | Yes‡ | |
+| GET/POST | `.../employees/{id}/documents/`    | Yes‡ | |
+| GET/POST | `.../employees/{id}/compensation/` | Yes‡ | Separately RBAC-gated — `employees.compensation.*` |
+| GET/PATCH/DELETE | `/api/v1/employee-addresses/{id}/` | Yes‡ | DELETE deactivates |
+| GET/PATCH/DELETE | `/api/v1/emergency-contacts/{id}/` | Yes‡ | DELETE deactivates |
+| GET/DELETE | `/api/v1/employee-documents/{id}/` | Yes‡ | |
+| GET/PATCH | `/api/v1/employee-compensation/{id}/` | Yes‡ | No DELETE — superseded via a new profile instead |
+| GET/POST | `/api/v1/departments/`             | Yes‡ | `?is_active= ?parent=` |
+| GET/PATCH/DELETE | `/api/v1/departments/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../departments/{id}/activate/`    | Yes‡ | |
+| GET/POST | `/api/v1/job-positions/`           | Yes‡ | `?is_active= ?department=` |
+| GET/PATCH/DELETE | `/api/v1/job-positions/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../job-positions/{id}/activate/`  | Yes‡ | |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -624,10 +666,13 @@ within their owning parent's URL space use a plain integer id instead —
 `/customer-addresses/` (Phase 11), `.../lines/{line_id}/` /
 `.../items/{item_id}/` on Purchase Orders, Sales Orders, POS Carts, and
 Sales Returns (Phase 10/12/13/15), `/expense-attachments/{id}/`
-(Phase 16), and now `/accounting/periods/{id}/` and
-`.../journals/{id}/lines/{line_id}/` (Phase 17) — the same class of
-record, never independently sensitive to enumerate, always reached
-through an already-tenant-scoped parent lookup first.
+(Phase 16), `/accounting/periods/{id}/` and
+`.../journals/{id}/lines/{line_id}/` (Phase 17), and now
+`/employee-addresses/{id}/`, `/emergency-contacts/{id}/`,
+`/employee-documents/{id}/`, and `/employee-compensation/{id}/`
+(Phase 18) — the same class of record, never independently sensitive
+to enumerate, always reached through an already-tenant-scoped parent
+lookup first.
 † = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
@@ -2613,6 +2658,111 @@ holds NO accounting permissions at all by default — only Accountant and
 Store Owner can view or touch anything in this app, reflecting spec
 section 36's own explicit "accounting data is highly sensitive" emphasis.
 
+## Employees & Workforce (Phase 18)
+
+```text
+Department (hierarchical)        JobPosition (never grants RBAC permissions)
+        \\                              /
+                        Employee (BusinessOwnedModel)
+                    /        |         |        \\
+             manager     branch    warehouse    user (optional, never auto-created/deleted)
+                    \\
+                     EmployeeAddress / EmergencyContact / EmployeeDocument / EmployeeCompensationProfile
+```
+
+**Employee ≠ User ≠ Job Position ≠ RBAC Role — the phase's own central
+rule, enforced structurally, not just by convention.** `Employee.user`
+is optional and changes through exactly two services
+(`link_employee_user()`/`unlink_employee_user()`, `services/user_linking.py`)
+— nothing here ever creates, deletes, or touches a `User`'s
+`TenantMembershipRole`. `JobPosition` has zero relationship to
+`apps.roles.Permission`/`Role`; a "Store Manager" job title and the
+`STORE_MANAGER` RBAC role are two independent concepts that merely
+share a name. Terminating an employee never touches their login or
+permissions — that stays entirely governed by `apps.accounts`/
+`apps.roles`, exactly as before this app existed.
+
+**`Employee`/`Department`/`JobPosition` inherit `BusinessOwnedModel`
+directly — the Development Rule 53 exception, and per the spec's own
+explicit field list this time (unlike Phase 16's `ExpenseCategory`,
+whose spec field list only ever named `tenant`).** Branch/warehouse
+assignment consistency validation (`validate_employee_context()`) needs
+a real `business` column to compare against, the same reasoning
+`Expense`/`Account`/`FiscalYear`/`JournalEntry` already established.
+
+**Lifecycle is a strictly linear one-way graph, five named services
+only (spec section 32's own diagram, followed exactly):**
+`activate_employee()`/`suspend_employee()`/`terminate_employee()`/
+`resign_employee()`/`retire_employee()` — never a direct `PATCH
+{"employment_status": ...}` (the update serializer simply has no such
+field). `ON_LEAVE`/`INACTIVE` stay defined in the enum for schema
+completeness but are deliberately unreachable via any service in this
+phase — the same "defined but unreachable" pattern this project has
+used repeatedly (`PaymentStatus.OVERPAID`, `TransferStatus.IN_TRANSIT`).
+`is_active` is a separate, stored, denormalized flag the same five
+services keep in sync — cheap to filter on directly without joining
+through `employment_status`'s own semantics on every query.
+
+**Manager hierarchy cycle prevention mirrors `Department`/`Account`/
+`ExpenseCategory`'s identical "walk the chain, reject a cycle" shape**
+(`services/employees.py:_validate_no_manager_cycle()`) — done in the
+service, never left to the frontend. An employee cannot be their own
+manager (checked explicitly, not merely as a side effect of the cycle
+walk terminating).
+
+**Addresses/emergency contacts mirror `apps.customers.CustomerAddress`
+exactly** — plain `models.Model`s (tenant reached via
+`employee.business.tenant`, never a direct column), the same one-
+active-primary-PER-TYPE constraint technique for addresses (`HOME` and
+`WORK` can each have their own primary at once) and one-active-primary-
+OVERALL for emergency contacts (no natural "type" to scope multiple
+simultaneous primaries by). Emergency-contact values are never logged
+— only ids (spec's own privacy emphasis).
+
+**Documents are URL-referenced, mirroring `ExpenseAttachment`/
+`ProductImage` exactly** — this project has no real file-upload/
+object-storage architecture anywhere yet; `file_name`/`file_type`/
+`file_size` are still validated server-side (an allowlisted extension/
+MIME type, a size ceiling) even though the remote bytes can't be
+inspected here. Private by construction — reachable only through
+`employees.document.view`/`.upload`/`.delete`, no public read path.
+
+**Compensation is the minimal foundation the spec explicitly asks be
+considered, kept deliberately small.** `EmployeeCompensationProfile`
+is a single effective-dated FACT — no salary calculation, deductions,
+payslips, or payroll journals exist anywhere in this app. Creating a
+new profile automatically closes out the previous active one
+(`effective_to` set, deactivated) — an effective-dated succession,
+never two active profiles at once. Gated behind its own
+`employees.compensation.*` permission, entirely separate from
+`employees.employee.view` — viewing an employee's basic profile never
+implies seeing their pay. No DELETE on a compensation record once
+created — the same "never destructively remove financial history"
+discipline this project applies everywhere else; superseding means
+creating a new profile.
+
+**No duplicate expense system — `Expense.employee` (Phase 16) is
+reused directly**, exactly as the spec instructs; there is no
+`EmployeeExpense` model anywhere in this app.
+
+**POS/authentication architecture is unmodified (spec section 21).**
+POS permissions continue to come entirely from RBAC via the
+authenticated `User`; an `Employee` record is a purely optional HR
+annotation on top of that `User`, never a replacement for it, and
+nothing in `apps.pos`/`apps.accounts` changed to know this app exists.
+
+**Security**: identical defense-in-depth chain to every prior phase.
+`EmployeeViewSet`/`DepartmentViewSet`/`JobPositionViewSet` all reach
+their querysets through `TenantScopedQuerySetMixin`; every client-
+supplied id (`department_id`, `position_id`, `manager_id`, `branch_id`,
+`warehouse_id`, `user_id`) is resolved AND ownership-verified server-
+side in `apps/employees/resolvers.py`. Sensitive actions follow this
+project's established separation (mirroring `expenses.expense.approve_own`/
+`payments.refund.approve`): Store Manager gets day-to-day employee/
+department/position/address/emergency-contact administration, but
+`.terminate`/`.resign`/`.retire`/`.delete` and ALL of
+`employees.compensation.*` stay Accountant/Store-Owner-tier only.
+
 ## Docker
 
 ```bash
@@ -2977,26 +3127,42 @@ These apply to every phase, not just this one:
     was "corrected" while still counting its correction's own opposite
     effect corrupts the total; the two are a matched pair that must
     always be read together.
+58. A DB-vs-application-input type mismatch (a service comparing a
+    freshly-loaded model instance's `date`/`Decimal`/etc. field against
+    a raw value a caller passed straight through from a serializer or a
+    test, e.g. an ISO date STRING) is normalized explicitly at the top
+    of the service (`models.DateField().to_python(value)`, or the
+    equivalent for the type in question) before any comparison — never
+    assumed to already be the right Python type just because "the model
+    field will coerce it later." The comparison happens BEFORE that
+    later coercion point, so it must do its own.
+59. A workforce/HR identity model (`Employee`) is kept structurally
+    separate from the platform login it may optionally reference
+    (`User`) and from the RBAC role that governs permissions — linking/
+    unlinking goes through its own narrow service pair that touches
+    ONLY the identity model's own FK, never creating, deleting, or
+    reassigning roles on the referenced account. A person's employment
+    ending is an HR fact, not a security event; if revoking access on
+    termination is ever desired, that is a DELIBERATE, SEPARATE action
+    through the existing accounts/RBAC system, never an automatic side
+    effect of an HR status change.
 
 ## Current Phase
 
-**Phase 17 — Accounting & Finance** is complete (see the Phase 17
-report for full details: real double-entry bookkeeping enforced by both
-a DB `CHECK` constraint and Decimal-exact service validation, the
-`BusinessOwnedModel` exception extended to `Account`/`FiscalYear`/
-`JournalEntry`, auto-generated fiscal periods, the `REVERSED`-still-
-counts-in-the-ledger design, signal-based automatic posting that never
-touches Phases 08-16's own files, config-driven account mappings with
-zero hard-coded account codes, best-effort COGS bounded to
-`Product.cost_price` with no valuation engine, AR/AP as ledger queries
-rather than a duplicate table, and the documented year-end-closing
-scope boundary). `apps.accounting` is now the financial source of
-truth every operational module feeds into — but Sales/Payments/
-Purchasing/Expenses/Returns each remain their OWN operational source of
-truth for their own domain; nothing was duplicated into accounting, and
-nothing in accounting was duplicated back out. No General Ledger UI,
-Chart-of-Accounts templates, automated year-end closing, supplier-
-invoice/AP-invoicing module, tax engine, payroll, or advanced financial
-reporting exist yet — Phase 17 built the ledger foundation those future
-phases may extend. Do not start implementing later-phase modules
-against this foundation without confirming the plan.
+**Phase 18 — Employee & Workforce Management** is complete (see the
+Phase 18 report for full details: the Employee != User != JobPosition
+!= RBAC Role separation enforced structurally rather than by
+convention, the `BusinessOwnedModel` exception extended to `Employee`/
+`Department`/`JobPosition`, the five-service-only linear lifecycle,
+manager-hierarchy cycle prevention mirroring `Department`/`Account`/
+`ExpenseCategory`, addresses/emergency-contacts mirroring
+`CustomerAddress`, URL-referenced documents mirroring
+`ExpenseAttachment`, and the deliberately minimal, separately-
+RBAC-gated compensation foundation with zero payroll logic). No
+Payroll, salary calculation, payslips, tax deductions, attendance,
+leave management, recruitment, performance management, benefits, or
+employee self-service portal exist yet — Phase 18 built the workforce
+identity foundation those future phases may extend, reusing
+`Expense.employee` (Phase 16) directly rather than duplicating it. Do
+not start implementing later-phase modules against this foundation
+without confirming the plan.

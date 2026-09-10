@@ -95,6 +95,9 @@ class PermissionAction(models.TextChoices):
     GENERAL_LEDGER = "general_ledger", "General Ledger"  # exactly as the spec's own suggested permission
     PROFIT_LOSS = "profit_loss", "Profit and Loss"  # codes list them (accounting.report.<report_name>),
     BALANCE_SHEET = "balance_sheet", "Balance Sheet"  # rather than one coarse accounting.report.view.
+    TERMINATE = "terminate", "Terminate"  # Phase 18 — ending an Employee's employment, distinct from DELETE
+    RESIGN = "resign", "Resign"  # Phase 18 — an employee-initiated departure, distinct from TERMINATE
+    RETIRE = "retire", "Retire"  # Phase 18 — distinct from both of the above
 
 
 class Permission(models.Model):

@@ -175,7 +175,15 @@ CATALOG = [
     ("accounting", "mapping", [A.VIEW, A.CREATE, A.UPDATE]),
     ("accounting", "opening_balance", [A.VIEW, A.CREATE, A.APPROVE]),
     ("accounting", "report", [A.TRIAL_BALANCE, A.GENERAL_LEDGER, A.PROFIT_LOSS, A.BALANCE_SHEET]),
-    ("employees", "employee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    # Phase 18: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholder only ever had VIEW/CREATE/UPDATE/DELETE.
+    ("employees", "employee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.SUSPEND, A.TERMINATE, A.RESIGN, A.RETIRE, A.EXPORT]),
+    ("employees", "department", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("employees", "position", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("employees", "address", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("employees", "emergency_contact", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("employees", "document", [A.VIEW, A.UPLOAD, A.DELETE]),
+    ("employees", "compensation", [A.VIEW, A.CREATE, A.UPDATE]),
     ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("loyalty", "program", [A.VIEW, A.MANAGE]),
     ("reports", "sales", [A.VIEW, A.EXPORT]),
@@ -303,6 +311,21 @@ SYSTEM_ROLES = [
                 ("expenses", "payee"),
                 ("expenses", "attachment"),
                 ("expenses", "recurring"),
+            ),
+            # Phase 18 — day-to-day workforce administration IS a manager-level task, but
+            # ending someone's employment (.terminate/.resign/.retire/.delete) and
+            # compensation stay Owner-level (this project's established sensitive-action
+            # separation, mirroring expenses.expense.approve_own and payments.refund.approve).
+            "employees.employee.view",
+            "employees.employee.create",
+            "employees.employee.update",
+            "employees.employee.activate",
+            "employees.employee.suspend",
+            *_all_codes(
+                ("employees", "department"),
+                ("employees", "position"),
+                ("employees", "address"),
+                ("employees", "emergency_contact"),
             ),
         ],
     ),

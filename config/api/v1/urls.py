@@ -32,4 +32,5 @@ urlpatterns = [
     path("", include("apps.returns.urls")),
     path("", include("apps.expenses.urls")),
     path("", include("apps.accounting.urls")),
+    path("", include("apps.employees.urls")),
 ]
