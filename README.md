@@ -259,26 +259,45 @@ ERPFORNEPAL/
 │   │                                  # cancel), quantity-claim + release, restockable vs non-restockable inventory
 │   │                                  # integration (RETURN_IN movement), refund-via-Phase-14 integration, API,
 │   │                                  # RBAC (incl. cashier-cannot-approve/receive), tenant isolation, concurrency
-│   └── expenses/                  # ExpenseCategory, Expense, ExpensePayee, ExpenseAttachment,
-│       │                          # RecurringExpenseTemplate (Phase 16) — business spending, NOT accounting
-│       ├── models/                   # category.py, payee.py, expense.py, attachment.py, recurring.py, choices.py
-│       ├── services/                 # numbering.py, categories.py, payees.py, calculations.py, attachments.py,
-│       │                            # recurring.py, expenses.py (the ONE place the lifecycle + self-approval
-│       │                            # policy + business/branch/warehouse validation happen)
-│       ├── management/commands/generate_recurring_expenses.py  # schedule-agnostic — see that file's own docstring
+│   ├── expenses/                  # ExpenseCategory, Expense, ExpensePayee, ExpenseAttachment,
+│   │   │                          # RecurringExpenseTemplate (Phase 16) — business spending, NOT accounting
+│   │   ├── models/                   # category.py, payee.py, expense.py, attachment.py, recurring.py, choices.py
+│   │   ├── services/                 # numbering.py, categories.py, payees.py, calculations.py, attachments.py,
+│   │   │                            # recurring.py, expenses.py (the ONE place the lifecycle + self-approval
+│   │   │                            # policy + business/branch/warehouse validation happen)
+│   │   ├── management/commands/generate_recurring_expenses.py  # schedule-agnostic — see that file's own docstring
+│   │   ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│   │   └── tests/                    # category (incl. circular-hierarchy prevention), payee, expense CRUD +
+│   │                                  # Decimal calculation + business/branch/warehouse validation, full lifecycle
+│   │                                  # (incl. reject-then-resubmit, self-approval policy), attachments (incl.
+│   │                                  # file-type/size validation), recurring generation (incl. idempotent replay,
+│   │                                  # month-end edge case), API, RBAC, tenant isolation, concurrency
+│   └── accounting/                # Account (Chart of Accounts), FiscalYear, AccountingPeriod, JournalEntry +
+│       │                          # JournalEntryLine, AccountingAccountMapping (Phase 17) — double-entry bookkeeping
+│       ├── models/                   # account.py, fiscal_year.py, period.py, journal.py, mapping.py, choices.py
+│       ├── services/                 # numbering.py, accounts.py, fiscal_years.py (auto-generates periods),
+│       │                            # periods.py, mappings.py, journal.py (create/add_line/post — the ONE place
+│       │                            # double-entry validation happens), reversal.py, posting.py (the 6 automatic
+│       │                            # posting integrations), reports.py (General Ledger/Trial Balance/P&L/Balance
+│       │                            # Sheet — query services, no duplicate ledger table), ar_ap.py (same principle)
+│       ├── signals.py                # wires the 6 automatic postings via post_save — Sales/Payments/Purchasing/
+│       │                            # Expenses/Returns files are NEVER modified; this app only ever listens
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
-│       └── tests/                    # category (incl. circular-hierarchy prevention), payee, expense CRUD +
-│                                      # Decimal calculation + business/branch/warehouse validation, full lifecycle
-│                                      # (incl. reject-then-resubmit, self-approval policy), attachments (incl.
-│                                      # file-type/size validation), recurring generation (incl. idempotent replay,
-│                                      # month-end edge case), API, RBAC, tenant isolation, concurrency
+│       └── tests/                    # account hierarchy (incl. circular prevention, demote-with-history
+│                                      # rejection), fiscal year/period (incl. auto-generated periods, non-calendar
+│                                      # years, overlap prevention, closing), journal CRUD + double-entry validation
+│                                      # + posting + immutability + reversal, mappings, AR/AP balance queries,
+│                                      # automatic posting for all 6 source types (incl. idempotency), reports
+│                                      # (incl. the accounting-equation invariants), API, RBAC, tenant isolation,
+│                                      # concurrency
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
 │   ├── mixins.py              # SuccessEnvelopeMixin (project-wide response envelope)
 │   ├── pagination/            # StandardResultsSetPagination
 │   ├── permissions/           # IsSuperAdmin (generic platform-administrator check)
-│   ├── utilities/             # APIResponse success-envelope helper
+│   ├── utilities/             # APIResponse success-envelope helper; dates.py:add_months() (Phase 17 —
+│   │                          # promoted from apps.expenses's own Phase 16 recurring-schedule helper)
 │   └── validators/            # COUNTRY/CURRENCY/LANGUAGE code + timezone validators (Phase 05);
 │                              # validate_quantity_precision() (Unit-aware, promoted from apps.inventory in Phase 09)
 ├── tests/
@@ -572,6 +591,27 @@ All API routes are versioned under `/api/v1/`.
 | GET/POST | `/api/v1/recurring-expenses/`      | Yes‡ | `?is_active= ?category= ?frequency=` |
 | GET/PATCH/DELETE | `/api/v1/recurring-expenses/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
 | POST   | `.../recurring-expenses/{id}/generate/` | Yes‡ | On-demand generation — same idempotent path the management command uses |
+| GET/POST | `/api/v1/accounting/accounts/`     | Yes‡ | `?account_type= ?parent= ?is_active= ?search= ?ordering=` |
+| GET/PATCH/DELETE | `/api/v1/accounting/accounts/{id}/` | Yes‡ | DELETE deactivates, never a hard delete |
+| POST   | `.../accounting/accounts/{id}/activate/` | Yes‡ | |
+| GET/POST | `/api/v1/accounting/fiscal-years/`  | Yes‡ | `?status= ?is_current=` — POST auto-generates monthly periods |
+| GET/PATCH | `.../fiscal-years/{id}/`          | Yes‡ | |
+| POST   | `.../fiscal-years/{id}/close/`      | Yes‡ | Requires every period already closed |
+| GET    | `/api/v1/accounting/periods/`       | Yes‡ | `?fiscal_year= ?status=` — read-only except lifecycle actions; no `.create` (auto-generated) |
+| POST   | `.../periods/{id}/open/`            | Yes‡ | Controlled reopening of a closed period |
+| POST   | `.../periods/{id}/close/`           | Yes‡ | |
+| GET/POST | `/api/v1/accounting/journals/`     | Yes‡ | `?status= ?source_type= ?account= ?entry_date_from= ?entry_date_to= ?search= ?ordering=` |
+| GET    | `.../journals/{id}/`                | Yes‡ | |
+| GET/POST | `.../journals/{id}/lines/`         | Yes‡ | Only while `DRAFT` |
+| DELETE | `.../journals/{id}/lines/{line_id}/` | Yes‡ | `DRAFT` only |
+| POST   | `.../journals/{id}/post/`           | Yes‡ | `DRAFT` → `POSTED` — the full 11-step checklist (spec section 15) |
+| POST   | `.../journals/{id}/reverse/`        | Yes‡ | `{entry_date?, description?}` — creates+posts a new, opposite-signed journal |
+| GET/POST | `/api/v1/accounting/mappings/`     | Yes‡ | POST upserts — one mapping per `(tenant, mapping_type)` |
+| GET/DELETE | `.../mappings/{mapping_type}/`   | Yes‡ | DELETE deactivates |
+| GET    | `/api/v1/accounting/reports/general-ledger/` | Yes‡ | `?account=<id>` required, `?date_from= ?date_to=` |
+| GET    | `/api/v1/accounting/reports/trial-balance/` | Yes‡ | `?as_of_date=` |
+| GET    | `/api/v1/accounting/reports/profit-loss/` | Yes‡ | `?date_from= ?date_to=` both required |
+| GET    | `/api/v1/accounting/reports/balance-sheet/` | Yes‡ | `?as_of_date=` |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -581,11 +621,13 @@ within their owning parent's URL space use a plain integer id instead —
 [Roles & Permissions](#roles--permissions-phase-04)), `ProductImage`/
 `ProductVariantImage`'s `{image_id}` (Phase 06/07), and now
 `{id}` on `/supplier-contacts/` and `/supplier-addresses/` (Phase 09),
-`/customer-addresses/` (Phase 11), and `.../lines/{line_id}/` /
+`/customer-addresses/` (Phase 11), `.../lines/{line_id}/` /
 `.../items/{item_id}/` on Purchase Orders, Sales Orders, POS Carts, and
-Sales Returns (Phase 10/12/13/15) — the same class of record, never
-independently sensitive to enumerate, always reached through an
-already-tenant-scoped parent lookup first.
+Sales Returns (Phase 10/12/13/15), `/expense-attachments/{id}/`
+(Phase 16), and now `/accounting/periods/{id}/` and
+`.../journals/{id}/lines/{line_id}/` (Phase 17) — the same class of
+record, never independently sensitive to enumerate, always reached
+through an already-tenant-scoped parent lookup first.
 † = also requires the specific tenant/platform authorization
 described in [Multi-Tenancy](#multi-tenancy-phase-02) below, not just
 being logged in. ‡ = requires both an `X-Tenant-ID` context and the
@@ -2380,6 +2422,197 @@ identical "only notes can change once locked" convention exactly.
 a mismatched branch/warehouse pair is rejected before
 `create_expense()`/`update_expense()` ever runs.
 
+## Accounting & Finance (Phase 17)
+
+```text
+Chart of Accounts (Account, hierarchical)          FiscalYear -> AccountingPeriod (auto-generated monthly)
+                    \\                                       /
+                     JournalEntry (DRAFT -> POSTED -> REVERSED) -> JournalEntryLine (Dr/Cr, dimensions)
+                                          ↑
+                    AccountingAccountMapping (mapping_type -> Account, never a hard-coded code)
+                                          ↑
+      Sales (SalesFulfillment) / Payments (PaymentTransaction) / Expenses / Purchasing (GoodsReceipt) /
+      Returns (SalesReturn) — each posts automatically via a Django signal, never a code change to its own app
+                                          ↓
+        General Ledger / Trial Balance / Profit & Loss / Balance Sheet — query services over JournalEntryLine,
+                                    never a duplicated ledger table
+```
+
+**Real double-entry bookkeeping, not a simplified income-minus-expense
+system (spec's own central, non-negotiable rule).** Every `JournalEntryLine`
+has either a debit or a credit, never both, never neither (a DB `CHECK`
+constraint, not just service validation); `post_journal_entry()` refuses
+unless `SUM(debit) == SUM(credit)` for the whole entry, Decimal-exact.
+Every automated test in `apps/accounting/tests/` that posts a journal
+asserts this equality directly — never merely hoped for.
+
+**`Account`/`FiscalYear`/`JournalEntry` inherit `BusinessOwnedModel`
+directly — the same Development Rule 53 exception `Expense` (Phase 16)
+already established**, and for the identical reason: a Chart of
+Accounts, a fiscal calendar, and a journal all need a real `business`
+column, and `Branch`/`Warehouse` (used as journal-line dimensions) are
+already `BusinessOwnedModel` themselves. `AccountingAccountMapping` is
+the one exception-to-the-exception — plain `TenantOwnedModel`, since a
+tenant has exactly one `BusinessProfile` today, making "one mapping per
+tenant" and "one mapping per business" equivalent, and the simpler of
+the two is preferred.
+
+**Normal balance is derived, never client-set (spec section 7).**
+`create_account()` always computes `normal_balance` from `account_type`
+(ASSET/EXPENSE → DEBIT, LIABILITY/EQUITY/REVENUE → CREDIT) and silently
+discards any client-supplied value — the same "the server decides,
+never the request body" discipline this project applies to every other
+computed/derived field (`SalesOrder.total_amount`, `Expense.total_amount`,
+...).
+
+**Header vs. posting accounts (spec section 8).** `allow_posting=False`
+marks an organizational account ("1000 Assets") that groups its
+children but can never itself receive a `JournalEntryLine` —
+`add_journal_line()`/`post_journal_entry()` both re-check this, and
+demoting a posting account that already has journal history back to a
+header account is rejected outright (`update_account()`).
+
+**Periods are auto-generated with their fiscal year — there is no
+`.create` action for `AccountingPeriod` at all**, matching spec section
+35's own suggested permission list (`{view, open, close}`, no
+`.create`). `create_fiscal_year()` splits `[start_date, end_date]` into
+consecutive calendar-month periods using `common.utilities.dates.add_months()`
+— promoted there the moment this app needed the EXACT month-math
+`apps.expenses`'s own Phase 16 recurring-schedule already implemented
+(Development Rule 33) — correctly handling a non-calendar fiscal year
+(spec: "Do not assume every business uses January-December") and a
+final partial month.
+
+**`JournalEntryStatus.REVERSED` does NOT mean "excluded from the
+ledger" — a subtlety spec section 28 explicitly asks be clearly defined.**
+A reversal is a brand-new, immediately-posted `JournalEntry` with every
+line's debit/credit swapped (`reverse_journal_entry()`); the ORIGINAL's
+own lines are never touched, only its `status` flips to `REVERSED` for
+traceability. General Ledger / Trial Balance / Profit & Loss / Balance
+Sheet all count BOTH a `REVERSED` original's lines AND its reversal's
+own `POSTED` lines — excluding the original while keeping its reversal
+would asymmetrically corrupt the ledger (the reversal's own effect would
+show with nothing left to cancel it out); excluding both would hide
+that a transaction and its correction both genuinely happened. Only
+`DRAFT` is ever excluded from reporting. `JournalEntry.reverses` is a
+`OneToOneField` — "cannot reverse twice" (spec section 16) is a database
+constraint, not just a service check. If the original's own period has
+since closed, the reversal posts into whatever period IS currently open
+instead (spec: "follow a controlled reversal policy rather than
+modifying history") — the original's historical period assignment is
+never rewritten.
+
+**No hard-coded account codes anywhere (spec section 19's own central
+rule) — every automatic posting service resolves its accounts through
+`AccountingAccountMapping` via `get_mapped_account()`.** A tenant
+configures once which real `Account` plays each role (`CASH`, `BANK`,
+`ACCOUNTS_RECEIVABLE`, `SALES_REVENUE`, `COGS`, `INVENTORY`,
+`ACCOUNTS_PAYABLE`, `SALES_RETURNS`, ...); nothing in `services/posting.py`
+ever references a code like `"4000"` directly, so two tenants can use
+completely different Charts of Accounts numbering without any code
+change.
+
+**Automatic posting is wired via Django signals, not by editing
+Phases 08-16's own files at all (a deliberate, low-risk integration
+choice).** `apps/accounting/signals.py` listens to `post_save` on
+`PaymentTransaction`, `Expense`, `SalesFulfillment`, `SalesReturn`, and
+`GoodsReceipt` — five receivers covering all six required source types
+(one `PaymentTransaction` receiver dispatches on its own
+`transaction_type` to cover both PAYMENT and REFUND). Nothing in
+`apps.sales`/`apps.payments`/`apps.purchasing`/`apps.expenses`/
+`apps.returns` changes to know accounting exists — this app is purely
+ADDITIVE. Every receiver fires unconditionally on every save (rather
+than trying to detect "did status just change") because the posting
+functions are themselves idempotent — see below — making that simple
+approach entirely safe. A misconfigured tenant (no mappings set up yet)
+logs a warning and moves on rather than crashing the operational
+request that triggered it.
+
+**Idempotency via source reference, not a separate key (spec sections
+17, 41).** `(business, source_type, source_id)` is unique on
+`JournalEntry` whenever `source_id` is set; every `post_*_to_accounting()`
+function checks for an existing entry with that triple FIRST and
+returns it unchanged on a repeat call. Calling any of them twice for
+the same source object — or the signal firing twice for the same save —
+is always a safe no-op, verified directly in `tests/test_posting.py`
+for all six source types.
+
+**COGS is best-effort and optional — a documented, bounded scope
+decision (spec section 20's own explicit escape hatch).**
+`Product.cost_price` (Phase 06) is a LIVE, current field, not a
+per-sale historical snapshot, and this phase implements no FIFO/LIFO/
+weighted-average valuation engine (explicitly out of scope, spec
+section 51) — using it directly at posting time is a simple "current
+recorded cost × quantity" treatment. If the `COGS`/`INVENTORY` mappings
+aren't configured, or a line's cost basis is zero, the COGS/Inventory
+half of a sale or return posting is silently omitted; the revenue/AR
+side still posts correctly on its own either way.
+
+**One shared clearing account for both cash and credit sales — a
+deliberate simplification.** Every sale debits `ACCOUNTS_RECEIVABLE`
+and every payment credits it back down, whether the sale was an
+immediate POS cash sale or a genuine invoiced credit sale; a cash
+sale's own payment (posted moments later via the same signal cascade)
+brings that customer's AR straight back to zero. `post_return_to_accounting()`
+(Dr Sales Returns / Cr AR) and `post_refund_to_accounting()`
+(Dr AR / Cr Cash-or-Bank) are similarly two independently-triggered
+halves that net to spec section 25's own worked example (Dr Sales
+Returns, Cr Cash) once both have posted, without duplicating any logic
+between a "was this order paid in cash or on credit" branch.
+
+**Purchase accounting books the payable at GOODS-RECEIPT time, not a
+separate supplier-invoice event (spec section 23's own explicit
+permission).** This project has no supplier-invoice/AP-invoicing step
+yet — `GoodsReceipt` (Phase 10) is the only "we now owe the supplier"
+signal available, so `post_purchase_to_accounting()` posts Dr Inventory
+/ Cr Accounts Payable there directly, valued at each line's own
+`PurchaseOrderLine.unit_cost` snapshot. A future supplier-invoice phase
+can introduce a genuine two-step (accrual at receipt, reconciled
+against the actual invoice) without this function's own shape changing.
+
+**No new AR/AP ledger model — `services/ar_ap.py` queries the SAME
+ledger every other report already queries (spec sections 27, 31-32's
+own "use accounting journals as the financial source of truth").**
+`customer_receivable_balance()`/`supplier_payable_balance()` filter
+`JournalEntryLine` by its own `customer`/`supplier` dimension columns
+against whichever `Account` is mapped to `ACCOUNTS_RECEIVABLE`/
+`ACCOUNTS_PAYABLE` — there is no invoice engine anywhere in this ERP
+yet (`SalesOrder` is not an invoice), so a duplicate AR/AP ledger table
+would just be a second, driftable copy of numbers the journal already
+has.
+
+**No automatic year-end closing journal yet — a documented, honest
+scope boundary (spec section 43's own explicit permission).**
+`close_fiscal_year()` is the safe foundation: it requires every period
+already closed, then flips the fiscal year to `CLOSED` — it does NOT
+zero Revenue/Expense accounts into Retained Earnings. Instead,
+`balance_sheet()` computes "Current Year Earnings" LIVE, as
+Revenue-minus-Expense since the current fiscal year's own `start_date`,
+and reports it as a computed Equity line — this is what makes
+`Assets = Liabilities + Equity` hold true on every call, without ever
+faking a closing entry that was never actually posted. A future phase
+can add a real closing-journal mechanism without changing what any
+report already returns for a still-open year.
+
+**Reports never include DRAFT or unbalanced data (spec section 46) —
+every report is a live query filtered to `JournalEntryStatus.ledger_statuses()`
+(POSTED + REVERSED), so an unposted mistake can never leak into a
+number a report shows.** `trial_balance()`/`balance_sheet()` both
+return their own `is_balanced` boolean computed from the SAME query the
+rest of the response uses, asserted directly by every report test
+rather than merely trusted.
+
+**Security**: identical defense-in-depth chain to every prior phase,
+intentionally the STRICTEST of any module so far. `AccountViewSet`/
+`FiscalYearViewSet`/`JournalEntryViewSet`/`AccountingAccountMappingViewSet`
+all reach their querysets through `TenantScopedQuerySetMixin`; every
+client-supplied id is resolved AND ownership-verified server-side in
+`apps/accounting/resolvers.py`. Unlike Payments/Returns (where Store
+Manager already holds broad approve/refund authority), Store Manager
+holds NO accounting permissions at all by default — only Accountant and
+Store Owner can view or touch anything in this app, reflecting spec
+section 36's own explicit "accounting data is highly sensitive" emphasis.
+
 ## Docker
 
 ```bash
@@ -2717,24 +2950,53 @@ These apply to every phase, not just this one:
     action's own permission (which would let every approver
     self-approve by default, the exact unsafe behavior the policy
     exists to prevent).
+55. A cross-cutting, purely computational helper (`add_months()`) is
+    promoted to `common/` the moment a SECOND app needs the identical
+    rule (Development Rule 33, applied again) — `apps.accounting`'s own
+    fiscal-period generation needed EXACTLY the month-math
+    `apps.expenses`'s Phase 16 recurring-schedule already had, so it
+    moved to `common/utilities/dates.py` rather than being copy-pasted
+    a second time, with the original call site re-exporting it under
+    its old private name so existing tests naming that private helper
+    directly keep passing unchanged.
+56. A later phase that must react to an earlier phase's operational
+    events (accounting posting on a payment/expense/sale/purchase/
+    return) does so via a DECOUPLED listener (a Django signal receiver
+    living entirely in the LATER phase's own app), never by editing the
+    earlier phase's service files to call into the later one. The
+    earlier app stays completely unaware the later one exists; the
+    later app's own idempotent design (checking `source_type`+
+    `source_id` before acting) makes firing unconditionally on every
+    save both simple and safe, with no need to detect "did the field I
+    care about just change."
+57. A reversal/correction journal for an immutable, already-decided
+    record is a brand-new row with every signed value inverted, applied
+    on TOP of history, never an edit to the original — and both the
+    original AND its correction stay counted in every downstream
+    aggregate/report going forward. Excluding the original because it
+    was "corrected" while still counting its correction's own opposite
+    effect corrupts the total; the two are a matched pair that must
+    always be read together.
 
 ## Current Phase
 
-**Phase 16 — Expenses & Expense Management** is complete (see the
-Phase 16 report for full details: the `BusinessOwnedModel` exception
-for `Expense`/`RecurringExpenseTemplate` and why it differs from every
-earlier tenant document, direct reuse of Phase 14's own `PaymentMethod`
-with zero duplicate payment infrastructure, `ExpensePayee` vs.
-`Expense.supplier` as two separate optional FKs, no system-seeded
-categories, URL-referenced attachments consistent with this project's
-only existing media precedent, the self-approval permission policy, and
-the schedule-agnostic recurring-expense foundation). `apps.expenses` is
-strictly a spending-record module — no General Ledger, Chart of
-Accounts, journal entries, double-entry bookkeeping, Accounts
-Payable/Receivable, or tax engine exist anywhere in it, and none were
-added; a future Accounting phase is the one that would ever consume
-these records as journal entries. No Invoices, Loyalty, Promotions, or
-further Accounting/Payroll/Tax modules exist yet — Phase 16 built the
-expense ledger those future phases may extend, not a bookkeeping
-engine. Do not start implementing later-phase modules against this
-foundation without confirming the plan.
+**Phase 17 — Accounting & Finance** is complete (see the Phase 17
+report for full details: real double-entry bookkeeping enforced by both
+a DB `CHECK` constraint and Decimal-exact service validation, the
+`BusinessOwnedModel` exception extended to `Account`/`FiscalYear`/
+`JournalEntry`, auto-generated fiscal periods, the `REVERSED`-still-
+counts-in-the-ledger design, signal-based automatic posting that never
+touches Phases 08-16's own files, config-driven account mappings with
+zero hard-coded account codes, best-effort COGS bounded to
+`Product.cost_price` with no valuation engine, AR/AP as ledger queries
+rather than a duplicate table, and the documented year-end-closing
+scope boundary). `apps.accounting` is now the financial source of
+truth every operational module feeds into — but Sales/Payments/
+Purchasing/Expenses/Returns each remain their OWN operational source of
+truth for their own domain; nothing was duplicated into accounting, and
+nothing in accounting was duplicated back out. No General Ledger UI,
+Chart-of-Accounts templates, automated year-end closing, supplier-
+invoice/AP-invoicing module, tax engine, payroll, or advanced financial
+reporting exist yet — Phase 17 built the ledger foundation those future
+phases may extend. Do not start implementing later-phase modules
+against this foundation without confirming the plan.

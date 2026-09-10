@@ -90,6 +90,11 @@ class PermissionAction(models.TextChoices):
     GENERATE = "generate", "Generate"  # Phase 16 — generating an Expense from a RecurringExpenseTemplate
     APPROVE_OWN = "approve_own", "Approve Own"  # Phase 16 spec section 24 — the self-approval override,
     # a distinct, separately-grantable permission rather than a hard-coded role check.
+    REVERSE = "reverse", "Reverse"  # Phase 17 — reversing a posted JournalEntry, distinct from CREATE/UPDATE
+    TRIAL_BALANCE = "trial_balance", "Trial Balance"  # Phase 17 — one report permission per report,
+    GENERAL_LEDGER = "general_ledger", "General Ledger"  # exactly as the spec's own suggested permission
+    PROFIT_LOSS = "profit_loss", "Profit and Loss"  # codes list them (accounting.report.<report_name>),
+    BALANCE_SHEET = "balance_sheet", "Balance Sheet"  # rather than one coarse accounting.report.view.
 
 
 class Permission(models.Model):

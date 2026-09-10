@@ -166,6 +166,15 @@ CATALOG = [
     ("expenses", "recurring", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.GENERATE]),
     ("accounting", "record", [A.VIEW, A.MANAGE, A.RECONCILE]),
     ("accounting", "invoice", [A.VIEW, A.MANAGE, A.PRINT]),
+    # Phase 17 — new resources alongside the Phase 04 placeholders above
+    # (kept untouched, never renamed, Development Rule 18).
+    ("accounting", "account", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE]),
+    ("accounting", "fiscal_year", [A.VIEW, A.CREATE, A.UPDATE, A.CLOSE]),
+    ("accounting", "period", [A.VIEW, A.OPEN, A.CLOSE]),  # periods are auto-generated with their fiscal year — no .create
+    ("accounting", "journal", [A.VIEW, A.CREATE, A.UPDATE, A.POST, A.REVERSE]),
+    ("accounting", "mapping", [A.VIEW, A.CREATE, A.UPDATE]),
+    ("accounting", "opening_balance", [A.VIEW, A.CREATE, A.APPROVE]),
+    ("accounting", "report", [A.TRIAL_BALANCE, A.GENERAL_LEDGER, A.PROFIT_LOSS, A.BALANCE_SHEET]),
     ("employees", "employee", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("loyalty", "program", [A.VIEW, A.MANAGE]),
@@ -423,6 +432,13 @@ SYSTEM_ROLES = [
                 ("expenses", "recurring"),  # Phase 16
                 ("accounting", "record"),
                 ("accounting", "invoice"),
+                ("accounting", "account"),  # Phase 17 — the accountant owns the Chart of Accounts
+                ("accounting", "fiscal_year"),
+                ("accounting", "period"),
+                ("accounting", "journal"),
+                ("accounting", "mapping"),
+                ("accounting", "opening_balance"),
+                ("accounting", "report"),
                 ("reports", "financial"),
             ),
         ],

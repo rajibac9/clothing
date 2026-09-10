@@ -19,26 +19,18 @@ idempotency-key mechanism (`recurring-{template.pk}-{run_date}`) rather
 than inventing a second one.
 """
 
-import calendar
 import logging
 from datetime import timedelta
 
 from django.db import transaction
 
 from common.exceptions.exceptions import ApplicationError
+from common.utilities.dates import add_months as _add_months
 
 from ..models import RecurringExpenseTemplate, RecurringFrequency
 from .expenses import create_expense
 
 logger = logging.getLogger("erpfornepal.expenses")
-
-
-def _add_months(date, months):
-    month_index = date.month - 1 + months
-    year = date.year + month_index // 12
-    month = month_index % 12 + 1
-    day = min(date.day, calendar.monthrange(year, month)[1])
-    return date.replace(year=year, month=month, day=day)
 
 
 def _advance_date(date, frequency):
