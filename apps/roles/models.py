@@ -104,6 +104,7 @@ class PermissionAction(models.TextChoices):
     # <module>.<resource>.<action> convention as `promotions.promotion.override`,
     # the same 2-segment-to-3-segment reshaping already applied to
     # `pos.discount.apply`/`purchasing.purchase_order.export` in earlier phases).
+    REDEEM = "redeem", "Redeem"  # Phase 20 — spending loyalty points, distinct from ADJUST (staff-driven correction)
 
 
 class Permission(models.Model):

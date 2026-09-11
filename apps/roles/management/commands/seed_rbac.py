@@ -192,7 +192,15 @@ CATALOG = [
     ("promotions", "promotion", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.PAUSE, A.ARCHIVE, A.OVERRIDE, A.EXPORT]),
     ("promotions", "coupon", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.DEACTIVATE]),
     ("promotions", "usage", [A.VIEW, A.EXPORT]),
-    ("loyalty", "program", [A.VIEW, A.MANAGE]),
+    # Phase 20: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholder only ever had VIEW/MANAGE. `.adjust`/`.redeem`/
+    # `.override` are separately-grantable, sensitive account-level
+    # actions (spec sections 56-57) — never bundled into ordinary
+    # program/account administration.
+    ("loyalty", "program", [A.VIEW, A.MANAGE, A.CREATE, A.UPDATE, A.DELETE, A.ACTIVATE, A.DEACTIVATE]),
+    ("loyalty", "tier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
+    ("loyalty", "account", [A.VIEW, A.CREATE, A.UPDATE, A.SUSPEND, A.ACTIVATE, A.CLOSE, A.ADJUST, A.REDEEM, A.OVERRIDE, A.EXPORT]),
+    ("loyalty", "transaction", [A.VIEW, A.EXPORT]),
     ("reports", "sales", [A.VIEW, A.EXPORT]),
     ("reports", "inventory", [A.VIEW, A.EXPORT]),
     ("reports", "financial", [A.VIEW, A.EXPORT]),  # kept separate from other reports — sensitive (spec section 52)
@@ -348,6 +356,23 @@ SYSTEM_ROLES = [
             "promotions.promotion.export",
             *_all_codes(("promotions", "coupon")),
             "promotions.usage.view",
+            # Phase 20 — day-to-day loyalty administration IS a manager-level task, but
+            # `.adjust`/`.override` (bypassing balance/redemption safeguards) stay
+            # Owner/Accountant-tier, mirroring `promotions.promotion.override`'s own separation.
+            "loyalty.program.view",
+            "loyalty.program.create",
+            "loyalty.program.update",
+            "loyalty.program.activate",
+            "loyalty.program.deactivate",
+            *_all_codes(("loyalty", "tier")),
+            "loyalty.account.view",
+            "loyalty.account.create",
+            "loyalty.account.update",
+            "loyalty.account.suspend",
+            "loyalty.account.activate",
+            "loyalty.account.close",
+            "loyalty.account.redeem",
+            "loyalty.transaction.view",
         ],
     ),
     (
@@ -422,6 +447,15 @@ SYSTEM_ROLES = [
             "promotions.promotion.archive",
             *_all_codes(("promotions", "coupon")),
             "promotions.usage.view",
+            # Phase 20 — running customer loyalty IS a sales-manager-level task; `.adjust`/
+            # `.override` stay Owner/Accountant-tier (see Store Manager's own grant above).
+            "loyalty.program.view",
+            "loyalty.tier.view",
+            "loyalty.account.view",
+            "loyalty.account.create",
+            "loyalty.account.update",
+            "loyalty.account.redeem",
+            "loyalty.transaction.view",
         ],
     ),
     (
@@ -450,6 +484,10 @@ SYSTEM_ROLES = [
             # Phase 19 — a cashier reads the promotion catalog (to know what's available/apply a
             # coupon during checkout) but never creates/edits/overrides one (spec section 56).
             "promotions.promotion.view",
+            # Phase 20 — a cashier may look up and redeem a customer's points at checkout
+            # (spec section 56's own explicit allowance), never adjust/override a balance.
+            "loyalty.account.view",
+            "loyalty.account.redeem",
             *_all_codes(
                 ("pos", "session"),  # Phase 13 — opening/closing their own shift
                 ("pos", "cart"),  # Phase 13 — day-to-day cart operations
@@ -501,6 +539,10 @@ SYSTEM_ROLES = [
             # Phase 19 — financial visibility into discount/promotion exposure, no promotion authority.
             "promotions.usage.view",
             "promotions.usage.export",
+            # Phase 20 — financial visibility into the points liability, no loyalty administration authority.
+            "loyalty.account.view",
+            "loyalty.transaction.view",
+            "loyalty.transaction.export",
         ],
     ),
     (

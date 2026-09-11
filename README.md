@@ -307,20 +307,38 @@ ERPFORNEPAL/
 │   │                                  # emergency contacts (incl. one-active-primary), documents (incl. file
 │   │                                  # validation), compensation (incl. effective-dated succession), API, RBAC,
 │   │                                  # tenant isolation, concurrency
-│   └── promotions/                # Promotion, CouponCode, 7 typed target join tables, PromotionUsage (Phase 19)
-│       │                          # — the ONE centralized, server-authoritative discount engine for POS/Sales/
-│       │                          # a future e-commerce channel; never a per-channel discount reimplementation
-│       ├── models/                   # promotion.py, targets.py (7 typed join tables), coupon.py, usage.py, choices.py
-│       ├── services/                 # engine.py (evaluate_promotions() — the ONE discount-calculation function,
-│       │                            # reused by preview/confirm alike), usage.py (confirm-time apply + record,
-│       │                            # cancel-time reversal), preview.py, promotions.py (CRUD + lifecycle),
-│       │                            # targets.py, coupons.py
-│       ├── signals.py                # reacts to SalesOrder CONFIRMED/CANCELLED — never edits apps.sales/apps.pos
+│   ├── promotions/                # Promotion, CouponCode, 7 typed target join tables, PromotionUsage (Phase 19)
+│   │   │                          # — the ONE centralized, server-authoritative discount engine for POS/Sales/
+│   │   │                          # a future e-commerce channel; never a per-channel discount reimplementation
+│   │   ├── models/                   # promotion.py, targets.py (7 typed join tables), coupon.py, usage.py, choices.py
+│   │   ├── services/                 # engine.py (evaluate_promotions() — the ONE discount-calculation function,
+│   │   │                            # reused by preview/confirm alike), usage.py (confirm-time apply + record,
+│   │   │                            # cancel-time reversal), preview.py, promotions.py (CRUD + lifecycle),
+│   │   │                            # targets.py, coupons.py
+│   │   ├── signals.py                # reacts to SalesOrder CONFIRMED/CANCELLED — never edits apps.sales/apps.pos
+│   │   ├── resolvers.py, serializers/, views/, urls.py, admin.py
+│   │   └── tests/                    # CRUD, lifecycle, targets, coupons, engine (percentage/fixed/targeting/
+│   │                                  # customer/minimums/time-window/stacking/branch/channel/coupon), usage
+│   │                                  # limits + concurrency, Sales/POS/Returns integration, API, RBAC, tenant
+│   │                                  # isolation
+│   └── loyalty/                   # LoyaltyProgram, LoyaltyTier, LoyaltyAccount, LoyaltyPointTransaction (Phase 20)
+│       │                          # — the ONE centralized points engine for POS/Sales/a future e-commerce channel;
+│       │                          # the immutable ledger is the source of truth, the account balance a projection
+│       ├── models/                   # program.py, tier.py, account.py, transaction.py (the immutable ledger), choices.py
+│       ├── services/                 # ledger.py (_post_transaction() — the ONE place a ledger row is ever
+│       │                            # created/a balance ever written), earning.py, redemption.py, adjustments.py,
+│       │                            # returns.py (proportional reversal), expiration.py (FIFO lot allocation),
+│       │                            # tiers.py, programs.py, accounts.py, numbering.py
+│       ├── signals.py                # reacts to SalesOrder CONFIRMED + SalesReturn COMPLETED — never edits
+│       │                            # apps.sales/apps.pos/apps.returns
+│       ├── management/commands/      # expire_loyalty_points.py — schedule-agnostic, safe to run repeatedly
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
-│       └── tests/                    # CRUD, lifecycle, targets, coupons, engine (percentage/fixed/targeting/
-│                                      # customer/minimums/time-window/stacking/branch/channel/coupon), usage
-│                                      # limits + concurrency, Sales/POS/Returns integration, API, RBAC, tenant
-│                                      # isolation
+│       └── tests/                    # programs, tiers (incl. qualification calculation), accounts (incl.
+│                                      # enrollment/lifecycle), earning (incl. tier multiplier/discount/tax
+│                                      # exclusion/idempotency), redemption + manual adjustments + ledger
+│                                      # immutability, returns integration (incl. partial/multiple-return capping),
+│                                      # expiration (incl. FIFO allocation), concurrency, POS integration, API,
+│                                      # RBAC, tenant isolation
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -688,6 +706,23 @@ All API routes are versioned under `/api/v1/`.
 | POST   | `.../coupons/{id}/deactivate/`      | Yes‡ | |
 | GET    | `/api/v1/promotion-usages/`         | Yes‡ | `?promotion= ?customer= ?sales_order=` — read-only |
 | POST   | `/api/v1/promotions/validate/`      | Yes‡ | Stateless preview — recalculates server-side, consumes no usage |
+| GET/POST | `/api/v1/loyalty/programs/`        | Yes‡ | `?is_active= ?search=` |
+| GET/PATCH/DELETE | `/api/v1/loyalty/programs/{id}/` | Yes‡ | DELETE only if never enrolled |
+| POST   | `.../loyalty/programs/{id}/activate/` | Yes‡ | |
+| POST   | `.../loyalty/programs/{id}/deactivate/` | Yes‡ | |
+| GET/POST | `/api/v1/loyalty/tiers/`           | Yes‡ | `?program= ?is_active=` |
+| GET/PATCH/DELETE | `/api/v1/loyalty/tiers/{id}/` | Yes‡ | DELETE only if no account currently holds it |
+| GET/POST | `/api/v1/loyalty/accounts/`        | Yes‡ | `?customer= ?program= ?tier= ?status= ?search=` |
+| GET/PATCH | `/api/v1/loyalty/accounts/{id}/`  | Yes‡ | PATCH accepts no fields — no safe direct mutation exists (spec section 18) |
+| POST   | `.../loyalty/accounts/{id}/suspend/` | Yes‡ | |
+| POST   | `.../loyalty/accounts/{id}/activate/` | Yes‡ | |
+| POST   | `.../loyalty/accounts/{id}/close/`  | Yes‡ | |
+| GET    | `.../loyalty/accounts/{id}/transactions/` | Yes‡ | Paginated, immutable ledger — read-only |
+| POST   | `.../loyalty/accounts/{id}/adjust/` | Yes‡ | `{points, reason, is_bonus?}` — `loyalty.account.adjust` |
+| POST   | `.../loyalty/accounts/{id}/redeem/` | Yes‡ | `{points, sales_order_id?, override?}` — `loyalty.account.redeem` |
+| POST   | `/api/v1/loyalty/validate-redemption/` | Yes‡ | Stateless preview — never posts to the ledger |
+| GET    | `/api/v1/customers/{customer_id}/loyalty/` | Yes‡ | Safe summary for the customer's default program |
+| POST   | `.../customers/{customer_id}/loyalty/enroll/` | Yes‡ | `{program_id?}` — defaults to the business's default active program |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -2961,6 +2996,156 @@ day-to-day promotion administration but not `.override` — the
 established `expenses.expense.approve_own`/`payments.refund.approve`
 sensitive-action separation, continued.
 
+## Loyalty & Customer Rewards (Phase 20)
+
+```text
+Customer (Phase 11)
+   ↓
+LoyaltyAccount ──→ LoyaltyProgram
+   ↓                    ↓
+LoyaltyTier      earning/redemption rates
+   ↓
+LoyaltyPointTransaction (immutable ledger)
+   ↑                              ↑
+Sales/POS CONFIRMED       SalesReturn COMPLETED
+(earning)                 (proportional reversal)
+```
+
+**One Loyalty Engine, many sales channels — mirroring Phase 19's own
+central rule exactly.** `apps.loyalty.services.earning.process_loyalty_
+for_sale()` is reached from a single `sales.SalesOrder` post_save signal
+— the SAME signal-based integration Sales and POS both flow through
+(checkout_pos_cart confirms a SalesOrder exactly like plain Sales does),
+so there is no `POSLoyalty`/`POSPoints` anywhere.
+
+**`LoyaltyProgram`/`LoyaltyAccount`/`LoyaltyPointTransaction` inherit
+`BusinessOwnedModel` directly — the Development Rule 53 exception,
+continued from Phase 16-19 — per the spec's own explicit field list.
+`LoyaltyTier` is deliberately a PLAIN model instead**, reached via
+`program.business.tenant` — giving it its own independent `tenant` FK
+(as the spec's own section 12 field list literally names) would risk
+disagreeing with `tier.program.business.tenant` for zero benefit, the
+same "no redundant ownership column" discipline `PromotionProductTarget`/
+`SalesOrderLine` already established.
+
+**Tier qualification is LIFETIME-POINTS ONLY — `minimum_spend`-based
+qualification was deliberately not built (spec sections 13, 41's own
+explicit steer).** Section 41 recommends lifetime qualification
+specifically so redeeming points never causes an accidental downgrade;
+building both would mean two parallel, sometimes-conflicting
+qualification systems for what the spec calls a "keep it simple" phase.
+`LoyaltyAccount.lifetime_points_earned` is decremented ONLY by a
+REVERSAL undoing a prior EARN (a return) — never by REDEEM — so spending
+points never demotes a customer's tier.
+
+**No separate `LoyaltyEarningRule`/`PromotionAction`-style child table
+for earning/redemption config (spec section 20's own "do not create a
+massive generic rule engine").** `points_per_currency_unit` (earning)
+and `redemption_value_per_point` (redemption) are two independent
+Decimal rates directly on `LoyaltyProgram` — a program may reasonably
+earn more generously than it redeems, so one is never derived from the
+other.
+
+**THE LEDGER IS THE SOURCE OF TRUTH — `LoyaltyAccount.points_balance`/
+`lifetime_points_earned`/`lifetime_points_redeemed` are stored
+PROJECTIONS, never independently writable (spec section 18).**
+`services/ledger.py::_post_transaction()` is the ONE place a
+`LoyaltyPointTransaction` is ever created and the ONE place those three
+fields are ever written — every other service (earning, redemption,
+adjustments, returns, expiration) calls it rather than touching
+`LoyaltyAccount` directly. `LoyaltyPointTransaction.save()`/`delete()`
+both refuse anything but the initial insert (mirrors `JournalEntry`/
+`PromotionUsage`'s own immutable-once-posted discipline) — a correction
+is always a new `REVERSAL`/`ADJUSTMENT_OUT` row, never an edit.
+`LoyaltyAccountViewSet`'s own PATCH accepts zero fields — there is
+nothing left safe to mutate directly once every real field has its own
+dedicated, audited action.
+
+**Qualifying spend policy (spec sections 21-23, decided once, here):**
+`SUM(line.line_subtotal - line.discount_amount)` across every sold
+line — eligible merchandise after discounts (Phase 19's own promotion
+discounts already folded into `line.discount_amount` by the time this
+signal fires, satisfying spec section 22 automatically), deliberately
+EXCLUDING all tax/shipping/other_charges. Raw points
+(`qualifying_spend × points_per_currency_unit × tier_multiplier`) are
+TRUNCATED to a whole number — never fractional, never rounded up.
+
+**Returns integration — proportional, capped, using the ORIGINAL sale's
+own rate (spec sections 34-37).** `reverse_loyalty_for_return()` finds
+the original EARN transaction by the SALE's own reference (never by
+re-resolving "today's default program", which could have changed),
+re-applies that transaction's own effective rate
+(`points / source_amount`) to the return's `total_refund_amount`, floors
+it, and clamps it so the RUNNING TOTAL of every reversal ever posted
+against that same original sale — across however many separate partial
+returns — never exceeds the original EARN's own points. Proven by a
+test that returns the same 2-unit sale across two SEPARATE return
+transactions and checks the combined reversal never exceeds what was
+originally earned.
+
+**Point expiration — a minimal FIFO lot allocation replayed from the
+ledger itself, not a separate `PointLot` table (spec sections 43-46's
+own explicit instruction).** `_lot_remaining_by_transaction()` replays
+an account's entire transaction history in order: every EARN/BONUS/
+ADJUSTMENT_IN opens a "lot"; every REDEEM/ADJUSTMENT_OUT/negative
+REVERSAL/already-posted EXPIRATION consumes the OLDEST remaining
+eligible lot(s) first. `expire_points()` then posts an EXPIRATION
+transaction for whatever's actually still left in each now-overdue lot
+— never more than that, and idempotent per lot (`reference_type=
+EXPIRATION, reference_id=<lot transaction id>`). No Celery/scheduler is
+configured anywhere in this project (checked before writing this,
+mirroring Phase 16's own `generate_recurring_expenses` precedent
+exactly) — `manage.py expire_loyalty_points` is safe to invoke from
+whatever future infrastructure adds one.
+
+**Redemption's integration boundary is a deliberate simplification
+(spec section 31's own "do not build a complex point-reservation
+subsystem unless required"): Loyalty computes/validates the redemption's
+CURRENCY VALUE and posts the ledger transaction; applying that value
+onto a SalesOrder/POSCart's own EXISTING `discount_amount` field remains
+the caller's job** — the same already-permission-gated manual-discount
+mechanism Phase 12/13 already have, never a new automatic confirm-time
+signal the way Phase 19's promotion discount is. This was chosen
+specifically to avoid two independent confirm-time signals (this app's
+earning signal and Phase 19's own) racing to rewrite the same
+`SalesOrder.discount_amount` field. A redemption's value is NEVER
+accepted from the client — only a whole-number `points` value is, and
+`calculate_redemption_value()` is the sole place a currency amount is
+ever derived from it.
+
+**Concurrency (spec section 32)**: every balance-changing service
+(`redeem_points`, `adjust_points`, `process_loyalty_for_sale`,
+`reverse_loyalty_for_return`) wraps its entire `lock_account() +
+_post_transaction()` sequence in one `transaction.atomic()` block and
+locks the `LoyaltyAccount` row with `select_for_update()` before ever
+reading its balance — proven by real-thread `TransactionTestCase`s for
+both concurrent redemption (a balance of 500 can never satisfy two
+simultaneous 400-point redemptions) and concurrent earning (two
+simultaneous $100 sales both correctly add to 200 points, no lost
+update).
+
+**Idempotency (spec section 33)**: `LoyaltyPointTransaction`'s own
+`UniqueConstraint(loyalty_account, reference_type, reference_id,
+transaction_type)` — mirroring `PromotionUsage`'s own — means a retried
+EARN/REVERSAL for the exact same source event can never be double-posted,
+DB-enforced, not just app-level. A repeated `post_save` on an
+already-processed `SalesOrder`/`SalesReturn` (e.g. an unrelated notes
+edit) is a proven no-op.
+
+**Security**: `LoyaltyAccountViewSet`/`LoyaltyProgramViewSet`/
+`LoyaltyTierViewSet` all reach their querysets through
+`TenantScopedQuerySetMixin`; every client-supplied id is resolved AND
+ownership-verified server-side in `apps/loyalty/resolvers.py`
+(Development Rule 12). `loyalty.account.adjust`/`loyalty.account.
+override` are separately-grantable, sensitive permissions Cashiers never
+hold by default (spec section 56's own explicit instruction) — Cashiers
+get `loyalty.account.view`/`.redeem` only, matching real POS use
+(looking up and redeeming a customer's points at checkout) without any
+balance-correction authority. Store Manager/Sales Manager get day-to-day
+loyalty administration but not `.adjust`/`.override` — the established
+`expenses.expense.approve_own`/`promotions.promotion.override`
+sensitive-action separation, continued.
+
 ## Docker
 
 ```bash
@@ -3372,25 +3557,55 @@ These apply to every phase, not just this one:
     OWN business logic elsewhere, not additively wiring one more already-
     isolated service through the one legitimate orchestration seam that
     already exists for exactly this purpose.
+63. When two independent later-phase apps each want to react to the
+    same earlier-phase event via their own decoupled signal
+    (Development Rule 56) — e.g. Phase 19's promotion discount and
+    Phase 20's loyalty earning both reacting to `SalesOrder` reaching
+    CONFIRMED — prefer keeping their effects on DISJOINT fields/
+    concerns (promotion writes `discount_amount`, loyalty only READS
+    already-frozen line fields and writes its OWN app's ledger) over
+    having either signal depend on execution order relative to the
+    other. Two signals racing to rewrite the SAME field is the failure
+    mode to design away from, not to resolve via connection ordering.
+64. A financially-sensitive engine (Loyalty, mirroring Promotions)
+    computes and validates a VALUE (a redemption's currency amount, a
+    discount) but does not necessarily have to be the one place that
+    value gets APPLIED to a total — when applying it would require
+    interacting with another already-independent confirm-time signal
+    (Phase 19's own), it is a legitimate, documented simplification to
+    hand the computed, validated value back to the caller and let it
+    flow through an EXISTING, already-permission-gated mutation path
+    (Phase 12/13's own manual `discount_amount`) instead of building a
+    second automatic total-rewriting mechanism.
+65. A minimal point/quantity "lot" allocation (oldest-first FIFO) can be
+    derived by REPLAYING an existing immutable ledger in chronological
+    order rather than maintaining a separate, independently-writable
+    "remaining" table/column per lot — the replay is self-consistent by
+    construction (a past consuming transaction is itself part of what
+    gets replayed), so there is nothing that can drift from the ledger
+    the way a second stored quantity could.
 
 ## Current Phase
 
-**Phase 19 — Promotions & Discounts** is complete (see the Phase 19
-report for full details: the single, centralized, server-authoritative
-`evaluate_promotions()` engine reused identically by the preview
-endpoint, the Sales confirm-time signal, and POS checkout; the
-`BusinessOwnedModel` exception extended to `Promotion`/`CouponCode`/
-`PromotionUsage`; the deliberate no-`is_active`-boolean choice alongside
-`status`; `SCHEDULED`/`EXPIRED` as computed-only enum values; 7 typed
-target join tables instead of an unrestricted JSON rule engine;
-Decimal-exact percentage/fixed discount calculation with proportional,
-exact-sum line distribution; deterministic priority-ordered stacking
-with exclusive-lock semantics; confirm-time-only, idempotent, signal-
-based usage recording with `select_for_update()`-guarded concurrency
-safety and cancel-time reversal; and zero-code-change Returns
-integration). No Loyalty points/tiers, referral/affiliate systems, full
-pricing management, customer-specific permanent price lists, supplier
-promotions, e-commerce checkout, or campaign/email/SMS marketing
-automation exist yet — Phase 19 built the promotion/discount foundation
-those future phases may extend. Do not start implementing later-phase
-modules against this foundation without confirming the plan.
+**Phase 20 — Loyalty & Customer Rewards** is complete (see the Phase 20
+report for full details: the single, centralized `process_loyalty_for_
+sale()`/`reverse_loyalty_for_return()` engine reached only through
+decoupled signals on `SalesOrder`/`SalesReturn`, reused identically by
+Sales and POS; the `BusinessOwnedModel` exception extended to
+`LoyaltyProgram`/`LoyaltyAccount`/`LoyaltyPointTransaction` while
+`LoyaltyTier` deliberately stays a plain model; lifetime-points-only
+tier qualification so redemption never downgrades a tier; the immutable
+ledger as sole source of truth with the account balance as a guarded
+projection; a documented qualifying-spend policy that already accounts
+for Phase 19's own promotion discounts; proportional, capped, original-
+rate-based return reversal; a minimal FIFO ledger-replay allocation for
+point expiration; and `select_for_update()`-guarded concurrency safety
+proven by real-thread tests for both earning and redemption). No
+referral/affiliate/social-reward programs, birthday automation,
+marketing campaigns, gamification, wallets, gift cards, store credit,
+rolling/complex tier engines, or e-commerce checkout exist yet — Phase
+20 built the loyalty foundation those future phases may extend, reusing
+Phase 19's own Promotion Engine directly for any future tier-based
+discount rather than duplicating it. Do not start implementing
+later-phase modules against this foundation without confirming the
+plan.
