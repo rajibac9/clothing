@@ -321,7 +321,7 @@ ERPFORNEPAL/
 │   │                                  # customer/minimums/time-window/stacking/branch/channel/coupon), usage
 │   │                                  # limits + concurrency, Sales/POS/Returns integration, API, RBAC, tenant
 │   │                                  # isolation
-│   └── loyalty/                   # LoyaltyProgram, LoyaltyTier, LoyaltyAccount, LoyaltyPointTransaction (Phase 20)
+│   ├── loyalty/                   # LoyaltyProgram, LoyaltyTier, LoyaltyAccount, LoyaltyPointTransaction (Phase 20)
 │       │                          # — the ONE centralized points engine for POS/Sales/a future e-commerce channel;
 │       │                          # the immutable ledger is the source of truth, the account balance a projection
 │       ├── models/                   # program.py, tier.py, account.py, transaction.py (the immutable ledger), choices.py
@@ -335,10 +335,22 @@ ERPFORNEPAL/
 │       ├── resolvers.py, serializers/, views/, urls.py, admin.py
 │       └── tests/                    # programs, tiers (incl. qualification calculation), accounts (incl.
 │                                      # enrollment/lifecycle), earning (incl. tier multiplier/discount/tax
-│                                      # exclusion/idempotency), redemption + manual adjustments + ledger
-│                                      # immutability, returns integration (incl. partial/multiple-return capping),
-│                                      # expiration (incl. FIFO allocation), concurrency, POS integration, API,
-│                                      # RBAC, tenant isolation
+│   │                                  # exclusion/idempotency), redemption + manual adjustments + ledger
+│   │                                  # immutability, returns integration (incl. partial/multiple-return capping),
+│   │                                  # expiration (incl. FIFO allocation), concurrency, POS integration, API,
+│   │                                  # RBAC, tenant isolation
+│   └── reports/                   # Phase 21 — READ-ONLY reporting/analytics layer, NO models of its own
+│       │                          # (nothing here creates a sale, adjusts stock, or posts a journal entry)
+│       ├── dates.py                  # Period (business-timezone-aware) + calculate_growth/safe_divide/safe_percentage
+│       ├── params.py, constants.py, resolvers.py, exports.py (CSVExportMixin)
+│       ├── selectors/                 # one module per domain — pure, DB-aggregated functions, e.g.
+│       │                            # sales.py, products.py, inventory.py, purchasing.py, customers.py,
+│       │                            # returns.py, expenses.py, financial.py (thin Phase 17 wrapper),
+│       │                            # payments.py, employees.py, promotions.py, loyalty.py, branches.py, dashboard.py
+│       ├── views/, urls.py            # ~45 thin read-only APIViews, one `reports.<domain>.view` permission each
+│       └── tests/                    # per-domain correctness-against-source, zero-division safety, tenant
+│                                      # isolation (incl. malicious cross-tenant filter ids), RBAC (incl. the
+│                                      # Cashier-never-sees-profit requirement), query-count/performance
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -723,6 +735,16 @@ All API routes are versioned under `/api/v1/`.
 | POST   | `/api/v1/loyalty/validate-redemption/` | Yes‡ | Stateless preview — never posts to the ledger |
 | GET    | `/api/v1/customers/{customer_id}/loyalty/` | Yes‡ | Safe summary for the customer's default program |
 | POST   | `.../customers/{customer_id}/loyalty/enroll/` | Yes‡ | `{program_id?}` — defaults to the business's default active program |
+| GET    | `/api/v1/reports/dashboard/` | Yes‡ | `?compare` etc. — see `docs/reports/` for the full ~45-endpoint reference |
+| GET    | `/api/v1/reports/sales/` (+ `trend/branches/warehouses/channels/payment-methods/cashiers/products/products/top/products/worst/categories/brands/variants`) | Yes‡ | `?period= ?date_from= ?date_to= ?branch= ?warehouse= ...` |
+| GET    | `/api/v1/reports/inventory/` (+ `low-stock/out-of-stock/movements/aging/turnover`) | Yes‡ | |
+| GET    | `/api/v1/reports/purchases/` (+ `trend/`), `/api/v1/reports/suppliers/` (+ `performance/`) | Yes‡ | |
+| GET    | `/api/v1/reports/customers/` (+ `sales/top/segments/{id}/lifetime-value/`) | Yes‡ | |
+| GET    | `/api/v1/reports/returns/` (+ `reasons/`), `/api/v1/reports/expenses/` (+ `by-category/trend/`) | Yes‡ | |
+| GET    | `/api/v1/reports/financial/{profit-loss,balance-sheet,trial-balance,cash-flow,receivables,payables,tax}/` | Yes‡ | Sensitive — `reports.financial.view` |
+| GET    | `/api/v1/reports/payments/` (+ `reconciliation/`), `/api/v1/reports/employees/` | Yes‡ | |
+| GET    | `/api/v1/reports/promotions/` (+ `coupons/`), `/api/v1/reports/loyalty/` (+ `tiers/`) | Yes‡ | |
+| GET    | `/api/v1/reports/branches/` (+ `compare/`) | Yes‡ | |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -3146,6 +3168,119 @@ loyalty administration but not `.adjust`/`.override` — the established
 `expenses.expense.approve_own`/`promotions.promotion.override`
 sensitive-action separation, continued.
 
+## Reports & Analytics (Phase 21)
+
+```text
+                 EXISTING ERP DATA
+                       │
+        ┌──────────────┼──────────────┐
+        ↓              ↓              ↓
+      SALES        INVENTORY       ACCOUNTING  ...
+        │              │              │
+        └──────────────┼──────────────┘
+                       ↓
+               REPORTING ENGINE (apps.reports — no models of its own)
+                       │
+        ┌──────────────┼──────────────┐
+        ↓              ↓              ↓
+     DASHBOARD       REPORTS        EXPORTS
+```
+
+Full documentation, including every KPI's exact formula and every
+domain's own endpoint reference, lives in **`docs/reports/`** (start at
+`REPORTS_ARCHITECTURE.md`) — this section covers only the architecturally
+significant decisions.
+
+**`apps/reports` owns NO models and NO migrations that create tables —
+this is the phase's own central rule.** Every number returned is
+computed on demand from data 20 prior phases already own; nothing here
+ever creates a sale, adjusts stock, or posts a journal entry. A
+selector function (`apps/reports/selectors/*.py`) takes a tenant and
+already-resolved filters, runs ONE (or a small, fixed number of)
+database-aggregated queries, and returns a plain, JSON-safe dict —
+never `Model.objects.all()` summed in Python.
+
+**Business-timezone-aware period resolution is the true foundation**
+(`apps.reports.dates.Period`/`resolve_period()`): "today"/"this week"/
+"this month"/etc. are resolved against the TENANT's own `timezone`
+field (Phase 02), never the server's. `Period.previous()` returns the
+immediately-preceding period of the SAME length, which is how every
+comparison/growth figure is computed — `calculate_growth()`/
+`safe_divide()`/`safe_percentage()` (also in `dates.py`) return `None`,
+never `Infinity`/`NaN`, whenever a denominator is zero, and are the
+ONLY place any ratio in this app is ever computed.
+
+**"Net Sales" has exactly one definition, reused everywhere** (`gross
+sales − discounts − returns`, `apps.reports.selectors.sales.
+sales_summary()`) — the per-product/category/brand breakdown reports
+re-derive the SAME subtraction order rather than a narrower "gross minus
+discount only" figure, specifically so every report's numbers reconcile
+with each other. See `docs/reports/REPORT_DEFINITIONS.md` for the full
+formula list (Net Sales, Gross Profit, Margin %, AOV, Return Rate,
+Inventory Turnover, CLV, Promotion ROI, ...).
+
+**Financial reports are THIN wrappers over Phase 17's own accounting
+services, never a competing calculation** — `apps.accounting.services.
+reports.{profit_and_loss,balance_sheet,trial_balance}` are called
+directly; the only transformation `apps/reports` performs is expanding
+the raw `Account` model instances those functions return into a
+JSON-safe `account_id`/`account_code`/`account_name` shape (a bug caught
+during this phase's own live testing — `Account` isn't JSON-serializable
+on its own). Cash Flow (no such report exists in Phase 17), AR/AP aging
+by due date (no invoice model exists anywhere in this ERP), and tax-by-
+rate (no tax-rate engine exists) are all documented as genuinely
+**unavailable** rather than approximated — each returns `{"available":
+false, "reason": ...}` instead of inventing a number (spec's own
+explicit permission to expose a limitation rather than silently
+approximate a financial figure).
+
+**Inventory value/COGS reuse `Product.cost_price` — the same
+"best-effort" field Phase 17's own posting engine already established**
+as this project's one official valuation input; no second FIFO/weighted-
+average engine was built. Inventory aging (no per-unit lot/cost exists
+on `StockMovement`) uses a documented approximation — days since the
+most recent stock-INCREASING movement — rather than a fabricated
+purchase date.
+
+**The dashboard's PROFIT-sensitive section is gated by a SEPARATE
+permission, `reports.advanced.view`, layered on top of `reports.
+dashboard.view`** — mirroring `products.product_cost.view`'s own
+"separate sensitive sub-resource" precedent from Phase 06. A Cashier
+holding only `reports.dashboard.view` gets a dashboard response with no
+`profit`/`margin_percent`/`receivables_payables` keys at all (verified
+by test, not just documented) — satisfying spec section 68's own
+explicit "Cashiers should NOT automatically see profit/full accounting"
+without needing a role-name check anywhere.
+
+**CSV export requires a SEPARATE `.export` permission on top of the
+report's own `.view`, and runs through the IDENTICAL selector call and
+resolved filters as the ordinary JSON response** — never a second,
+unfiltered query (spec section 82's own "never export unrestricted
+data"). The query parameter is deliberately `?export=csv`, not
+`?format=csv` — DRF's own `URL_FORMAT_OVERRIDE` already reserves
+`format` for content-negotiation, and this project registers no CSV
+renderer there, so `?format=csv` would make DRF itself reject the
+request with a 404 before the view ever ran (caught during this phase's
+own live testing). Excel/PDF are deliberately not implemented — this
+project has no `openpyxl`/`xlsxwriter` dependency, and CSV already opens
+natively in Excel/Sheets/Numbers.
+
+**No per-branch row-level RBAC restriction is introduced (a deliberate,
+documented scope decision)** — this project's RBAC has never been
+row/branch-scoped in any of the 20 prior phases; every permission is
+tenant-wide once granted. Branch reports support a `?branch=` filter so
+a manager's own dashboard can be scoped to their branch by URL, but a
+first-of-its-kind branch-scoped authorization layer is left for a future
+phase, documented explicitly in `apps/reports/selectors/branches.py`
+rather than silently half-built.
+
+**Security**: every filter id (`branch`/`warehouse`/`category`/`brand`/
+`product`/`customer`/`supplier`/`employee`) is resolved through
+`apps/reports/resolvers.py` before it ever reaches a selector — a
+well-formed id belonging to a different tenant 404s (Development Rule
+12), proven by a malicious-cross-tenant-filter test mirroring every
+earlier phase's own such test.
+
 ## Docker
 
 ```bash
@@ -3584,28 +3719,63 @@ These apply to every phase, not just this one:
     construction (a past consuming transaction is itself part of what
     gets replayed), so there is nothing that can drift from the ledger
     the way a second stored quantity could.
+66. A reporting/analytics layer built over N prior phases' data can be,
+    and should be, an app with NO models of its own — every "report" is
+    a pure function of data other apps already own, so persisting
+    anything here would immediately become a second, competing copy of
+    a number that already exists elsewhere. The only thing such an app
+    legitimately owns is ITS OWN query/aggregation code and (later)
+    genuinely new state like saved report preferences — never a cached
+    or duplicated copy of another app's totals.
+67. When a reporting layer wraps an earlier phase's own service function
+    that returns raw model instances embedded in its result (fine for
+    that phase's own Python-to-Python callers), the wrapping layer's
+    entire job is to serialize those instances into a JSON-safe shape
+    (id/code/name) — never to recompute the values those instances carry
+    fields for. Discovering this gap (a `TypeError: Object of type
+    Account is not JSON serializable`) via live testing before writing
+    any automated test for it, and fixing it at the serialization
+    boundary rather than the calculation, is the correct fix.
+68. A query parameter name is not free to choose arbitrarily when a
+    framework already reserves it for its own purpose — DRF's
+    `URL_FORMAT_OVERRIDE` defaults to `format`, so a project's own
+    "give me this report as CSV" toggle must use a different name
+    (`export`) or the framework's own content-negotiation layer will
+    reject the request before the view code ever runs, regardless of
+    how correct that view code is.
+69. A sensitive, cross-cutting slice of an otherwise-shared endpoint's
+    response (the profit/margin/receivables section of a dashboard
+    every role can otherwise see) is gated by checking a SEPARATE
+    permission inline in the view (`has_permission(user, tenant, "...
+    .advanced.view")`) and conditionally including that slice in the
+    response dict — never by branching on a role name, and never by
+    building a second, separate endpoint for the same data.
 
 ## Current Phase
 
-**Phase 20 — Loyalty & Customer Rewards** is complete (see the Phase 20
-report for full details: the single, centralized `process_loyalty_for_
-sale()`/`reverse_loyalty_for_return()` engine reached only through
-decoupled signals on `SalesOrder`/`SalesReturn`, reused identically by
-Sales and POS; the `BusinessOwnedModel` exception extended to
-`LoyaltyProgram`/`LoyaltyAccount`/`LoyaltyPointTransaction` while
-`LoyaltyTier` deliberately stays a plain model; lifetime-points-only
-tier qualification so redemption never downgrades a tier; the immutable
-ledger as sole source of truth with the account balance as a guarded
-projection; a documented qualifying-spend policy that already accounts
-for Phase 19's own promotion discounts; proportional, capped, original-
-rate-based return reversal; a minimal FIFO ledger-replay allocation for
-point expiration; and `select_for_update()`-guarded concurrency safety
-proven by real-thread tests for both earning and redemption). No
-referral/affiliate/social-reward programs, birthday automation,
-marketing campaigns, gamification, wallets, gift cards, store credit,
-rolling/complex tier engines, or e-commerce checkout exist yet — Phase
-20 built the loyalty foundation those future phases may extend, reusing
-Phase 19's own Promotion Engine directly for any future tier-based
-discount rather than duplicating it. Do not start implementing
-later-phase modules against this foundation without confirming the
-plan.
+**Phase 21 — Reports & Analytics** is complete (see the Phase 21 report
+for full details: a read-only reporting layer with NO models of its own
+over the 20 prior phases' data; business-timezone-aware period
+resolution as the true foundation, with `None`-on-zero-denominator
+growth/ratio/percentage helpers used everywhere; one single, reused
+definition for Net Sales/Gross Profit/Margin %/AOV/Return Rate/
+Inventory Turnover/CLV/Promotion ROI, documented in full in
+`docs/reports/REPORT_DEFINITIONS.md`; thin, non-competing wrappers over
+Phase 17's own P&L/Balance Sheet/Trial Balance/AR/AP services, with Cash
+Flow/AR-AP-aging-by-due-date/tax-by-rate all honestly reported as
+unavailable rather than approximated; inventory value/COGS reusing
+`Product.cost_price`, the same official valuation input Phase 17 already
+established; a documented inventory-aging approximation given
+`StockMovement`'s lack of per-unit lot data; a `reports.advanced.view`
+permission gating the dashboard's profit-sensitive slice, verified by
+test to be invisible to a Cashier; CSV export requiring a separate
+`.export` permission and running through the identical filtered
+selector call as the JSON response, deliberately using `?export=csv`
+rather than `?format=csv` to avoid colliding with DRF's own reserved
+query parameter; and query-count-bounded, DB-aggregated selectors proven
+under a 40-order dataset never to regress into N+1). No AI/ML analytics,
+saved report preferences/scheduling, XLSX/PDF export, or per-branch
+row-level RBAC scoping exist yet — Phase 21 built the reporting
+foundation those future enhancements may extend. Do not start
+implementing later-phase modules against this foundation without
+confirming the plan.

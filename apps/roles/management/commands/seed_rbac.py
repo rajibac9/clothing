@@ -201,9 +201,30 @@ CATALOG = [
     ("loyalty", "tier", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),
     ("loyalty", "account", [A.VIEW, A.CREATE, A.UPDATE, A.SUSPEND, A.ACTIVATE, A.CLOSE, A.ADJUST, A.REDEEM, A.OVERRIDE, A.EXPORT]),
     ("loyalty", "transaction", [A.VIEW, A.EXPORT]),
+    # Phase 21: extended, never renamed (Development Rule 18) — the
+    # Phase 04 placeholders only ever had these three, VIEW/EXPORT only.
+    # `reports.advanced` gates the PROFIT-sensitive slice of the
+    # dashboard (gross profit, margin, receivables/payables) — a Cashier
+    # gets the ordinary dashboard but never this (spec section 68),
+    # mirroring `products.product_cost.view`'s own precedent. The spec's
+    # own flat `reports.export` is reshaped into a per-resource `.export`
+    # action on each resource below, the same reshaping this project has
+    # applied to every other 2-segment spec-suggested code.
+    ("reports", "dashboard", [A.VIEW]),
     ("reports", "sales", [A.VIEW, A.EXPORT]),
     ("reports", "inventory", [A.VIEW, A.EXPORT]),
+    ("reports", "purchases", [A.VIEW, A.EXPORT]),
+    ("reports", "customers", [A.VIEW, A.EXPORT]),
+    ("reports", "suppliers", [A.VIEW, A.EXPORT]),
+    ("reports", "expenses", [A.VIEW, A.EXPORT]),
     ("reports", "financial", [A.VIEW, A.EXPORT]),  # kept separate from other reports — sensitive (spec section 52)
+    ("reports", "payments", [A.VIEW, A.EXPORT]),
+    ("reports", "returns", [A.VIEW, A.EXPORT]),
+    ("reports", "employees", [A.VIEW, A.EXPORT]),
+    ("reports", "promotions", [A.VIEW, A.EXPORT]),
+    ("reports", "loyalty", [A.VIEW, A.EXPORT]),
+    ("reports", "branches", [A.VIEW, A.EXPORT]),
+    ("reports", "advanced", [A.VIEW]),
     ("notifications", "notification", [A.VIEW, A.MANAGE]),
     ("integrations", "integration", [A.VIEW, A.MANAGE]),
     ("settings", "setting", [A.VIEW, A.UPDATE]),
@@ -373,6 +394,20 @@ SYSTEM_ROLES = [
             "loyalty.account.close",
             "loyalty.account.redeem",
             "loyalty.transaction.view",
+            # Phase 21 — broad operational reporting IS a manager-level task; a manager
+            # already sees cost/margin data elsewhere in this catalog (product_cost,
+            # order_cost, ...), so `.advanced` (profit/receivables/payables on the
+            # dashboard) is included too. Full financial STATEMENTS and any `.export`
+            # stay Owner/Accountant-tier, the same boundary Store Manager already
+            # respects for `accounting.*` itself.
+            "reports.dashboard.view",
+            "reports.advanced.view",
+            # reports.sales.*/reports.inventory.* (incl. .export) already granted via
+            # the _all_codes(...) call above (a Phase 04-era grant, kept as-is).
+            "reports.purchases.view", "reports.customers.view", "reports.suppliers.view",
+            "reports.expenses.view", "reports.payments.view", "reports.returns.view",
+            "reports.employees.view", "reports.promotions.view", "reports.loyalty.view",
+            "reports.branches.view",
         ],
     ),
     (
@@ -408,6 +443,10 @@ SYSTEM_ROLES = [
                 ("sales", "fulfillment"),  # Phase 12 — picking/packing/shipping IS this role's core job
                 ("reports", "inventory"),
             ),
+            # Phase 21 — this role's own operational reports.
+            "reports.dashboard.view",
+            "reports.purchases.view",
+            "reports.suppliers.view",
         ],
     ),
     (
@@ -456,6 +495,12 @@ SYSTEM_ROLES = [
             "loyalty.account.update",
             "loyalty.account.redeem",
             "loyalty.transaction.view",
+            # Phase 21 — this role's own operational reports.
+            "reports.dashboard.view",
+            "reports.customers.view",
+            "reports.returns.view",
+            "reports.promotions.view",
+            "reports.loyalty.view",
         ],
     ),
     (
@@ -488,6 +533,9 @@ SYSTEM_ROLES = [
             # (spec section 56's own explicit allowance), never adjust/override a balance.
             "loyalty.account.view",
             "loyalty.account.redeem",
+            # Phase 21 — the ordinary (non-advanced — never profit/full-accounting, spec
+            # section 68) dashboard only; no domain-specific report resource.
+            "reports.dashboard.view",
             *_all_codes(
                 ("pos", "session"),  # Phase 13 — opening/closing their own shift
                 ("pos", "cart"),  # Phase 13 — day-to-day cart operations
@@ -543,6 +591,13 @@ SYSTEM_ROLES = [
             "loyalty.account.view",
             "loyalty.transaction.view",
             "loyalty.transaction.export",
+            # Phase 21 — the accountant is this project's senior financial reporting role.
+            "reports.dashboard.view",
+            "reports.advanced.view",
+            "reports.expenses.view", "reports.expenses.export",
+            "reports.payments.view", "reports.payments.export",
+            "reports.purchases.view", "reports.suppliers.view",
+            "reports.returns.view",
         ],
     ),
     (
