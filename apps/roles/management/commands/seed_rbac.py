@@ -225,7 +225,16 @@ CATALOG = [
     ("reports", "loyalty", [A.VIEW, A.EXPORT]),
     ("reports", "branches", [A.VIEW, A.EXPORT]),
     ("reports", "advanced", [A.VIEW]),
+    # Phase 04 seeded VIEW/MANAGE as placeholders before any notification module
+    # existed. Phase 22 keeps both (Development Rule 18 — never remove a seeded
+    # code) and adds `rule` as its own resource for AlertRule CRUD: `.view` here
+    # is reserved for a future tenant-wide "all notifications" admin view (never
+    # built this phase — an individual's own mailbox needs no permission at all,
+    # see apps/notifications/views/notifications.py's own module docstring);
+    # `.manage` is the audience for CRITICAL alert types (security/accounting
+    # integrity/system) — see apps/notifications/constants.py's DEFAULT_ALERT_RULES.
     ("notifications", "notification", [A.VIEW, A.MANAGE]),
+    ("notifications", "rule", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 22
     ("integrations", "integration", [A.VIEW, A.MANAGE]),
     ("settings", "setting", [A.VIEW, A.UPDATE]),
 ]
@@ -408,6 +417,13 @@ SYSTEM_ROLES = [
             "reports.expenses.view", "reports.payments.view", "reports.returns.view",
             "reports.employees.view", "reports.promotions.view", "reports.loyalty.view",
             "reports.branches.view",
+            # Phase 22 — configuring alert thresholds/audiences IS a manager-level
+            # task (mirroring `reports.*`'s own operational-vs-sensitive split);
+            # `.delete` stays Owner-tier, the same boundary applied throughout
+            # this catalog for a destructive action on shared configuration.
+            "notifications.rule.view",
+            "notifications.rule.create",
+            "notifications.rule.update",
         ],
     ),
     (
@@ -447,6 +463,9 @@ SYSTEM_ROLES = [
             "reports.dashboard.view",
             "reports.purchases.view",
             "reports.suppliers.view",
+            # Phase 22 — read visibility into how inventory/purchasing alert
+            # rules (low stock, purchase approval, ...) are configured.
+            "notifications.rule.view",
         ],
     ),
     (
@@ -501,6 +520,10 @@ SYSTEM_ROLES = [
             "reports.returns.view",
             "reports.promotions.view",
             "reports.loyalty.view",
+            # Phase 22 — read visibility into how sales/return/promotion alert
+            # rules (large discount, high-value return, promotion ending, ...)
+            # are configured.
+            "notifications.rule.view",
         ],
     ),
     (
@@ -598,6 +621,13 @@ SYSTEM_ROLES = [
             "reports.payments.view", "reports.payments.export",
             "reports.purchases.view", "reports.suppliers.view",
             "reports.returns.view",
+            # Phase 22 — the accountant is this project's audience for CRITICAL
+            # alerts (accounting integrity foremost among them — see
+            # apps/notifications/periodic_checks.py:check_accounting_integrity),
+            # and needs read visibility into how financial alert rules are
+            # configured; `.create`/`.update`/`.delete` stay Owner/Manager-tier.
+            "notifications.notification.manage",
+            "notifications.rule.view",
         ],
     ),
     (

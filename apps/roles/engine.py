@@ -73,6 +73,34 @@ def has_permission(user, tenant, code):
     return code in get_effective_permissions(user, tenant)
 
 
+def users_with_permission(tenant, code):
+    """
+    The reverse of `has_permission`: every user holding an ACTIVE
+    membership in `tenant` through an active role granting `code`.
+
+    Added in Phase 22 (Notifications & Alerts) so that app never has to
+    re-derive "who is allowed to see this" itself — it just asks this
+    function, exactly the way every other app already asks
+    `has_permission`. Purely additive, like every other phase's own
+    extension of `seed_rbac.py`'s catalog; this function changes no
+    existing behavior and no existing caller.
+
+    Deliberately excludes platform Super Admins: `has_permission`'s
+    superuser bypass is about WHETHER an action is allowed, not about
+    WHO should be notified about routine business events — including
+    every superuser in every tenant's notification fan-out would be
+    both wrong (they're not members of the business) and noisy.
+    """
+    if tenant is None:
+        return User.objects.none()
+    return User.objects.filter(
+        tenant_memberships__tenant=tenant,
+        tenant_memberships__status=MembershipStatus.ACTIVE,
+        tenant_memberships__membership_roles__role__is_active=True,
+        tenant_memberships__membership_roles__role__permissions__code=code,
+    ).distinct()
+
+
 # ---------------------------------------------------------------------------
 # Caching (Phase 04 spec section 55): NOT implemented — deliberately.
 #

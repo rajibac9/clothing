@@ -339,7 +339,7 @@ ERPFORNEPAL/
 │   │                                  # immutability, returns integration (incl. partial/multiple-return capping),
 │   │                                  # expiration (incl. FIFO allocation), concurrency, POS integration, API,
 │   │                                  # RBAC, tenant isolation
-│   └── reports/                   # Phase 21 — READ-ONLY reporting/analytics layer, NO models of its own
+│   ├── reports/                   # Phase 21 — READ-ONLY reporting/analytics layer, NO models of its own
 │       │                          # (nothing here creates a sale, adjusts stock, or posts a journal entry)
 │       ├── dates.py                  # Period (business-timezone-aware) + calculate_growth/safe_divide/safe_percentage
 │       ├── params.py, constants.py, resolvers.py, exports.py (CSVExportMixin)
@@ -351,6 +351,29 @@ ERPFORNEPAL/
 │       └── tests/                    # per-domain correctness-against-source, zero-division safety, tenant
 │                                      # isolation (incl. malicious cross-tenant filter ids), RBAC (incl. the
 │                                      # Cashier-never-sees-profit requirement), query-count/performance
+│   └── notifications/             # Phase 22 — event-driven notifications/alerts; ONE Notification model backs
+│       │                          # both (spec section 5) — alert-shaped is DERIVED from notification_type
+│       │                          # (constants.ALERT_TYPES), never a stored boolean
+│       ├── models/                   # notification.py, rule.py (AlertRule), preference.py (NotificationSettings
+│       │                            # + NotificationTypePreference), delivery.py (NotificationDelivery), template.py
+│       ├── choices.py, constants.py, default_templates.py
+│       ├── events.py                 # NotificationEvent + emit_event() — the one event interface every signal uses
+│       ├── services.py               # create_notification() — the ONE insert point; mark_read/dismiss/
+│       │                            # acknowledge/resolve (always per-recipient); render_notification() (safe
+│       │                            # {{var}} substitution only); get_effective_channels() (CRITICAL types keep IN_APP)
+│       ├── rules.py                  # resolve_effective_rule() (tenant AlertRule, else DEFAULT_ALERT_RULES),
+│       │                            # evaluate_condition() (the ONLY place a comparison is interpreted), cooldown
+│       ├── resolvers.py              # recipients_for_permission() — wraps apps.roles.engine.users_with_permission
+│       ├── channels/                 # base.py (interface), in_app.py, email.py (IMPLEMENTED); push.py (stub only)
+│       ├── tasks.py, periodic_checks.py, digest.py   # plain functions — no Celery anywhere in this project
+│       ├── signals.py                # reacts to Sales/Inventory/Purchasing/Expenses/Returns/Payments/Accounts/
+│       │                            # Login events — never edits any of those apps' own files
+│       ├── management/commands/      # run_periodic_alert_checks, retry_notification_deliveries,
+│       │                            # send_notification_digests, cleanup_notifications — cron-friendly
+│       ├── views/, urls.py, serializers.py, filters.py, admin.py
+│       └── tests/                    # lifecycle, alert rules, permissions, tenant isolation, channels
+│                                      # (incl. on_commit/quiet-hours/retry), preferences, performance,
+│                                      # per-domain signal wiring, security events, digests/cleanup, periodic checks
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -745,6 +768,12 @@ All API routes are versioned under `/api/v1/`.
 | GET    | `/api/v1/reports/payments/` (+ `reconciliation/`), `/api/v1/reports/employees/` | Yes‡ | |
 | GET    | `/api/v1/reports/promotions/` (+ `coupons/`), `/api/v1/reports/loyalty/` (+ `tiers/`) | Yes‡ | |
 | GET    | `/api/v1/reports/branches/` (+ `compare/`) | Yes‡ | |
+| GET    | `/api/v1/notifications/` (+ `{id}/`, `unread-count/`) | self-scoped | `?is_read= ?status= ?severity= ?type= ?entity_type= ?alerts_only= ?date_from= ?date_to=` |
+| POST   | `/api/v1/notifications/{id}/read/`, `read-all/`, `{id}/dismiss/`, `{id}/acknowledge/`, `{id}/resolve/` | self-scoped | Aliased at `/api/v1/alerts/{id}/resolve/`, `/api/v1/alerts/{id}/acknowledge/` |
+| GET/PATCH | `/api/v1/notifications/preferences/` | self-scoped | Quiet hours, digest opt-in, language |
+| PUT    | `/api/v1/notifications/preferences/{notification_type}/` | self-scoped | Per-type channel toggles |
+| GET/POST | `/api/v1/notifications/rules/` | `notifications.rule.view` / `.create` | |
+| GET/PATCH/DELETE | `/api/v1/notifications/rules/{id}/` | `notifications.rule.update` / `.delete` | See `docs/notifications/` for the full reference |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -3281,6 +3310,132 @@ well-formed id belonging to a different tenant 404s (Development Rule
 12), proven by a malicious-cross-tenant-filter test mirroring every
 earlier phase's own such test.
 
+## Notifications & Alerts (Phase 22)
+
+```text
+ERP MODULE (Sales/Inventory/Purchasing/Expenses/Returns/Payments/Accounts)
+    │  post_save signal (apps/notifications/signals.py) — additive only
+    ↓
+NotificationEvent → emit_event() → rule resolution → RBAC recipients
+    ↓
+Notification row(s), one per recipient
+    │
+    ├── IN-APP: the row itself IS the delivery
+    └── EMAIL: NotificationDelivery row, sent via transaction.on_commit,
+               retried by `manage.py retry_notification_deliveries`
+```
+
+Full documentation lives in **`docs/notifications/`** (start at
+`NOTIFICATION_ARCHITECTURE.md`) — this section covers only the
+architecturally significant decisions.
+
+**One model backs both "notifications" and "alerts"** (spec section
+5) — `apps.notifications.models.Notification`. Whether a row is
+"alert-shaped" is derived from `constants.ALERT_TYPES` (a
+`notification_type` set), never a stored boolean — the same "don't add
+a redundant column" reasoning `Promotion.status` already established
+(Development Rule 60).
+
+**No large notification implementations inside ERP business logic**
+(spec section 3) — every hook in `apps/notifications/signals.py` is a
+`post_save` receiver keyed by a STRING model label
+(`sender="inventory.InventoryBalance"`), the exact pattern
+`apps.loyalty.signals`/`apps.promotions.signals` already established in
+Phases 19-20. Zero edits to Sales/Inventory/Purchasing/Expenses/
+Returns/Payments/Accounts' own files. Most hooks detect a status
+transition via `"status" in (update_fields or ())` before comparing the
+new value — every observed service function already calls
+`.save(update_fields=[...,"status",...])` on its own transitions,
+confirmed by inspection before writing a single signal.
+
+**Deduplication uses TWO different mechanisms for two different
+shapes** (spec sections 11-13, 49, 65): a partial-unique `dedup_key`
+(ACTIVE rows only) for a CONTINUOUS CONDITION this app can also
+affirmatively resolve (`LOW_STOCK`/`OUT_OF_STOCK`/`*_APPROVAL_REQUIRED`
+— replenishing stock or approving a PO auto-resolves every recipient's
+copy at once); an unconditional-unique, day-bucketed `source_event_id`
+for a ONE-SHOT event or a RECURRING-BUT-THROTTLED reminder
+(`PROMOTION_ENDING_SOON`/`COUPON_NEAR_LIMIT`/failed-login `SECURITY_ALERT`)
+that nothing ever explicitly resolves. Using `dedup_key` for the second
+shape would have been a real bug — the alert would notify once, ever,
+and then silently never fire again.
+
+**"My inbox is mine" — manual actions are always per-recipient; only
+automatic resolution is shared.** `emit_event` fans out one row per
+qualifying recipient; read/dismiss/acknowledge/resolve only ever touch
+the CALLER's own row (no extra RBAC permission needed — see below). Only
+the underlying condition clearing (stock replenished, a PO approved)
+closes every recipient's copy of that alert at once, via
+`services.resolve_by_dedup_key`.
+
+**RBAC decides recipients — never a role name, never a blind
+broadcast** (spec sections 53, 91). `apps.roles.engine.
+users_with_permission(tenant, code)` (a new, PURELY ADDITIVE function on
+Phase 04's own engine — the reverse of `has_permission`) resolves "every
+active member holding this permission" for an `AlertRule`'s
+`recipient_permission_code`. Because `STORE_OWNER` holds every
+non-platform permission by design, the owner is a legitimate recipient
+of nearly everything by construction — a deliberate trade-off (not a
+bug), mitigated by `NotificationTypePreference` letting anyone,
+including the owner, unsubscribe from a type they find noisy, rather
+than this app hard-coding a role-name exception.
+
+**AlertRule — one per (business, event_type), relational fields over
+JSON where it matters** (spec section 30): `severity`/`priority`/
+`threshold_value`/`comparison`/`recipient_permission_code`/
+`cooldown_minutes` are real columns; only `channels` (a short, flat list
+of enum values) is JSON. No row is required to exist — `rules.
+resolve_effective_rule()` falls back to a built-in `DEFAULT_ALERT_RULES`
+catalog when a tenant hasn't configured its own, the same "row optional,
+code supplies the default" precedent `InventorySettings` established in
+Phase 08. `AlertRule.clean()` validates `recipient_permission_code`
+against the real `Permission` catalog and `channels` against
+`constants.IMPLEMENTED_CHANNELS` — never an arbitrary Python/SQL
+condition anywhere on this model (spec section 83).
+
+**No Celery — plain functions + management commands, exactly Loyalty's
+own precedent.** No task queue exists anywhere in this project;
+`apps/notifications/tasks.py` holds plain, directly-callable functions
+(`deliver_email`, `retry_failed_deliveries`, `run_periodic_alert_checks`,
+`send_daily_digest`/`send_weekly_digest`, `cleanup_expired_notifications`),
+called both by `transaction.on_commit` at dispatch time AND by a
+management command a cron entry runs — the identical shape
+`apps.loyalty.services.expiration.expire_points_for_tenant` already
+established in Phase 20.
+
+**Transaction safety** (spec section 80): the actual email send is
+scheduled via `transaction.on_commit` inside `emit_event` — it never
+fires until the CALLER's own transaction (a sale confirmation, an
+expense approval, ...) has actually committed, and any failure inside it
+is caught and recorded on a `NotificationDelivery` row, never raised
+back into the business transaction that triggered it.
+
+**Security alerts are limited to what this ERP's auth system actually
+supports** (spec section 24) — 5 consecutive failed logins and a
+password change, both self-notifying the affected user across every
+tenant they belong to. "New login/device" and generic "suspicious
+access" are NOT implemented: no device-fingerprint system exists
+anywhere in this project. Customer-facing Loyalty notifications (reward
+earned/redeemed, points expiring, tier changed) are catalog-only for the
+same kind of reason — `Customer` (Phase 11) has no authentication/inbox
+anywhere in this ERP yet, so there is no recipient to deliver into;
+deferred to the future customer-portal/e-commerce phase, documented in
+`docs/notifications/NOTIFICATION_TYPES.md` rather than silently skipped.
+
+**Accounting integrity check is a thin wrapper, never a competing
+calculation** — `periodic_checks.check_accounting_integrity` calls
+Phase 17's own `balance_sheet()` and reads its already-computed
+`is_balanced` flag; it never recomputes Assets/Liabilities/Equity
+itself, and never auto-corrects a real imbalance (spec section 23).
+
+**Retention is category-based, never unlimited** (spec sections 76-77):
+180 days for ordinary notifications, 365 days for CRITICAL types
+(security/accounting-integrity/system), an explicit `expires_at` always
+honored first. Hard-deleted by `manage.py cleanup_notifications` — a
+notification is an inbox record, not the accounting/audit record of the
+underlying event (which stays exactly as durable as its OWN owning
+phase already makes it).
+
 ## Docker
 
 ```bash
@@ -3750,6 +3905,52 @@ These apply to every phase, not just this one:
     .advanced.view")`) and conditionally including that slice in the
     response dict — never by branching on a role name, and never by
     building a second, separate endpoint for the same data.
+70. A later phase that needs "who holds permission X in this tenant" —
+    the REVERSE of an earlier phase's own `has_permission(user, tenant,
+    code)` — adds that reverse-lookup function directly to the earlier
+    phase's own engine module (`apps.roles.engine.
+    users_with_permission`), purely additively, rather than
+    re-implementing RBAC role/membership resolution a second time inside
+    the new app. This is the same treatment `seed_rbac.py`'s catalog
+    already receives every single phase (extended, never forked) —
+    "reuse existing systems" applies to a phase's CODE, not only its
+    data.
+71. Deduplicating a repeatable event needs two DIFFERENT mechanisms
+    depending on its shape, and picking the wrong one is a real bug, not
+    a style choice: a CONTINUOUS CONDITION this app can also
+    affirmatively resolve (stock is low, an approval is pending) uses a
+    dedup key scoped to "while ACTIVE only" (a partial unique index), so
+    resolving it (manually or automatically) genuinely reopens the door
+    to a future new alert; a ONE-SHOT event or a RECURRING-BUT-THROTTLED
+    reminder that nothing ever explicitly resolves (a payment failing, a
+    promotion ending soon reminded once a day) needs an UNCONDITIONAL
+    unique idempotency key that embeds its own time bucket — using the
+    "while ACTIVE only" kind for this second shape would silently notify
+    exactly once, ever, since nothing would ever move that row out of
+    ACTIVE to let a later occurrence back in.
+72. Per-recipient fan-out of a single underlying event (one `Notification`
+    row created per qualifying user) means "acknowledge/dismiss/resolve"
+    has two possible meanings — closing MY OWN copy, or closing the
+    underlying condition for EVERYONE who was notified about it. Absent
+    a spec requirement to reconcile them, the correct default is: manual
+    actions by a specific recipient only ever touch THAT recipient's own
+    row (an inbox is personal, like email), while only an AUTOMATIC
+    resolution (the real-world condition clearing, detected by the
+    system itself) is allowed to close every recipient's copy at once —
+    building a shared "read/dismissed-by-N-viewers" join table for a
+    system that already has real per-recipient rows would be solving a
+    problem this data model doesn't have.
+73. When a role's own blanket permission grant (e.g. `STORE_OWNER` holds
+    every non-platform permission) would make that role technically
+    "correct" to notify about nearly everything, the fix is never a
+    role-name exception carved into the recipient-resolution code (that
+    would violate "RBAC only, never hard-coded roles" for the sake of
+    notification volume). The fix is to make sure the AFFECTED user
+    already has a self-service way to quiet a specific notification type
+    they don't want (a per-type preference toggle) — pushing the
+    "don't spam me" decision to the person being spammed, who alone
+    knows whether they actually consider it spam, rather than the
+    system silently deciding on a role's behalf.
 
 ## Current Phase
 
@@ -3776,6 +3977,46 @@ query parameter; and query-count-bounded, DB-aggregated selectors proven
 under a 40-order dataset never to regress into N+1). No AI/ML analytics,
 saved report preferences/scheduling, XLSX/PDF export, or per-branch
 row-level RBAC scoping exist yet — Phase 21 built the reporting
-foundation those future enhancements may extend. Do not start
-implementing later-phase modules against this foundation without
-confirming the plan.
+foundation those future enhancements may extend.
+
+**Phase 22 — Notifications & Alerts** is complete (see the Phase 22
+report for full details: one `Notification` model backing both plain
+notifications and alerts, alert-shaped derived from `notification_type`
+rather than a stored boolean; a signal-driven event pipeline
+(`NotificationEvent` -> `emit_event()` -> rule resolution -> RBAC
+recipients -> per-recipient rows -> channels) with zero edits to any
+observed app's own files, mirroring Loyalty/Promotions' own signal
+precedent; two distinct, correctly-chosen deduplication mechanisms
+(partial-unique `dedup_key` for resolvable conditions, day-bucketed
+`source_event_id` for one-shot/recurring-throttled events); `AlertRule`
+with relational fields for everything except its channel list, falling
+back to a built-in default catalog when no tenant override exists;
+`apps.roles.engine.users_with_permission` added purely additively as the
+reverse of `has_permission`, so recipient resolution is RBAC-driven, not
+role-name-driven, everywhere; a new `InAppChannel`/`EmailChannel`
+(implemented) and `PushChannel` (interface-only stub) behind a common
+`NotificationChannel` abstraction, with bounded email retries and
+quiet-hours deferral, all delivery scheduled via `transaction.on_commit`
+so an external provider failure can never break the business transaction
+that triggered it; plain-function `tasks.py` + four management commands
+in place of a task queue this project doesn't have, matching Loyalty's
+own established precedent; live wiring across Inventory (low/out-of-
+stock with correct auto-resolution), Sales (large sale/discount,
+cancellation), Payments (failure/refund), Purchasing (approval/received/
+cancelled), Expenses (approval/approved/rejected), Returns (approval/
+high-value/refund-completed), Accounting (integrity check, a thin Phase
+17 wrapper), Promotions (ending-soon/coupon-near-limit, periodic), and
+Accounts (failed-login streak/password-changed security alerts,
+self-notifying); self-scoped mailbox/preferences endpoints needing no
+RBAC permission beyond tenant membership, with a fully RBAC-gated
+`AlertRule` management API; category-based retention (180/365 days) with
+a cleanup command. Customer-facing Loyalty notifications and every
+`*_DUE`/`*_OVERDUE` financial type are catalog-only, documented and
+data-justified (no customer inbox, no due-date field anywhere in this
+ERP) rather than approximated; SMS/WhatsApp/real push delivery, a
+tenant-configurable retention policy, and multi-language template
+translations are not implemented — Phase 22 built the notification
+foundation those future enhancements may extend.
+
+Do not start implementing later-phase modules against this foundation
+without confirming the plan.
