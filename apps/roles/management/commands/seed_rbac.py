@@ -235,6 +235,16 @@ CATALOG = [
     # integrity/system) — see apps/notifications/constants.py's DEFAULT_ALERT_RULES.
     ("notifications", "notification", [A.VIEW, A.MANAGE]),
     ("notifications", "rule", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 22
+    # Phase 23 — one resource covers the whole apps.documents module (File
+    # is an internal building block, never its own permission — see
+    # apps/documents/DOCUMENT_ARCHITECTURE.md). `.upload`/`.delete` also
+    # gate the generic Attachment API (registry.py) for entities with no
+    # attachment mechanism of their own; Product images (`products.media`),
+    # Expense receipts (`expenses.attachment`), and Employee documents
+    # (`employees.document`) keep using THEIR OWN already-seeded
+    # permissions for the same actions on their own upload paths — never
+    # duplicated here (Development Rule 101/102).
+    ("documents", "document", [A.VIEW, A.UPLOAD, A.DOWNLOAD, A.UPDATE, A.DELETE, A.GENERATE, A.MANAGE]),
     ("integrations", "integration", [A.VIEW, A.MANAGE]),
     ("settings", "setting", [A.VIEW, A.UPDATE]),
 ]
@@ -424,6 +434,16 @@ SYSTEM_ROLES = [
             "notifications.rule.view",
             "notifications.rule.create",
             "notifications.rule.update",
+            # Phase 23 — day-to-day document handling (uploading supplier/
+            # customer files, generating invoices/receipts/credit notes) IS
+            # a manager-level task; `.delete`/`.manage` stay Owner-tier, the
+            # same boundary this catalog applies to every other destructive/
+            # administrative action on shared records.
+            "documents.document.view",
+            "documents.document.upload",
+            "documents.document.download",
+            "documents.document.update",
+            "documents.document.generate",
         ],
     ),
     (
@@ -466,6 +486,12 @@ SYSTEM_ROLES = [
             # Phase 22 — read visibility into how inventory/purchasing alert
             # rules (low stock, purchase approval, ...) are configured.
             "notifications.rule.view",
+            # Phase 23 — receiving/attaching supplier invoices and generating
+            # purchase order PDFs IS this role's own operational job.
+            "documents.document.view",
+            "documents.document.upload",
+            "documents.document.download",
+            "documents.document.generate",
         ],
     ),
     (
@@ -524,6 +550,14 @@ SYSTEM_ROLES = [
             # rules (large discount, high-value return, promotion ending, ...)
             # are configured.
             "notifications.rule.view",
+            # Phase 23 — generating/downloading invoices, receipts, and
+            # credit notes for a sale/return IS this role's own job;
+            # uploading a customer document too. `.delete`/`.manage` stay
+            # Owner-tier.
+            "documents.document.view",
+            "documents.document.upload",
+            "documents.document.download",
+            "documents.document.generate",
         ],
     ),
     (
@@ -559,6 +593,11 @@ SYSTEM_ROLES = [
             # Phase 21 — the ordinary (non-advanced — never profit/full-accounting, spec
             # section 68) dashboard only; no domain-specific report resource.
             "reports.dashboard.view",
+            # Phase 23 — printing/reprinting the receipt for a sale they just
+            # rang up IS this role's own job; never upload/update/delete/manage.
+            "documents.document.view",
+            "documents.document.download",
+            "documents.document.generate",
             *_all_codes(
                 ("pos", "session"),  # Phase 13 — opening/closing their own shift
                 ("pos", "cart"),  # Phase 13 — day-to-day cart operations
@@ -628,6 +667,20 @@ SYSTEM_ROLES = [
             # configured; `.create`/`.update`/`.delete` stay Owner/Manager-tier.
             "notifications.notification.manage",
             "notifications.rule.view",
+            # Phase 23 — the accountant is this project's senior financial-
+            # document role: generating/managing invoices, receipts, credit
+            # notes, and accounting/expense documents, including deleting a
+            # mistaken upload — `.manage` (bulk/administrative document
+            # operations) stays with the accountant here specifically
+            # because financial-document integrity is this role's job,
+            # mirroring its own `accounting.*`/`reports.financial` authority.
+            "documents.document.view",
+            "documents.document.upload",
+            "documents.document.download",
+            "documents.document.update",
+            "documents.document.delete",
+            "documents.document.generate",
+            "documents.document.manage",
         ],
     ),
     (

@@ -16,6 +16,8 @@ why); use `?status=active` instead.
 from django.shortcuts import get_object_or_404
 from rest_framework import filters, mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -73,6 +75,7 @@ class ProductViewSet(
             "activate": "products.product.activate",
             "deactivate": "products.product.archive",
             "images": "products.media.manage",
+            "upload_image": "products.media.manage",
             "remove_image": "products.media.manage",
             "set_primary_image": "products.media.manage",
             "suppliers": "suppliers.product.view",  # Phase 09 — a different gate than plain product visibility
@@ -195,6 +198,21 @@ class ProductViewSet(
             image_url=serializer.validated_data["image_url"],
             alt_text=serializer.validated_data.get("alt_text", ""),
             sort_order=serializer.validated_data.get("sort_order", 0),
+        )
+        return Response(ProductImageSerializer(image).data, status=201)
+
+    @action(detail=True, methods=["post"], url_path="images/upload", parser_classes=[MultiPartParser, FormParser])
+    def upload_image(self, request, public_id=None):
+        """Phase 23's own upload path — `POST /api/v1/products/{id}/images/upload/`,
+        multipart (`file`, optional `alt_text`/`sort_order`), alongside
+        the unchanged JSON `image_url` path above (spec sections 15, 56)."""
+        product = self.get_object()
+        uploaded_file = request.data.get("file")
+        if uploaded_file is None:
+            raise ValidationError({"file": "This field is required."})
+        image = ProductService.add_image_file(
+            product=product, uploaded_by=request.user, uploaded_file=uploaded_file,
+            alt_text=request.data.get("alt_text", ""), sort_order=int(request.data.get("sort_order", 0) or 0),
         )
         return Response(ProductImageSerializer(image).data, status=201)
 

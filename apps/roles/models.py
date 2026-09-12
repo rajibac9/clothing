@@ -105,6 +105,10 @@ class PermissionAction(models.TextChoices):
     # the same 2-segment-to-3-segment reshaping already applied to
     # `pos.discount.apply`/`purchasing.purchase_order.export` in earlier phases).
     REDEEM = "redeem", "Redeem"  # Phase 20 — spending loyalty points, distinct from ADJUST (staff-driven correction)
+    DOWNLOAD = "download", "Download"  # Phase 23 — actual file bytes, distinct from VIEW (metadata/listing)
+    # GENERATE already exists above (Phase 16) — `documents.document.generate`
+    # (Phase 23, producing a new invoice/receipt/PO/credit-note PDF) reuses
+    # it unchanged rather than defining a second, redundant value.
 
 
 class Permission(models.Model):

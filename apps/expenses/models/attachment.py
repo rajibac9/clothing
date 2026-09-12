@@ -22,6 +22,12 @@ Not its own `TenantOwnedModel`/ledger-style direct tenant FK — like
 `SalesOrderLine`/`POSCartItem`, tenant is reached via `expense.tenant`
 (a plain FK-chain property), since an attachment is never queried
 independently of its owning Expense at any real scale.
+
+`file` (Phase 23, apps.documents) is the OPTIONAL alternative to
+`file_url` added by the new upload/storage system — see
+`apps.products.models.ProductImage`'s own docstring for the identical
+"both paths coexist permanently" reasoning. A new upload always ends up
+PRIVATE (an expense receipt is never e-commerce-facing).
 """
 
 from django.db import models
@@ -30,7 +36,11 @@ from django.db import models
 class ExpenseAttachment(models.Model):
     expense = models.ForeignKey("expenses.Expense", on_delete=models.CASCADE, related_name="attachments")
 
-    file_url = models.URLField(max_length=500)
+    file_url = models.URLField(max_length=500, blank=True, help_text="Set for a legacy externally-hosted file — blank when `file` is set instead.")
+    file = models.ForeignKey(
+        "documents.File", null=True, blank=True, on_delete=models.PROTECT, related_name="expense_attachments",
+        help_text="Set when this attachment was uploaded through the ERP (Phase 23) — blank when `file_url` is set instead.",
+    )
     file_name = models.CharField(max_length=255, blank=True)
     file_type = models.CharField(max_length=100, blank=True, help_text="MIME type, client-supplied — validated, never trusted blindly.")
     file_size = models.PositiveIntegerField(null=True, blank=True, help_text="Bytes, client-supplied — validated against a ceiling.")
@@ -41,7 +51,13 @@ class ExpenseAttachment(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["expense"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(file_url__gt="", file__isnull=True) | models.Q(file_url="", file__isnull=False)),
+                name="expense_attachment_exactly_one_source",
+            ),
+        ]
+        indexes = [models.Index(fields=["expense"]), models.Index(fields=["file"])]
 
     def __str__(self):
         return f"Attachment for {self.expense_id} ({self.file_name or self.file_url})"

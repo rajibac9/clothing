@@ -169,10 +169,17 @@ class ProductVariantImage(models.Model):
     simpler than a generic relation, and the two never need to be
     queried together as one collection. Same is_primary pattern as
     ProductImage (and Branch/Warehouse's is_default, Phase 05).
+
+    `file` (Phase 23, apps.documents) mirrors `ProductImage.file` exactly
+    — see that model's own docstring for the full reasoning.
     """
 
     variant = models.ForeignKey(ProductVariant, on_delete=models.CASCADE, related_name="images")
-    image_url = models.URLField()
+    image_url = models.URLField(blank=True, help_text="Set when this image is an externally-hosted URL — blank when `file` is set instead.")
+    file = models.ForeignKey(
+        "documents.File", null=True, blank=True, on_delete=models.PROTECT, related_name="product_variant_images",
+        help_text="Set when this image was uploaded through the ERP (Phase 23) — blank when `image_url` is set instead.",
+    )
     alt_text = models.CharField(max_length=255, blank=True)
     sort_order = models.PositiveIntegerField(default=0)
     is_primary = models.BooleanField(default=False)
@@ -184,8 +191,22 @@ class ProductVariantImage(models.Model):
             models.UniqueConstraint(
                 fields=["variant"], condition=models.Q(is_primary=True), name="unique_primary_image_per_variant"
             ),
+            models.CheckConstraint(
+                condition=(models.Q(image_url__gt="", file__isnull=True) | models.Q(image_url="", file__isnull=False)),
+                name="variant_image_exactly_one_source",
+            ),
         ]
-        indexes = [models.Index(fields=["variant"])]
+        indexes = [models.Index(fields=["variant"]), models.Index(fields=["file"])]
 
     def __str__(self):
         return f"Image for {self.variant} (#{self.sort_order})"
+
+    @property
+    def resolved_url(self):
+        if self.image_url:
+            return self.image_url
+        if self.file_id:
+            from apps.documents.selectors import public_url_for
+
+            return public_url_for(self.file)
+        return ""

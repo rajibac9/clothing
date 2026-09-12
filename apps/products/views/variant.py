@@ -15,6 +15,8 @@ variant's product.
 from django.shortcuts import get_object_or_404
 from rest_framework import filters, mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -66,6 +68,7 @@ class ProductVariantViewSet(
             "activate": "products.variant.activate",
             "deactivate": "products.variant.archive",
             "images": "products.variant_media.manage",
+            "upload_image": "products.variant_media.manage",
             "remove_image": "products.variant_media.manage",
             "set_primary_image": "products.variant_media.manage",
             "suppliers": "suppliers.product.view",  # Phase 09
@@ -164,6 +167,19 @@ class ProductVariantViewSet(
             image_url=serializer.validated_data["image_url"],
             alt_text=serializer.validated_data.get("alt_text", ""),
             sort_order=serializer.validated_data.get("sort_order", 0),
+        )
+        return Response(ProductVariantImageSerializer(image).data, status=201)
+
+    @action(detail=True, methods=["post"], url_path="images/upload", parser_classes=[MultiPartParser, FormParser])
+    def upload_image(self, request, public_id=None):
+        """Phase 23's own upload path — mirrors `ProductViewSet.upload_image` exactly."""
+        variant = self.get_object()
+        uploaded_file = request.data.get("file")
+        if uploaded_file is None:
+            raise ValidationError({"file": "This field is required."})
+        image = ProductVariantService.add_image_file(
+            variant=variant, uploaded_by=request.user, uploaded_file=uploaded_file,
+            alt_text=request.data.get("alt_text", ""), sort_order=int(request.data.get("sort_order", 0) or 0),
         )
         return Response(ProductVariantImageSerializer(image).data, status=201)
 

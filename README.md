@@ -351,7 +351,7 @@ ERPFORNEPAL/
 │       └── tests/                    # per-domain correctness-against-source, zero-division safety, tenant
 │                                      # isolation (incl. malicious cross-tenant filter ids), RBAC (incl. the
 │                                      # Cashier-never-sees-profit requirement), query-count/performance
-│   └── notifications/             # Phase 22 — event-driven notifications/alerts; ONE Notification model backs
+│   ├── notifications/             # Phase 22 — event-driven notifications/alerts; ONE Notification model backs
 │       │                          # both (spec section 5) — alert-shaped is DERIVED from notification_type
 │       │                          # (constants.ALERT_TYPES), never a stored boolean
 │       ├── models/                   # notification.py, rule.py (AlertRule), preference.py (NotificationSettings
@@ -374,6 +374,33 @@ ERPFORNEPAL/
 │       └── tests/                    # lifecycle, alert rules, permissions, tenant isolation, channels
 │                                      # (incl. on_commit/quiet-hours/retry), preferences, performance,
 │                                      # per-domain signal wiring, security events, digests/cleanup, periodic checks
+│   └── documents/                 # Phase 23 — File (metadata, never bytes in Postgres) + Document (a business
+│       │                          # record referencing a file) + Attachment (generic, allowlisted) + StorageUsage
+│       ├── models/                   # file.py, document.py (Document, DocumentFile version history),
+│       │                            # attachment.py (GenericForeignKey, registry-gated), quota.py (StorageUsage)
+│       ├── choices.py, constants.py
+│       ├── storage.py                # StorageBackend ABC + LocalStorageBackend — PRIVATE_STORAGE_ROOT (never a
+│       │                            # URL pattern anywhere) vs PUBLIC_MEDIA_ROOT, S3/R2-ready
+│       ├── validators.py             # real byte-signature sniffing + Pillow dimension checks — never trust
+│       │                            # Content-Type/extension alone
+│       ├── services.py               # upload_file() — the ONE insert point (quota-reserve -> storage write ->
+│       │                            # File row); generate_thumbnail(); generate_*_document() (thin PDF wrappers,
+│       │                            # idempotent per source record); is_file_referenced()/soft_delete_file()
+│       ├── document_generators.py    # reportlab — invoice/receipt/PO/credit-note rendering, reuses source
+│       │                            # records' OWN totals and numbering, never a second calculation
+│       ├── registry.py               # ATTACHABLE entity allowlist (Supplier/Customer/PurchaseOrder/
+│       │                            # GoodsReceipt/BusinessProfile) — never Expense/Employee (they already
+│       │                            # have their own attachment model)
+│       ├── resolvers.py, selectors.py, filters.py
+│       ├── tasks.py                  # plain functions — cleanup_deleted_files, cleanup_expired_temporary_
+│       │                            # documents, detect_orphan_files (report-only) — no Celery, cron-friendly
+│       ├── management/commands/      # cleanup_documents --deleted/--temporary/--orphans
+│       ├── views/, urls.py, serializers.py, admin.py
+│       └── tests/                    # uploads, permissions, tenant isolation, file validation (incl. disguised/
+│                                      # fake-content rejection), document generation (incl. financial-integrity/
+│                                      # idempotency), storage (incl. simulated outage), security (path traversal/
+│                                      # IDOR/inline-rendering), product media, generic attachments, quota (incl.
+│                                      # real-thread concurrency)
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -774,6 +801,11 @@ All API routes are versioned under `/api/v1/`.
 | PUT    | `/api/v1/notifications/preferences/{notification_type}/` | self-scoped | Per-type channel toggles |
 | GET/POST | `/api/v1/notifications/rules/` | `notifications.rule.view` / `.create` | |
 | GET/PATCH/DELETE | `/api/v1/notifications/rules/{id}/` | `notifications.rule.update` / `.delete` | See `docs/notifications/` for the full reference |
+| GET/POST | `/api/v1/documents/` (+ `{id}/`, `{id}/download/`, `{id}/finalize\|cancel\|archive/`) | `documents.document.*` | `?document_type= ?status= ?entity_type= ?entity_id= ?search= ?date_from= ?date_to=` |
+| POST | `/api/v1/documents/generate/` | `documents.document.generate` | Invoice/receipt/PO/credit-note PDFs from existing sales/purchase/return records |
+| GET | `/api/v1/documents/storage-usage/` | `documents.document.view` | |
+| GET/POST/DELETE | `/api/v1/attachments/` (+ `{id}/`) | entity's own `.view` + `documents.document.upload/.delete` | Supplier/Customer/PurchaseOrder/GoodsReceipt/BusinessProfile — see `docs/documents/` |
+| POST | `/api/v1/products/{id}/images/upload/`, `/api/v1/variants/{id}/images/upload/` | `products.media.manage` / `products.variant_media.manage` | Multipart upload alongside the existing `image_url` JSON path |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -3436,6 +3468,122 @@ notification is an inbox record, not the accounting/audit record of the
 underlying event (which stays exactly as durable as its OWN owning
 phase already makes it).
 
+## Documents & File Management (Phase 23)
+
+```text
+ERP MODULE                                 apps.documents.services
+(Products/Suppliers/Sales/Purchasing/...)         │
+    │                                       (the ONE insert point)
+    v                                              │
+File (metadata) + physical bytes    <───────────────┘
+    │        in PRIVATE_STORAGE_ROOT or PUBLIC_MEDIA_ROOT — never both
+    ├── Document       (invoices/receipts/POs/credit notes/uploads)
+    ├── Attachment      (generic — Supplier/Customer/PO/GoodsReceipt/Business)
+    └── ProductImage.file / ProductVariantImage.file   (Phase 06/07, extended)
+```
+
+Full documentation lives in **`docs/documents/`** (start at
+`DOCUMENT_ARCHITECTURE.md`) — this section covers only the
+architecturally significant decisions.
+
+**Database stores metadata; storage stores bytes — never the other way
+round** (spec section 2). `apps.documents.storage.StorageBackend` is the
+one abstraction every upload/download goes through
+(`LocalStorageBackend` today; an `S3StorageBackend` slots in later with
+zero change to any caller — spec section 25).
+
+**TWO storage roots, never one — the load-bearing security decision of
+this phase** (spec sections 2-3, 31-34): `PUBLIC_MEDIA_ROOT` (product
+images, served directly under `PUBLIC_MEDIA_URL`) and
+`PRIVATE_STORAGE_ROOT` (every business document — invoices, receipts,
+supplier/customer/employee files), which is NEVER wired into any
+urlpattern anywhere in this project. The only way a private file's bytes
+ever leave the server is `views.py` streaming an authenticated
+`FileResponse` after tenant + RBAC + object checks.
+
+**Three prior phases already had a "file reference" model, all
+URL-only, all explicitly deferring real upload handling to this exact
+phase** — `ProductImage`/`ProductVariantImage` (Phase 06/07),
+`ExpenseAttachment` (Phase 16), `EmployeeDocument` (Phase 18). Rather
+than replacing any of them, this phase adds an OPTIONAL `file` FK
+(pointing at the new `File` model) to each, alongside their existing URL
+field — both paths coexist permanently, enforced by a `CheckConstraint`
+requiring exactly one. The service/view layer is fully wired for
+Product images (a new `POST /products/{id}/images/upload/` multipart
+endpoint); `ExpenseAttachment`/`EmployeeDocument` get the schema only
+this phase (their own upload endpoint is documented, deliberate future
+work — see `DOCUMENT_ARCHITECTURE.md`) — Development Rule 101/102's
+"do not rewrite/duplicate an existing module" applied to a schema
+decision, not just to code.
+
+**A NEW generic `Attachment` model, allowlisted server-side, for every
+entity with no attachment mechanism yet** (Supplier, Customer,
+PurchaseOrder, GoodsReceipt, BusinessProfile — `registry.py`) — spec
+section 10's own explicit warning ("never assume that knowing an object
+ID grants access") is satisfied by requiring `entity_type`/`entity_id`
+on EVERY call including DELETE, resolving the owning object through its
+OWN tenant-scoped lookup every time, and requiring TWO permissions
+(the entity's own `.view`, AND `documents.document.upload`/`.delete`) —
+mirroring Phase 21's own "separate `.export` permission on top of
+`.view`" precedent. `Expense`/`Employee` are deliberately excluded from
+this allowlist — they already have their own attachment mechanism.
+
+**Real byte-signature validation, never Content-Type/extension alone**
+(spec sections 19, 23): `validators.py` sniffs magic numbers against a
+strict allowlist and, for images, re-verifies with Pillow (format +
+dimensions) — a `.jpg` that isn't actually a JPEG is rejected regardless
+of what its extension or the client's `Content-Type` header claimed.
+
+**Storage keys are always server-generated, never the client's filename**
+(spec sections 26-27, 66): `tenant/<tenant public_id>/<uuid4>.<ext>` —
+path traversal is structurally impossible since no path segment is ever
+built from user input.
+
+**PDF generation is a thin renderer, never a second calculation**
+(spec sections 35-42, Development Rule 67's continuation): every
+generator (`document_generators.py`, reportlab) reads an ALREADY-
+CONFIRMED business record's own already-computed totals/lines —
+`SalesOrder.total_amount`, `PurchaseOrderLine.line_total`,
+`SalesReturn.total_refund_amount`. Numbering reuses the SOURCE record's
+own number (`order_number`/`po_number`/`return_number`) — this project
+has never had a separate Invoice model, so inventing a parallel `INV-`
+sequence would itself violate spec section 41's "never generate document
+numbers independently in multiple modules". Generation is idempotent per
+source record (regenerating returns the existing FINAL document, never a
+duplicate) and gated by the same lifecycle preconditions the source
+record's own status machine already enforces (can't invoice a draft
+sale, can't credit-note an incomplete return).
+
+**Immutable financial documents** (spec sections 45-46): a generated
+document is created directly `FINAL`; `replace_document_file` refuses
+outright once a document reaches `FINAL`/`CANCELLED`/`ARCHIVED` — a
+correction is a new document, never an edit of the original PDF's bytes.
+`DocumentFile` (a version-history through-table) exists for the
+DRAFT/GENERATED documents that genuinely do need controlled
+regeneration.
+
+**Storage quota, locked under `select_for_update()`** (spec sections
+64-65) — one `StorageUsage` row per business, reserved BEFORE the
+storage write and released on any failure; proven under real concurrent
+threads (mirroring Loyalty's own Phase 20 concurrency-test pattern) that
+5 simultaneous uploads against room for exactly one never let more than
+one through.
+
+**Soft delete + a grace period, never an immediate hard delete** (spec
+sections 61-63): a removed file is marked `DELETED` and its quota
+released immediately, but its storage bytes survive
+`DELETED_FILE_GRACE_PERIOD_DAYS` (7) — and are only then physically
+removed if STILL unreferenced by anything (`services.
+is_file_referenced`, checked across every referrer model explicitly).
+Only `REPORT_DOCUMENT` (a disposable export) is exempt, expiring
+immediately past its own shorter retention window.
+
+**Security**: every filter/lookup is tenant-scoped before it ever
+reaches a `File`/`Document`/`Attachment` row — a well-formed id from
+another tenant 404s (Development Rule 12). `?inline=true` on a download
+is honored ONLY for an actual image; a PDF/CSV/DOCX always forces a
+download, closing off inline-rendering-as-stored-content risk.
+
 ## Docker
 
 ```bash
@@ -3951,6 +4099,39 @@ These apply to every phase, not just this one:
     "don't spam me" decision to the person being spammed, who alone
     knows whether they actually consider it spam, rather than the
     system silently deciding on a role's behalf.
+74. When an earlier phase's own model already has a "this record has a
+    file" field but explicitly deferred REAL upload handling to a named
+    future phase (`ProductImage.image_url`/`ExpenseAttachment.file_url`/
+    `EmployeeDocument.file_url`'s own Phase 06/16/18 docstrings each say
+    so), that later phase does not replace the field or migrate existing
+    rows onto a new mechanism — it adds an OPTIONAL, additional field
+    (here, `file`) alongside the original, enforced to be mutually
+    exclusive with it via a `CheckConstraint`, so both the legacy path
+    and the new one produce a row of the identical shape indefinitely.
+    Serializers read back through the field that's actually set (a
+    `resolved_url`-style property/`to_representation` override) so every
+    existing caller keeps working whether a row was created the old way
+    or the new way.
+75. A later phase adding a NEW capability to several already-complete,
+    already-tested earlier-phase models (here: real file upload for
+    `ProductImage`/`ProductVariantImage`/`ExpenseAttachment`/
+    `EmployeeDocument`) does not have to wire the full service+view
+    layer for all of them in one pass to be honestly "done" — extending
+    the SCHEMA identically across all four (so none of them is a second-
+    class citizen going forward) while wiring the service/view layer
+    only for the one(s) with the clearest immediate payoff, and
+    explicitly documenting the rest as deliberate, schema-ready future
+    work, is a legitimate scope decision as long as it's stated plainly
+    rather than left to be discovered.
+76. A storage/media subsystem needs at least TWO isolated roots
+    (public vs private), never one bucket/directory with per-object
+    visibility flags layered on top — a flag can be set wrong; a
+    filesystem path that is never wired into any URL pattern at all
+    cannot leak no matter what any row's metadata says. The private root
+    should be structurally unreachable (no urlpattern, ever) rather than
+    merely access-controlled at the application layer, so a bug in the
+    authorization check can narrow what a request can do but can never
+    turn "not servable at all" into "servable."
 
 ## Current Phase
 
@@ -4017,6 +4198,38 @@ ERP) rather than approximated; SMS/WhatsApp/real push delivery, a
 tenant-configurable retention policy, and multi-language template
 translations are not implemented — Phase 22 built the notification
 foundation those future enhancements may extend.
+
+**Phase 23 — Documents & File Management** is complete (see the Phase 23
+report for full details: a `StorageBackend` abstraction
+(`LocalStorageBackend` today, S3/R2-ready) over TWO structurally
+isolated roots — `PUBLIC_MEDIA_ROOT` (served) and `PRIVATE_STORAGE_ROOT`
+(never wired into any urlpattern anywhere in this project); `File`
+(metadata only, real byte-signature + Pillow-verified validation,
+SHA-256 checksums, server-generated UUID storage keys, never the client's
+filename), `Document` (a business record with a `DocumentStatus`
+lifecycle and a `DocumentFile` version history), and a generic,
+allowlist-gated `Attachment` model for Supplier/Customer/PurchaseOrder/
+GoodsReceipt/BusinessProfile documents — deliberately excluding Expense/
+Employee, which keep their own Phase 16/18 attachment models, now
+additively extended with an optional `file` FK sitting alongside their
+existing `file_url`, exactly like `ProductImage`/`ProductVariantImage`
+(Phase 06/07) were; a real multipart upload endpoint for product/variant
+images (`POST /images/upload/`) alongside the unchanged legacy
+`image_url` JSON path, both rendering identically to every existing
+caller; thumbnail generation (Pillow, ≤300×300); PDF generation
+(reportlab) for invoices/receipts/purchase orders/credit notes that
+reads an already-confirmed source record's own already-computed totals
+and reuses ITS OWN number (`order_number`/`po_number`/`return_number`) —
+never a second calculation or a competing numbering sequence — generated
+directly `FINAL` and never editable in place; per-business storage
+quota locked under `select_for_update()`, proven under real concurrent
+threads; soft-delete + a 7-day grace period for removed files, orphan
+detection as a report (never an automatic delete), and immediate
+expiration only for disposable `REPORT_DOCUMENT` exports. Signed URLs,
+a real S3/R2 backend, DOCX/XLSX content generation, and full upload-path
+wiring for Expense/Employee documents are prepared for but not built —
+Phase 23 established the document/media foundation those future
+enhancements may extend.
 
 Do not start implementing later-phase modules against this foundation
 without confirming the plan.

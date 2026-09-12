@@ -23,6 +23,7 @@ ENV/
 logs/*.log
 staticfiles/
 mediafiles/
+private_media/
 db.sqlite3
 db.sqlite3-journal
 

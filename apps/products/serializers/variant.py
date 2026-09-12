@@ -22,11 +22,23 @@ class ProductVariantAttributeValueSerializer(serializers.Serializer):
 
 
 class ProductVariantImageSerializer(serializers.Serializer):
+    """`image_url` is the WRITE field for the legacy external-URL create
+    path (unchanged since Phase 07); `to_representation` below always
+    reads back `instance.resolved_url` instead, so an image UPLOADED
+    through Phase 23's new `file`-based path renders identically to a
+    URL-referenced one — every existing caller of this serializer keeps
+    working unchanged either way."""
+
     id = serializers.IntegerField(read_only=True)
     image_url = serializers.URLField()
     alt_text = serializers.CharField(required=False, allow_blank=True, default="")
     sort_order = serializers.IntegerField(required=False, default=0)
     is_primary = serializers.BooleanField(read_only=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["image_url"] = instance.resolved_url
+        return data
 
 
 class ProductVariantSerializer(serializers.ModelSerializer):

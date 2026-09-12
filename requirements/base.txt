@@ -20,3 +20,14 @@ django-cors-headers==4.7.0
 
 # JWT authentication (access + refresh tokens, refresh-token blacklist)
 djangorestframework-simplejwt==5.5.1
+
+# Image validation/processing (Phase 23 — real dimension checks and thumbnail
+# generation; the only trustworthy way to confirm "this is actually a valid
+# image", never just its extension/Content-Type)
+Pillow==11.1.0
+
+# PDF generation (Phase 23 — invoices, receipts, purchase orders, credit
+# notes). Pure-Python, no system-level dependency (unlike WeasyPrint's
+# Cairo/Pango requirement), the safer choice for a project with no existing
+# PDF tooling.
+reportlab==4.2.5

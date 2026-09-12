@@ -94,6 +94,7 @@ LOCAL_APPS = [
     "apps.loyalty",
     "apps.reports",
     "apps.notifications",
+    "apps.documents",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -216,6 +217,45 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+# -----------------------------------------------------------------------
+# Document & file storage (Phase 23 — apps.documents)
+# -----------------------------------------------------------------------
+# TWO separate roots, never one — this is the load-bearing security
+# decision for this phase (spec sections 31-34): PUBLIC_MEDIA_ROOT (under
+# MEDIA_URL, served directly — Phase 01's already-existing MEDIA_ROOT,
+# repurposed here for its first real use) holds ONLY public product
+# media; PRIVATE_STORAGE_ROOT holds every business document (invoices,
+# receipts, supplier/customer/employee files, expense receipts, ...) and
+# is NEVER wired into urlpatterns or STATIC/MEDIA serving at all — the
+# only way bytes ever leave it is `apps.documents.views` streaming a
+# `FileResponse` after authentication + RBAC + tenant/object checks
+# (spec section 30). Neither root is inside STATIC_ROOT, so nothing an
+# attacker uploads can ever be served as an executable static asset
+# (spec section 24).
+PUBLIC_MEDIA_ROOT = MEDIA_ROOT
+PUBLIC_MEDIA_URL = MEDIA_URL
+PRIVATE_STORAGE_ROOT = Path(env("PRIVATE_STORAGE_ROOT", default=str(BASE_DIR / "private_media")))
+
+# Upload limits (spec section 21 — configurable, never hard-coded huge).
+# All in bytes.
+MAX_PRODUCT_IMAGE_SIZE = env.int("MAX_PRODUCT_IMAGE_SIZE_MB", default=5) * 1024 * 1024
+MAX_DOCUMENT_FILE_SIZE = env.int("MAX_DOCUMENT_FILE_SIZE_MB", default=15) * 1024 * 1024
+MAX_GENERATED_DOCUMENT_SIZE = env.int("MAX_GENERATED_DOCUMENT_SIZE_MB", default=10) * 1024 * 1024
+
+# Tenant storage quota (spec section 64 — configurable per deployment/plan;
+# no per-tenant override UI yet, see docs/documents/DOCUMENT_RETENTION.md).
+DEFAULT_TENANT_STORAGE_QUOTA_MB = env.int("DEFAULT_TENANT_STORAGE_QUOTA_MB", default=1024)
+
+# Raise Django's own upload-handling ceiling to match MAX_DOCUMENT_FILE_SIZE
+# — otherwise a legitimately-sized document upload could be rejected by
+# Django itself before this app's own, friendlier validation ever runs.
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_DOCUMENT_FILE_SIZE
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # buffer to a temp file above 5MB, never hold a big upload in RAM
+
+# Temporary generated exports (spec section 80) — a bare number of days,
+# read by apps.documents.tasks.cleanup_expired_documents.
+TEMPORARY_DOCUMENT_RETENTION_DAYS = env.int("TEMPORARY_DOCUMENT_RETENTION_DAYS", default=7)
 
 # -----------------------------------------------------------------------
 # Django REST Framework

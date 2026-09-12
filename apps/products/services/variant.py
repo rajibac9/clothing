@@ -185,6 +185,28 @@ class ProductVariantService:
 
     @staticmethod
     @transaction.atomic
+    def add_image_file(*, variant, uploaded_by, uploaded_file, alt_text="", sort_order=0, make_primary=False):
+        """Phase 23's own upload path — mirrors `ProductService.
+        add_image_file` exactly (see that method's own docstring)."""
+        from apps.documents.choices import StorageVisibility
+        from apps.documents.constants import IMAGE_MIME_TYPES, MAX_PRODUCT_IMAGE_SIZE
+        from apps.documents.services import upload_file
+
+        file_obj = upload_file(
+            tenant=variant.product.tenant, uploaded_by=uploaded_by, uploaded_file=uploaded_file,
+            allowed_mime_types=IMAGE_MIME_TYPES, max_size=MAX_PRODUCT_IMAGE_SIZE, visibility=StorageVisibility.PUBLIC,
+        )
+        is_first_image = not variant.images.exists()
+        image = ProductVariantImage(variant=variant, file=file_obj, alt_text=alt_text, sort_order=sort_order)
+        image.full_clean()
+        image.save()
+        if make_primary or is_first_image:
+            ProductVariantService.set_primary_image(variant=variant, image=image)
+        logger.info("products.variant_image_uploaded", extra={"variant_id": variant.pk, "image_id": image.pk, "file_id": file_obj.pk})
+        return image
+
+    @staticmethod
+    @transaction.atomic
     def set_primary_image(*, variant, image):
         if image.variant_id != variant.id:
             raise ApplicationError("This image does not belong to the given variant.")
@@ -202,7 +224,13 @@ class ProductVariantService:
     def remove_image(*, variant, image):
         if image.variant_id != variant.id:
             raise ApplicationError("This image does not belong to the given variant.")
+        file_obj = image.file
         image.delete()
+        if file_obj is not None:
+            from apps.documents.services import is_file_referenced, soft_delete_file
+
+            if not is_file_referenced(file_obj):
+                soft_delete_file(file_obj)
         logger.info("products.variant_image_removed", extra={"variant_id": variant.pk})
 
 

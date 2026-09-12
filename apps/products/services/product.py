@@ -208,6 +208,32 @@ class ProductService:
 
     @staticmethod
     @transaction.atomic
+    def add_image_file(*, product, uploaded_by, uploaded_file, alt_text="", sort_order=0, make_primary=False):
+        """Phase 23's own upload path — mirrors `add_image` exactly
+        (same is_first_image/make_primary handling), except the image
+        comes from a validated, checksummed upload
+        (`apps.documents.services.upload_file`) rather than a bare URL.
+        Always uploaded PUBLIC (spec section 32 — product media is
+        e-commerce-facing by nature, never a private document)."""
+        from apps.documents.choices import StorageVisibility
+        from apps.documents.constants import IMAGE_MIME_TYPES, MAX_PRODUCT_IMAGE_SIZE
+        from apps.documents.services import upload_file
+
+        file_obj = upload_file(
+            tenant=product.tenant, uploaded_by=uploaded_by, uploaded_file=uploaded_file,
+            allowed_mime_types=IMAGE_MIME_TYPES, max_size=MAX_PRODUCT_IMAGE_SIZE, visibility=StorageVisibility.PUBLIC,
+        )
+        is_first_image = not product.images.exists()
+        image = ProductImage(product=product, file=file_obj, alt_text=alt_text, sort_order=sort_order)
+        image.full_clean()
+        image.save()
+        if make_primary or is_first_image:
+            ProductService.set_primary_image(product=product, image=image)
+        logger.info("products.image_uploaded", extra={"product_id": product.pk, "image_id": image.pk, "file_id": file_obj.pk})
+        return image
+
+    @staticmethod
+    @transaction.atomic
     def set_primary_image(*, product, image):
         if image.product_id != product.id:
             raise ApplicationError("This image does not belong to the given product.")
@@ -227,5 +253,14 @@ class ProductService:
     def remove_image(*, product, image):
         if image.product_id != product.id:
             raise ApplicationError("This image does not belong to the given product.")
+        file_obj = image.file
         image.delete()
+        if file_obj is not None:
+            # spec section 17 — check references before touching storage;
+            # a shared file (unlikely here, but checked generically) never
+            # gets removed out from under something else still using it.
+            from apps.documents.services import is_file_referenced, soft_delete_file
+
+            if not is_file_referenced(file_obj):
+                soft_delete_file(file_obj)
         logger.info("products.image_removed", extra={"product_id": product.pk})
