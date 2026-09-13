@@ -109,6 +109,7 @@ or moves stock on its own.
 | Production server     | gunicorn + WhiteNoise (static files)       |
 | Containerization      | Docker / Docker Compose                    |
 | Future infrastructure | Redis, Celery (not wired up yet)           |
+| Frontend (Phase 26, `frontend/`) | React 19, TypeScript, Vite 8, React Router 7, TanStack Query 5, Axios, React Hook Form + Zod, Tailwind CSS 4 |
 
 ## Requirements
 
@@ -438,6 +439,20 @@ ERPFORNEPAL/
 │   └── production.txt
 ├── logs/                      # Rotating application log files (gitignored contents)
 ├── staticfiles/ mediafiles/   # collectstatic / uploaded-media targets (gitignored)
+├── frontend/                  # Phase 26 — React/TypeScript ERP frontend, a SEPARATE Vite
+│   │                          # project; consumes the backend above via /api/v1/ only, never
+│   │                          # touches PostgreSQL/Django directly (Development Rule 1)
+│   ├── src/
+│   │   ├── app/                  # router (route tree + guards), providers/ (Query, Tenant/RBAC)
+│   │   ├── auth/                  # AuthContext — session bootstrap, in-memory access token
+│   │   ├── permissions/           # useCan()/<Can> — reads GET /tenants/current/ only
+│   │   ├── api/                   # client.ts (the one axios instance), services/*.ts (one per resource)
+│   │   ├── components/            # ui/ (design system), tables/ (DataTable), layout/, patterns/
+│   │   ├── features/              # dashboard/, products/, inventory/, pos/, settings/, ... (one per module)
+│   │   ├── hooks/, types/, utils/, constants/
+│   │   └── test/                  # vitest setup
+│   ├── vite.config.ts, tsconfig*.json, package.json
+│   └── .env.example
 ├── .env / .env.example
 ├── .gitignore
 ├── pytest.ini
@@ -3697,6 +3712,85 @@ across the boundary.
 explicit-allowlist `Serializer`; an unrecognized key is silently
 dropped by DRF before `services.py` ever sees it, verified by test.
 
+## React Frontend (Phase 26)
+
+```text
+frontend/          -- a separate Vite project; the Django backend above is untouched
+  src/app/         -- router + providers (Query, Tenant/RBAC bootstrap)
+  src/auth/        -- session (access token in memory, refresh via HttpOnly cookie)
+  src/permissions/ -- useCan()/<Can> reading GET /tenants/current/'s own permission list
+  src/api/         -- one axios client + one typed service file per resource group
+  src/components/  -- ui/ (design system), tables/ (DataTable), layout/, patterns/
+  src/features/    -- one folder per business module
+```
+
+Full documentation lives in **`docs/frontend/`** (start at
+`FRONTEND_ARCHITECTURE.md`) — this section covers only the
+architecturally significant decisions.
+
+**No Phase 25 exists in this repository's history** — this phase's own
+spec refers to "the centralized API layer created in Phase 25," which
+was never delivered as a separate phase. Rather than inventing one, the
+frontend treats the real, already-versioned backend contract
+(`config/api/v1/urls.py`, all 24 apps) as that centralized API and
+consumes it directly — surfaced to the user before implementation began.
+
+**Scoped as a foundation + core vertical slice, not sixteen modules at
+full depth in one pass** — agreed with the user up front, since
+attempting full production depth across every module in a single
+delivery is roughly the size of the entire 24-phase backend. Full depth
+(real forms, mutations, multi-tab detail pages): Dashboard, Products
+(+Categories/Brands/Units), Inventory (balances, a complete transfer
+create/approve/complete/cancel lifecycle, receive stock, stock counts,
+warehouses), Settings (every Phase 24 section, including the branch-
+override resolution and the store/credential lifecycle), and POS (a
+real session-gated terminal). Every other module (Sales, Purchases,
+Customers, Suppliers, Employees, Expenses, Accounting, Returns,
+Documents, Notifications, Promotions, Loyalty) is a real list/detail
+page against the actual backend — paginated, searchable, sortable, zero
+placeholder data — without a bespoke workflow UI yet. E-commerce Orders
+is an honest empty state: Phase 24's own inspection found no order-sync
+engine behind `Store`/`StoreAPICredential`, so there is no backend
+endpoint to build a real page against.
+
+**One API client, one token strategy, matching the backend's own
+security design exactly** — the access token lives in memory only
+(never `localStorage`), the refresh token is the backend's own HttpOnly
+cookie the browser attaches automatically (`withCredentials: true`), and
+a single in-flight refresh is shared across every concurrent `401` so
+five simultaneous requests never fire five refresh calls.
+
+**Frontend permissions are UX only, restated with a live consequence**
+— `GET /tenants/current/` (Phase 04's own one-call RBAC bootstrap) is
+the ONLY source `useCan()`/`<Can>` ever read from; every mutating
+endpoint still re-checks the same permission server-side regardless of
+what the UI shows.
+
+**Six real frontend/backend contract mismatches were found and fixed by
+verifying live against the running backend** rather than trusting
+serializer source alone (see Development Rule 80 and
+`docs/frontend/API_INTEGRATION.md`'s own "Bugs found" section) — among
+them, `User.id` is a UUID sourced from `public_id`, not the plain
+integer first assumed, and three different endpoints each wrap their
+response differently (`SuccessEnvelope`, a bare array, or a named
+sub-key) in ways that only differ from each other for reasons specific
+to that one endpoint's own history.
+
+**Two small, additive backend configuration fixes — no app code
+touched** — `CORS_ALLOWED_ORIGINS` didn't include Vite's dev port, and
+`CORS_ALLOW_HEADERS` didn't know about this project's own `X-Tenant-ID`
+header, which silently blocks every cross-origin tenant-scoped request
+at the browser's preflight stage no matter how correct the origin
+allow-list is (Development Rule 81).
+
+**21 tests passing** (`vitest`, `npm test` from `frontend/`) covering
+the format/status/error utilities and — the one that matters for
+security — that `<Can>` fails closed for any unrecognized permission
+code. Route-level and full-workflow test coverage is documented as a
+deliberate next increment in `docs/frontend/TESTING.md`, not guessed at
+here. Production build (`npm run build`) and lint (`oxlint`) both
+verified clean.
+
 ## Docker
 
 ```bash
@@ -4279,6 +4373,26 @@ These apply to every phase, not just this one:
     re-implemented at a call site, and trivially extendable to a THIRD
     level (warehouse, user) later without a schema change to the levels
     that already exist.
+80. A frontend's assumed API wire shape must be verified against the REAL
+    running backend, not inferred from serializer source alone — this
+    project's own `SuccessEnvelopeMixin` wraps a plain dict response
+    (even a trivial `{"count": n}`) but never a list, and one endpoint
+    (`POS product search`) deliberately nests its payload under a named
+    key specifically to avoid being mistaken for a paginated list. Phase
+    26's own live verification pass (login → tenant context → every
+    settings section → several list endpoints) caught six real
+    frontend/backend contract mismatches that reading source code alone
+    had missed, including a `User.id` assumed to be an integer when the
+    serializer actually sources it from a UUID `public_id`.
+81. Enabling a cross-origin frontend takes TWO settings, not one —
+    `CORS_ALLOWED_ORIGINS` alone is not sufficient if the API expects any
+    custom header (here, `X-Tenant-ID`): `django-cors-headers`' own
+    default allow-list doesn't know about a project-specific header, so a
+    real browser blocks the preflight before the request is ever sent,
+    while every `curl`/Postman-style same-machine test (which never
+    triggers a browser preflight) keeps working and hides the bug
+    entirely. Both `CORS_ALLOWED_ORIGINS` and `CORS_ALLOW_HEADERS` must
+    be checked together whenever a new frontend origin is added.
 
 ## Current Phase
 
@@ -4415,6 +4529,43 @@ tax-rate engine, sales/purchase approval-workflow enforcement of the
 thresholds this phase already stores, and e-commerce sync/publishing
 engines are prepared for but not built — Phase 24 established the
 configuration foundation those future enhancements may extend.
+
+**Phase 26 — React ERP Frontend** is complete (see the Phase 26 report
+for full details: a separate Vite/React/TypeScript project under
+`frontend/`, consuming the real, already-versioned backend API directly
+since no separate "Phase 25 API layer" exists in this repository's own
+history; one axios client with in-memory access tokens and HttpOnly-
+cookie refresh, matching the backend's own Phase 03 security design
+exactly; `GET /tenants/current/` as the single RBAC bootstrap every
+`useCan()`/`<Can>` check and permission-gated route reads from; a
+professional shell (collapsible sidebar, global search, notification
+bell, tenant/branch switchers) and a shared design system (`DataTable`,
+`ResourceListPage`/`CatalogListPage`, forms, modals, toasts) so no
+feature page hand-rolls its own table or button; full production depth
+on Dashboard, Products, Inventory (including a complete stock-transfer
+lifecycle), Settings (every Phase 24 section, branch overrides included),
+and a real session-gated POS terminal, with every other module (Sales,
+Purchases, Customers, Suppliers, Employees, Expenses, Accounting,
+Returns, Documents, Notifications, Promotions, Loyalty) wired as a real,
+paginated list/detail page against the actual backend rather than full
+workflow UI — an honestly scoped vertical slice agreed with the user
+up front rather than a shallow attempt at all sixteen modules at once;
+E-commerce Orders left as an honest empty state since no order-sync
+engine exists behind Phase 24's `Store` model yet; six real frontend/
+backend contract mismatches found and fixed by verifying live against
+the running backend rather than trusting serializer source alone
+(`User.id` is a UUID, not an integer; three endpoints each wrap their
+response differently); two small, additive backend CORS configuration
+fixes (`CORS_ALLOWED_ORIGINS`, `CORS_ALLOW_HEADERS`) required purely to
+let the two halves talk to each other in development, no app code
+touched; 21 passing tests including the specific security property that
+`<Can>` fails closed for an unrecognized permission code; and a clean
+production build (`tsc -b && vite build`) with zero blocking lint
+errors. Route-level/full-workflow automated test coverage, offline POS
+support, and the remaining modules' bespoke workflow UI (approvals,
+publishing/sync status, hold/resume sale) are prepared for but not
+built — Phase 26 established the frontend foundation those future
+enhancements may extend.
 
 Do not start implementing later-phase modules against this foundation
 without confirming the plan.

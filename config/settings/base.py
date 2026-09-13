@@ -15,6 +15,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 
 # -----------------------------------------------------------------------
 # Paths
@@ -357,9 +358,10 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@erpfornepal.local")
 
-# Base URL of the (not-yet-built) frontend, used only to construct links
-# inside verification/reset emails.
-FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
+# Base URL of the Phase 26 React frontend, used to construct links inside
+# verification/reset emails (http://localhost:5173 is Vite's own default
+# dev port).
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 
 # -----------------------------------------------------------------------
 # CORS
@@ -368,6 +370,13 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 # origin allowlist (ERP frontend, POS, e-commerce site, ...).
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
+# django-cors-headers' own default_headers list doesn't know about this
+# project's custom X-Tenant-ID header (apps.tenants.context) -- without
+# adding it here, a real browser's preflight for any tenant-scoped
+# request from a cross-origin frontend fails before the request is ever
+# sent, regardless of CORS_ALLOWED_ORIGINS being correct. Found and fixed
+# during Phase 26's own live frontend/backend connectivity check.
+CORS_ALLOW_HEADERS = [*default_headers, "x-tenant-id"]
 
 # -----------------------------------------------------------------------
 # Security (baseline — production.py tightens this further)

@@ -1,0 +1,84 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+
+import { DataTable, type Column } from "@/components/tables/DataTable";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useListState } from "@/hooks/useListState";
+import type { ListParams, PaginatedResponse } from "@/types/api";
+
+interface ResourceListPageProps<T> {
+  title: string;
+  description?: string;
+  queryKey: string;
+  listFn: (params: ListParams) => Promise<PaginatedResponse<T>>;
+  columns: Column<T>[];
+  rowKey: (row: T) => string | number;
+  searchPlaceholder?: string;
+  emptyTitle: string;
+  emptyDescription?: string;
+  headerAction?: ReactNode;
+  onRowClick?: (row: T) => void;
+  extraFilters?: ReactNode;
+}
+
+/**
+ * The reference implementation every "list of records" page in this app
+ * is built from -- search/sort/pagination state (useListState) wired to
+ * a real backend list() call via TanStack Query, rendered through the
+ * one shared DataTable. A module reaches for this directly when it has
+ * nothing more than a list + optional create button; Products/Inventory
+ * compose the same pieces by hand where a page needs more (bulk actions,
+ * a detail drawer, ...) -- see docs/frontend/FRONTEND_ARCHITECTURE.md.
+ */
+export function ResourceListPage<T>({
+  title,
+  description,
+  queryKey,
+  listFn,
+  columns,
+  rowKey,
+  searchPlaceholder,
+  emptyTitle,
+  emptyDescription,
+  headerAction,
+  onRowClick,
+  extraFilters,
+}: ResourceListPageProps<T>) {
+  const list = useListState();
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: [queryKey, list.params],
+    queryFn: () => listFn(list.params),
+    placeholderData: (prev) => prev,
+  });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={title} description={description} action={headerAction} />
+      <DataTable
+        columns={columns}
+        rows={data?.results}
+        rowKey={rowKey}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        count={data?.count ?? 0}
+        page={list.page}
+        pageSize={list.pageSize}
+        onPageChange={list.setPage}
+        ordering={list.ordering}
+        onSort={list.toggleOrdering}
+        emptyTitle={emptyTitle}
+        emptyDescription={emptyDescription}
+        onRowClick={onRowClick}
+        toolbar={
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchInput value={list.search} onChange={list.setSearch} placeholder={searchPlaceholder} />
+            {extraFilters}
+          </div>
+        }
+      />
+    </div>
+  );
+}
