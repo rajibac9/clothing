@@ -374,7 +374,7 @@ ERPFORNEPAL/
 │       └── tests/                    # lifecycle, alert rules, permissions, tenant isolation, channels
 │                                      # (incl. on_commit/quiet-hours/retry), preferences, performance,
 │                                      # per-domain signal wiring, security events, digests/cleanup, periodic checks
-│   └── documents/                 # Phase 23 — File (metadata, never bytes in Postgres) + Document (a business
+│   ├── documents/                 # Phase 23 — File (metadata, never bytes in Postgres) + Document (a business
 │       │                          # record referencing a file) + Attachment (generic, allowlisted) + StorageUsage
 │       ├── models/                   # file.py, document.py (Document, DocumentFile version history),
 │       │                            # attachment.py (GenericForeignKey, registry-gated), quota.py (StorageUsage)
@@ -401,6 +401,25 @@ ERPFORNEPAL/
 │                                      # idempotency), storage (incl. simulated outage), security (path traversal/
 │                                      # IDOR/inline-rendering), product media, generic attachments, quota (incl.
 │                                      # real-thread concurrency)
+│   └── settings/                  # Phase 24 — business configuration; NEVER duplicates an existing model
+│       │                          # (Tenant/BusinessProfile/InventorySettings/PaymentMethod/DocumentSequence/
+│       │                          # apps.notifications/apps.documents all reused, never copied — see
+│       │                          # docs/settings/SETTINGS_ARCHITECTURE.md's own comparison table)
+│       ├── models/                   # currency.py (system catalog), business.py, sales.py, purchase.py,
+│       │                            # pos.py + document.py (branch-override pattern), tax.py (flags only — no
+│       │                            # tax-rate engine exists anywhere in this project), ecommerce.py (Store,
+│       │                            # StoreAPICredential), numbering.py (DocumentPrefix), user_preference.py,
+│       │                            # change_log.py (SettingsChangeLog — sensitive scopes only)
+│       ├── choices.py, resolvers.py, selectors.py
+│       ├── services.py               # the ONE place a settings row is ever created/updated; resolve_document_
+│       │                            # prefix()/resolve_pos_settings()/resolve_document_settings() — the ONLY
+│       │                            # place each hierarchy is ever resolved; _validate_currency_change() (spec
+│       │                            # section 70 — blocks once real financial history exists)
+│       ├── management/commands/      # seed_currencies (auto-run via post_migrate, mirrors seed_units/seed_rbac)
+│       ├── views.py, urls.py, serializers.py, admin.py
+│       └── tests/                    # tenant settings (incl. currency protection), branch overrides, RBAC,
+│                                      # tax (incl. "no rate engine" + display-only proof), currency, numbering
+│                                      # (incl. concurrency + "never renumbers"), POS settings, tenant isolation
 ├── common/                    # Cross-cutting, reusable code — no business logic
 │   ├── exceptions/            # Centralized DRF exception handler + base ApplicationError
 │   ├── middleware/            # (empty — reserved for future cross-cutting middleware)
@@ -806,6 +825,11 @@ All API routes are versioned under `/api/v1/`.
 | GET | `/api/v1/documents/storage-usage/` | `documents.document.view` | |
 | GET/POST/DELETE | `/api/v1/attachments/` (+ `{id}/`) | entity's own `.view` + `documents.document.upload/.delete` | Supplier/Customer/PurchaseOrder/GoodsReceipt/BusinessProfile — see `docs/documents/` |
 | POST | `/api/v1/products/{id}/images/upload/`, `/api/v1/variants/{id}/images/upload/` | `products.media.manage` / `products.variant_media.manage` | Multipart upload alongside the existing `image_url` JSON path |
+| GET/PATCH | `/api/v1/settings/{business,sales,purchase,pos,tax,documents,ecommerce}/` | `settings.setting.view` / `.update` | `pos`/`documents` accept `?branch=<id>` for a branch override |
+| GET/POST/PATCH/DELETE | `/api/v1/settings/ecommerce/stores/` (+ `{id}/`, `{id}/credentials/`, `{id}/credentials/{cid}/revoke/`) | `settings.store.*` / `settings.store_credential.*` | Connected e-commerce websites + API key rotation |
+| GET/PATCH | `/api/v1/settings/numbering/` | `settings.setting.manage` | Per-document-type prefix override (Sales/Purchase/Expense/Return numbering) |
+| GET | `/api/v1/settings/currencies/`, `/api/v1/settings/onboarding/` | `settings.setting.view` | |
+| GET/PATCH | `/api/v1/settings/preferences/` | self-scoped | Personal theme/language/timezone/table-density — see `docs/settings/` |
 
 `{id}`/`{tid}` are always a `public_id` (UUID) — never an internal
 database primary key, which is never exposed, for every independently-
@@ -3584,6 +3608,95 @@ another tenant 404s (Development Rule 12). `?inline=true` on a download
 is honored ONLY for an actual image; a PDF/CSV/DOCX always forces a
 download, closing off inline-rendering-as-stored-content risk.
 
+## Settings & Business Configuration (Phase 24)
+
+```text
+Settings row  →  read by an existing module's OWN service  →  that
+                  module's OWN existing business logic decides behavior
+```
+
+Full documentation lives in **`docs/settings/`** (start at
+`SETTINGS_ARCHITECTURE.md`) — this section covers only the
+architecturally significant decisions.
+
+**Configuration, never business logic** (spec sections 97-98) — three
+live integrations prove the pattern rather than just asserting it:
+(1) `apps.settings.services.resolve_document_prefix` is consulted from
+`apps.purchasing.services.numbering.next_document_number` (Phase 10,
+extended additively) so EVERY document type (Sales/Purchasing/Expenses/
+Returns/Customers all already call that one function) picks up a
+tenant's own configured prefix with zero change to any of their own
+wrapper functions — and a prefix change can never renumber or collide
+with an already-issued number, because `DocumentSequence`'s own counter
+is keyed by `document_type`, never by the prefix string; (2)
+`apps.documents.document_generators.generate_invoice_pdf`/
+`generate_receipt_pdf` (Phase 23) gained an OPTIONAL `document_settings`
+parameter, `None` rendering exactly as before this phase existed; (3)
+`apps.inventory.models.InventorySettings.default_allow_negative_stock`
+(Phase 08) is reused completely unchanged as the negative-stock
+setting spec section 26 asks for — never duplicated.
+
+**Do not duplicate existing models — inspected exhaustively first**
+(spec section 5): Business identity is `Tenant` (Phase 02) +
+`BusinessProfile` (Phase 05), composed into ONE read/write facade at
+`/api/v1/settings/business/` together with a new, deliberately minimal
+`BusinessSettings` holding ONLY the fields that genuinely didn't exist
+yet (contact/social links, date/time/number-format display hints,
+multi-currency flags). Accounting Settings and Notification Settings
+are documented as NOT built at all — Phase 17's own Chart of
+Accounts/mappings and Phase 22's own `AlertRule`/`NotificationSettings`
+already fully cover those scopes; a frontend "Settings" section calls
+THEIR endpoints directly rather than a second, competing surface here.
+
+**No tax-rate engine exists anywhere in this project** (confirmed by
+inspection, the same gap Phase 21's own tax report already found and
+reported unavailable) — `TaxSettings` therefore holds only the
+DISPLAY/behavioral flags that need no rate engine at all
+(`tax_enabled`, `prices_include_tax`, `tax_display_mode`); spec section
+19's own "Default Tax" field is deliberately not implemented rather
+than inventing a rate nothing would ever read.
+
+**Currency is a shared system catalog, never duplicated per tenant**
+(spec section 16) — a new `Currency` model (system rows, seeded,
+mirroring `Unit`/`PaymentMethod`'s own precedent) that `Tenant.currency`
+(unchanged since Phase 02) is validated against. **Base currency is
+protected once real financial history exists** (spec section 70) —
+blocked the moment the tenant has any `SalesOrder`/`PurchaseOrder`/
+`JournalEntry`, verified live against a real posted sale, and gated
+behind a NEW, stricter `settings.setting.manage` permission on top of
+plain `.update`.
+
+**Branch overrides exist for exactly the two scopes spec section 62
+names explicitly** — `POSSettings` and `DocumentSettings` — via a
+nullable `branch` FK and two partial `UniqueConstraint`s (`branch IS
+NULL` = the business default, `branch` set = that one branch's
+override), the same NULL-means-default shape `Role.code`/
+`PaymentMethod.code`'s own system-vs-tenant split already established.
+`services.resolve_pos_settings`/`resolve_document_settings` are the ONE
+place that hierarchy is ever resolved.
+
+**E-commerce settings are genuinely new scaffolding, not a duplicate of
+anything** (spec sections 51-57, 84-85) — `Store` (many per business,
+globally-unique domain, sync-mode CHOICES with no engine behind them
+yet, honestly labeled rather than falsely claiming real-time sync) and
+`StoreAPICredential` (a raw secret shown exactly once at creation,
+never persisted — only its SHA-256 hash is — never retrievable again,
+revocation-only, gated behind its own dedicated
+`settings.store_credential.*` permissions).
+
+**User preferences are structurally separate from business settings**
+(spec section 49) — `UserPreference` is `TenantOwnedModel` + a `user`
+FK (one row per person per tenant, mirroring `apps.notifications.
+NotificationSettings`' own Phase 22 precedent), never a
+`BusinessOwnedModel` — a theme/language/timezone override changes
+nothing for anyone else, verified by test that the SAME user's
+preference in two different tenants they both belong to never leaks
+across the boundary.
+
+**Never mass assignment** (spec section 74) — every write is an
+explicit-allowlist `Serializer`; an unrecognized key is silently
+dropped by DRF before `services.py` ever sees it, verified by test.
+
 ## Docker
 
 ```bash
@@ -4132,6 +4245,40 @@ These apply to every phase, not just this one:
     merely access-controlled at the application layer, so a bug in the
     authorization check can narrow what a request can do but can never
     turn "not servable at all" into "servable."
+77. A settings/configuration module's OWN job is never to duplicate an
+    earlier phase's model — it is to READ or extend one, and only ever
+    define a new field/model for a concept that inspection genuinely
+    found missing. When a whole SCOPE the spec asks for (Tax rates,
+    Accounting configuration, Notification preferences) turns out to
+    already be fully owned by an earlier phase — or, for tax rates, to
+    require an engine that doesn't exist anywhere in the project yet —
+    the correct output is a documentation file explaining exactly what
+    was found and why nothing new was built, not a parallel model that
+    would give two different answers to the same question depending on
+    which one a caller happened to read.
+78. A tenant-configurable STRING that an earlier phase's numbering
+    system prepends to every generated number (a prefix) can be made
+    safely overridable after the fact, retroactively, with no migration
+    risk, PROVIDED the underlying sequential counter is keyed by
+    something OTHER than that string (here, `document_type`) — changing
+    the prefix then only affects text prepended to numbers issued AFTER
+    the change; every already-issued number, prefix and all, is
+    completely undisturbed. This is a general test worth applying before
+    exposing ANY "cosmetic" setting as configurable: does changing it
+    retroactively alter how an already-persisted value would be
+    interpreted? If yes, protect it (Development Rule from spec section
+    70); if no (as here), a plain permission + audit-log entry suffices.
+79. A branch-level override for a business-wide setting does not need a
+    parallel "override" table — a NULLABLE foreign key to the overridable
+    scope (here, `branch`) on the SAME model, with two partial unique
+    constraints (`branch IS NULL` = exactly one default row per business;
+    `branch` set = exactly one row per branch), gives "business default,
+    optionally overridden per branch" for free, with one resolver
+    function (`resolve_pos_settings`/`resolve_document_settings`) as the
+    single place that hierarchy is ever actually walked — never
+    re-implemented at a call site, and trivially extendable to a THIRD
+    level (warehouse, user) later without a schema change to the levels
+    that already exist.
 
 ## Current Phase
 
@@ -4230,6 +4377,44 @@ a real S3/R2 backend, DOCX/XLSX content generation, and full upload-path
 wiring for Expense/Employee documents are prepared for but not built —
 Phase 23 established the document/media foundation those future
 enhancements may extend.
+
+**Phase 24 — Settings & Business Configuration** is complete (see the
+Phase 24 report for full details: a facade over `Tenant`/`BusinessProfile`
+plus a new, deliberately minimal `BusinessSettings` at `/api/v1/settings/
+business/`, never a fourth copy of business identity; a system-wide
+`Currency` catalog (seeded, `Unit`/`PaymentMethod`'s own precedent)
+`Tenant.currency` is validated against, with base-currency changes
+blocked once real financial history exists and gated behind a new,
+stricter `settings.setting.manage` permission; `TaxSettings` holding
+only display/behavioral flags with NO tax-rate field, since no tax-rate
+engine exists anywhere in this project (confirmed by inspection, the
+same gap Phase 21's tax report already found); `SalesSettings`/
+`PurchaseSettings` with discount/approval thresholds stored and
+validated but deliberately NOT enforced, since no approval workflow
+exists yet for either to hook into; `POSSettings`/`DocumentSettings`
+with a genuine branch-override mechanism (a nullable `branch` FK + two
+partial unique constraints) for the two scopes spec section 62 names
+explicitly, resolved by one function per scope, never re-implemented at
+a call site; `DocumentSettings` actually wired into Phase 23's own PDF
+generators via a new optional parameter, verified to change real
+generated PDF output while leaving Phase 23's entire test suite passing
+unchanged; a tenant-configurable document-numbering PREFIX consulted
+from Phase 10's own `next_document_number` (one additive lookup, every
+existing caller across Sales/Purchasing/Expenses/Returns/Customers
+picks it up automatically, verified live and under real concurrent
+threads that a prefix change never renumbers or collides with an
+already-issued number); new e-commerce scaffolding (`Store`,
+globally-unique domains, sync-mode enums honestly labeled as having no
+engine behind them yet; `StoreAPICredential`, a raw secret shown exactly
+once and never persisted); `UserPreference` structurally separated from
+every business-configuration model; and `Accounting Settings`/
+`Notification Settings` deliberately NOT built at all — Phase 17 and
+Phase 22 already fully own those scopes, documented rather than
+duplicated. Signed exchange-rate/multi-currency accounting, a real
+tax-rate engine, sales/purchase approval-workflow enforcement of the
+thresholds this phase already stores, and e-commerce sync/publishing
+engines are prepared for but not built — Phase 24 established the
+configuration foundation those future enhancements may extend.
 
 Do not start implementing later-phase modules against this foundation
 without confirming the plan.

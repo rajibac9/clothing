@@ -427,6 +427,21 @@ def _store_generated_pdf(*, tenant, document_type, pdf_bytes, filename, title, r
     return document
 
 
+def _resolve_document_settings_for(*, business, branch):
+    """Phase 24's own `DocumentSettings` (business default, or that
+    branch's override) — an OPTIONAL, additive lookup (Development Rule
+    62): if `apps.settings` is ever unavailable for any reason, PDF
+    generation still works exactly as it did before Phase 24 existed
+    (every section shown, no custom footer/terms)."""
+    if business is None:
+        return None
+    try:
+        from apps.settings.services import resolve_document_settings
+    except ImportError:
+        return None
+    return resolve_document_settings(business=business, branch=branch)
+
+
 def generate_invoice_document(*, sales_order, actor, language="en"):
     from .choices import DocumentType
     from .document_generators import generate_invoice_pdf
@@ -440,7 +455,8 @@ def generate_invoice_document(*, sales_order, actor, language="en"):
         raise ApplicationError("Cannot generate an invoice for a draft sale — confirm it first.")
 
     business = resolve_business(sales_order.tenant)
-    pdf_bytes = generate_invoice_pdf(sales_order=sales_order, tenant=sales_order.tenant, business=business, language=language)
+    document_settings = _resolve_document_settings_for(business=business, branch=sales_order.branch)
+    pdf_bytes = generate_invoice_pdf(sales_order=sales_order, tenant=sales_order.tenant, business=business, language=language, document_settings=document_settings)
     return _store_generated_pdf(
         tenant=sales_order.tenant, document_type=DocumentType.SALES_INVOICE, pdf_bytes=pdf_bytes,
         filename=f"invoice-{sales_order.order_number}.pdf", title=f"Invoice {sales_order.order_number}",
@@ -461,7 +477,8 @@ def generate_receipt_document(*, sales_order, actor, language="en"):
         raise ApplicationError("Cannot generate a receipt for a draft sale — confirm it first.")
 
     business = resolve_business(sales_order.tenant)
-    pdf_bytes = generate_receipt_pdf(sales_order=sales_order, tenant=sales_order.tenant, business=business, language=language)
+    document_settings = _resolve_document_settings_for(business=business, branch=sales_order.branch)
+    pdf_bytes = generate_receipt_pdf(sales_order=sales_order, tenant=sales_order.tenant, business=business, language=language, document_settings=document_settings)
     return _store_generated_pdf(
         tenant=sales_order.tenant, document_type=DocumentType.SALES_RECEIPT, pdf_bytes=pdf_bytes,
         filename=f"receipt-{sales_order.order_number}.pdf", title=f"Receipt {sales_order.order_number}",

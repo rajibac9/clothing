@@ -246,7 +246,17 @@ CATALOG = [
     # duplicated here (Development Rule 101/102).
     ("documents", "document", [A.VIEW, A.UPLOAD, A.DOWNLOAD, A.UPDATE, A.DELETE, A.GENERATE, A.MANAGE]),
     ("integrations", "integration", [A.VIEW, A.MANAGE]),
-    ("settings", "setting", [A.VIEW, A.UPDATE]),
+    # Phase 04 seeded VIEW/UPDATE as placeholders before any settings module
+    # existed. Phase 24 keeps both (Development Rule 18) and adds `.manage`
+    # for the handful of settings spec section 70 explicitly flags as
+    # needing extra protection (base currency, tax enablement, numbering
+    # prefixes) — a stricter action than plain `.update`, not a second
+    # resource. `store`/`store_credential` are new resources: connected
+    # e-commerce websites and their API keys are meaningfully more
+    # sensitive than an ordinary settings field (spec section 57).
+    ("settings", "setting", [A.VIEW, A.UPDATE, A.MANAGE]),
+    ("settings", "store", [A.VIEW, A.CREATE, A.UPDATE, A.DELETE]),  # Phase 24
+    ("settings", "store_credential", [A.VIEW, A.CREATE, A.MANAGE]),  # Phase 24 — .manage covers revoke/rotate
 ]
 
 
@@ -444,6 +454,15 @@ SYSTEM_ROLES = [
             "documents.document.download",
             "documents.document.update",
             "documents.document.generate",
+            # Phase 24 — day-to-day business configuration (Sales/Purchase/
+            # POS/Documents/E-commerce settings, branch overrides) IS a
+            # manager-level task; `.manage` (base currency, tax enablement,
+            # numbering prefixes, store credentials) stays Owner-tier.
+            "settings.setting.view",
+            "settings.setting.update",
+            "settings.store.view",
+            "settings.store.create",
+            "settings.store.update",
         ],
     ),
     (
@@ -681,6 +700,13 @@ SYSTEM_ROLES = [
             "documents.document.delete",
             "documents.document.generate",
             "documents.document.manage",
+            # Phase 24 — the accountant configures Tax/Purchase/business
+            # financial settings (view/update); base-currency and numbering-
+            # prefix changes (`.manage`) stay Owner-tier — the same
+            # "senior financial role, but not full platform administration"
+            # boundary this catalog already applies to `accounting.*` itself.
+            "settings.setting.view",
+            "settings.setting.update",
         ],
     ),
     (

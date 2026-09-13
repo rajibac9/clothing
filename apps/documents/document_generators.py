@@ -116,8 +116,21 @@ def _money(amount, currency):
     return f"{currency} {Decimal(amount or 0):,.2f}"
 
 
-def generate_invoice_pdf(*, sales_order, tenant, business, language="en"):
+def generate_invoice_pdf(*, sales_order, tenant, business, language="en", document_settings=None):
+    """`document_settings` (Phase 24's own `apps.settings.models.
+    DocumentSettings`, resolved business/branch-wide by the caller — see
+    `apps.documents.services.generate_invoice_document`) is OPTIONAL —
+    `None` renders every section, the exact behavior this function had
+    before Phase 24 existed (Development Rule 62: an additive, optional
+    parameter on an earlier phase's own function)."""
     labels = _labels(language)
+    show_customer_address = document_settings is None or document_settings.show_customer_address
+    show_tax = document_settings is None or document_settings.show_tax
+    show_discount = document_settings is None or document_settings.show_discount
+    show_sku = document_settings is None or document_settings.show_sku
+    footer_text = document_settings.invoice_footer_text if document_settings else ""
+    terms_text = document_settings.invoice_terms_text if document_settings else ""
+
     doc = _DocumentCanvas()
     for line in _business_header(tenant, business):
         doc.line(line, size=9 if line != tenant.name else 14, bold=(line == tenant.name), gap=13)
@@ -129,18 +142,26 @@ def generate_invoice_pdf(*, sales_order, tenant, business, language="en"):
         doc.line(f"{labels['branch']}: {sales_order.branch.name}")
     customer_name = sales_order.customer_name_snapshot or "Walk-in Customer"
     doc.line(f"{labels['customer']}: {customer_name}")
+    if show_customer_address and sales_order.billing_address_snapshot:
+        address = sales_order.billing_address_snapshot
+        address_line = ", ".join(str(v) for v in address.values() if v)
+        if address_line:
+            doc.line(address_line, size=8)
     doc.rule()
 
     columns_x = [doc.MARGIN, doc.MARGIN + 70 * mm, doc.MARGIN + 100 * mm, doc.MARGIN + 130 * mm, doc.MARGIN + 160 * mm]
     doc.table_row([labels["product"], labels["qty"], labels["unit_price"], labels["discount"], labels["line_total"]], columns_x, bold=True)
     doc.rule(gap=4)
     for sales_line in sales_order.lines.all():
+        product_label = sales_line.product_name_snapshot or str(sales_line.product)
+        if show_sku and sales_line.sku_snapshot:
+            product_label = f"{product_label} ({sales_line.sku_snapshot})"
         doc.table_row(
             [
-                sales_line.product_name_snapshot or str(sales_line.product),
+                product_label,
                 str(sales_line.quantity),
                 _money(sales_line.unit_price, sales_order.currency),
-                _money(sales_line.discount_amount, sales_order.currency),
+                _money(sales_line.discount_amount, sales_order.currency) if show_discount else "-",
                 _money(sales_line.line_total, sales_order.currency),
             ],
             columns_x,
@@ -148,17 +169,32 @@ def generate_invoice_pdf(*, sales_order, tenant, business, language="en"):
     doc.rule()
 
     doc.right(f"{labels['subtotal']}: {_money(sales_order.subtotal, sales_order.currency)}")
-    doc.right(f"{labels['discount']}: {_money(sales_order.discount_amount, sales_order.currency)}")
-    doc.right(f"{labels['tax']}: {_money(sales_order.tax_amount, sales_order.currency)}")
+    if show_discount:
+        doc.right(f"{labels['discount']}: {_money(sales_order.discount_amount, sales_order.currency)}")
+    if show_tax:
+        doc.right(f"{labels['tax']}: {_money(sales_order.tax_amount, sales_order.currency)}")
     doc.right(f"{labels['total']}: {_money(sales_order.total_amount, sales_order.currency)}", size=12, bold=True, gap=18)
+
+    if terms_text:
+        doc.space(8)
+        doc.line(terms_text, size=7)
+    if footer_text:
+        doc.space(6)
+        doc.line(footer_text, size=7)
 
     return doc.finish()
 
 
-def generate_receipt_pdf(*, sales_order, tenant, business, language="en"):
+def generate_receipt_pdf(*, sales_order, tenant, business, language="en", document_settings=None):
     """spec section 38 — compact, POS-shaped: narrower page, less
-    whitespace than the full invoice layout above."""
+    whitespace than the full invoice layout above. `document_settings`
+    is the same optional, additive parameter `generate_invoice_pdf`
+    takes — see that function's own docstring."""
     labels = _labels(language)
+    show_tax = document_settings is None or document_settings.show_tax
+    show_payment_method = document_settings is None or document_settings.show_payment_method
+    footer_text = document_settings.receipt_footer_text if document_settings else ""
+
     doc = _DocumentCanvas(page_size=(80 * mm, 200 * mm), margin=4 * mm)
 
     doc.line(tenant.name, size=11, bold=True, gap=14)
@@ -173,11 +209,21 @@ def generate_receipt_pdf(*, sales_order, tenant, business, language="en"):
         doc.line(f"{sales_line.product_name_snapshot or sales_line.product} x{sales_line.quantity}", size=7, gap=9)
         doc.right(_money(sales_line.line_total, sales_order.currency), size=7, gap=10)
     doc.rule(gap=4)
+    if show_tax:
+        doc.right(f"{labels['tax']}: {_money(sales_order.tax_amount, sales_order.currency)}", size=7, gap=9)
     doc.right(f"{labels['total']}: {_money(sales_order.total_amount, sales_order.currency)}", size=9, bold=True, gap=14)
 
     payment = getattr(sales_order, "payment", None)
     if payment is not None:
         doc.line(f"{labels['amount_paid']}: {_money(payment.amount_paid, payment.currency)}", size=7, gap=10)
+        if show_payment_method:
+            method_names = ", ".join(t.payment_method.name for t in payment.transactions.filter(status="success"))
+            if method_names:
+                doc.line(f"{labels['payment_method']}: {method_names}", size=7, gap=10)
+
+    if footer_text:
+        doc.space(4)
+        doc.line(footer_text, size=7)
 
     return doc.finish()
 
