@@ -56,6 +56,8 @@ import { JournalEntryFormPage } from "@/features/accounting/JournalEntryFormPage
 import { JournalEntryDetailPage } from "@/features/accounting/JournalEntryDetailPage";
 import { ReportsPage } from "@/features/reports/ReportsPage";
 import { NotificationsPage } from "@/features/notifications/NotificationsPage";
+import { NotificationPreferencesPage } from "@/features/notifications/NotificationPreferencesPage";
+import { AlertRulesPage } from "@/features/notifications/AlertRulesPage";
 import { DocumentsListPage } from "@/features/documents/DocumentsListPage";
 import { PromotionsListPage } from "@/features/promotions/PromotionsListPage";
 import { PromotionFormPage } from "@/features/promotions/PromotionFormPage";
@@ -167,6 +169,8 @@ export const router = createBrowserRouter([
       { path: "accounting/journals/:id", element: <RequirePermission code={P.accountingJournal.view}><JournalEntryDetailPage /></RequirePermission> },
       { path: "reports", element: <RequirePermission code={P.reportsDashboard.view}><ReportsPage /></RequirePermission> },
       { path: "notifications", element: <NotificationsPage /> },
+      { path: "notifications/preferences", element: <NotificationPreferencesPage /> },
+      { path: "notifications/rules", element: <RequirePermission code={P.notificationRule.view}><AlertRulesPage /></RequirePermission> },
       { path: "documents", element: <RequirePermission code={P.document.view}><DocumentsListPage /></RequirePermission> },
 
       // Promotions & Loyalty

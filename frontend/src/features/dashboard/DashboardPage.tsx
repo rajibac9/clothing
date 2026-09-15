@@ -10,6 +10,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { useTenant } from "@/app/providers/TenantProvider";
 import { formatMoney, formatNumber } from "@/utils/format";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { flattenRecentActivity } from "@/types/reports";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -27,10 +28,11 @@ export function DashboardPage() {
     queryFn: reportsApi.dashboard,
   });
 
-  const { data: activity } = useQuery({
+  const { data: activityFeed } = useQuery({
     queryKey: ["dashboard", "recent-activity"],
     queryFn: reportsApi.recentActivity,
   });
+  const activity = activityFeed ? flattenRecentActivity(activityFeed) : undefined;
 
   const currency = tenant?.currency ?? "NPR";
 

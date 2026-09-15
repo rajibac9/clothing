@@ -1,30 +1,46 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Settings } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import { notificationsApi } from "@/api/services/notifications";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
 import { useToast } from "@/components/ui/ToastProvider";
+import { Can } from "@/permissions/Can";
+import { PERMISSIONS } from "@/constants/permissions";
 import type { Notification } from "@/types/notifications";
 import { formatRelative } from "@/utils/format";
 import { statusVariant } from "@/utils/statusVariant";
+import { entityRoute } from "./entityRoutes";
 
 export function NotificationsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
 
   const markRead = useMutation({
     mutationFn: (id: string) => notificationsApi.markRead(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
+    },
   });
 
   const markAll = useMutation({
     mutationFn: notificationsApi.markAllRead,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
       push({ variant: "success", title: "All notifications marked as read" });
     },
   });
+
+  const handleOpen = (n: Notification) => {
+    if (!n.is_read) markRead.mutate(n.id);
+    const route = entityRoute(n.entity);
+    if (route) navigate(route);
+  };
 
   return (
     <ResourceListPage<Notification>
@@ -35,11 +51,19 @@ export function NotificationsPage() {
       rowKey={(n) => n.id}
       emptyTitle="No notifications yet"
       headerAction={
-        <Button variant="outline" onClick={() => markAll.mutate()} loading={markAll.isPending}>
-          Mark all as read
-        </Button>
+        <div className="flex items-center gap-2">
+          <Can code={PERMISSIONS.notificationRule.view}>
+            <Button variant="outline" onClick={() => navigate("/app/notifications/rules")}>Alert Rules</Button>
+          </Can>
+          <Button variant="outline" onClick={() => navigate("/app/notifications/preferences")}>
+            <Settings className="h-4 w-4" /> Preferences
+          </Button>
+          <Button variant="outline" onClick={() => markAll.mutate()} loading={markAll.isPending}>
+            Mark all as read
+          </Button>
+        </div>
       }
-      onRowClick={(n) => !n.is_read && markRead.mutate(n.id)}
+      onRowClick={handleOpen}
       columns={[
         {
           key: "title",

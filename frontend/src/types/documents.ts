@@ -9,3 +9,9 @@ export interface Document {
   entity_id: string;
   created_at: string;
 }
+
+export interface StorageUsage {
+  bytes_used: number;
+  quota_bytes: number;
+  percent_used: number;
+}

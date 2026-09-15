@@ -1,6 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { ListParams, PaginatedResponse, SuccessEnvelope } from "@/types/api";
-import type { Notification } from "@/types/notifications";
+import type { AlertRule, AlertRuleInput, Notification, NotificationPreferences, NotificationSettings, NotificationTypePreference } from "@/types/notifications";
 
 export const notificationsApi = {
   async list(params?: ListParams): Promise<PaginatedResponse<Notification>> {
@@ -23,5 +23,38 @@ export const notificationsApi = {
   },
   async dismiss(id: string): Promise<void> {
     await apiClient.post(`/notifications/${id}/dismiss/`);
+  },
+};
+
+export const notificationPreferencesApi = {
+  async get(): Promise<NotificationPreferences> {
+    const res = await apiClient.get<SuccessEnvelope<NotificationPreferences>>("/notifications/preferences/");
+    return res.data.data;
+  },
+  async updateSettings(input: Partial<NotificationSettings>): Promise<NotificationSettings> {
+    const res = await apiClient.patch<SuccessEnvelope<NotificationSettings>>("/notifications/preferences/", input);
+    return res.data.data;
+  },
+  async updateTypePreference(notificationType: string, input: Partial<NotificationTypePreference>): Promise<NotificationTypePreference> {
+    const res = await apiClient.put<SuccessEnvelope<NotificationTypePreference>>(`/notifications/preferences/${notificationType}/`, input);
+    return res.data.data;
+  },
+};
+
+export const alertRulesApi = {
+  async list(params?: ListParams): Promise<PaginatedResponse<AlertRule>> {
+    const res = await apiClient.get<PaginatedResponse<AlertRule>>("/notifications/rules/", { params });
+    return res.data;
+  },
+  async create(input: AlertRuleInput & { name: string; event_type: string; recipient_permission_code: string; channels: string[] }): Promise<AlertRule> {
+    const res = await apiClient.post<SuccessEnvelope<AlertRule>>("/notifications/rules/", input);
+    return res.data.data;
+  },
+  async update(id: string, input: AlertRuleInput): Promise<AlertRule> {
+    const res = await apiClient.patch<SuccessEnvelope<AlertRule>>(`/notifications/rules/${id}/`, input);
+    return res.data.data;
+  },
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/notifications/rules/${id}/`);
   },
 };
