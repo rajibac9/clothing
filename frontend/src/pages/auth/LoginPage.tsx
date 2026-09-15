@@ -82,6 +82,10 @@ export function LoginPage() {
             Sign in
           </Button>
         </form>
+
+        <p className="mt-4 text-center text-sm text-slate-500">
+          New to ERPFORNEPAL? <Link to="/register" className="text-brand-600 hover:underline">Create an account</Link>
+        </p>
       </div>
     </div>
   );

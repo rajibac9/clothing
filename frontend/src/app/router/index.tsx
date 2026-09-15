@@ -5,7 +5,9 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PERMISSIONS } from "@/constants/permissions";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
+import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage";
 import { NotFound } from "@/pages/errors/NotFound";
 import { RouteError } from "@/pages/errors/RouteError";
 
@@ -117,6 +119,8 @@ const P = PERMISSIONS;
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteError /> },
+  { path: "/register", element: <RegisterPage />, errorElement: <RouteError /> },
+  { path: "/verify-email", element: <VerifyEmailPage />, errorElement: <RouteError /> },
   { path: "/forgot-password", element: <ForgotPasswordPage />, errorElement: <RouteError /> },
   { path: "/reset-password", element: <ResetPasswordPage />, errorElement: <RouteError /> },
   { path: "/", element: <LoginPage /> },

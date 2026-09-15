@@ -54,6 +54,14 @@ export const authApi = {
     return { message: res.data.message };
   },
 
+  async verifyEmail(token: string): Promise<void> {
+    await apiClient.post("/auth/email/verify/", { token });
+  },
+
+  async resendVerification(email: string): Promise<void> {
+    await apiClient.post("/auth/email/resend/", { email });
+  },
+
   async forgotPassword(email: string): Promise<void> {
     await apiClient.post("/auth/password/forgot/", { email });
   },
