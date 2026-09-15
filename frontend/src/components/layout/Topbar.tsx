@@ -1,6 +1,7 @@
 import { HelpCircle, Menu } from "lucide-react";
 
 import { BranchSwitcher } from "./BranchSwitcher";
+import { CommandPaletteHint } from "./CommandPalette";
 import { GlobalSearch } from "./GlobalSearch";
 import { NotificationBell } from "./NotificationBell";
 import { TenantSwitcher } from "./TenantSwitcher";
@@ -21,8 +22,9 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       <TenantSwitcher />
       <BranchSwitcher />
 
-      <div className="mx-auto hidden flex-1 justify-center px-4 md:flex">
+      <div className="mx-auto hidden flex-1 items-center justify-center gap-2 px-4 md:flex">
         <GlobalSearch />
+        <CommandPaletteHint />
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">

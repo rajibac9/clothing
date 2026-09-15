@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 
 import { useTenant } from "@/app/providers/TenantProvider";
 import { Alert } from "@/components/ui/Alert";
+import { CommandPalette } from "./CommandPalette";
 import { FullPageSpinner } from "./FullPageSpinner";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -31,6 +32,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
+      <CommandPalette />
       <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />

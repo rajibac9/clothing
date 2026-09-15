@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Package, Search, User, Users, X } from "lucide-react";
+import { Package, Search, Truck, User, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { customersApi, suppliersApi } from "@/api/services/customers";
 import { productsApi } from "@/api/services/products";
+import { purchasingApi } from "@/api/services/purchasing";
 import { salesApi } from "@/api/services/sales";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useCan } from "@/permissions/useCan";
@@ -49,6 +50,11 @@ export function GlobalSearch() {
     queryFn: () => salesApi.list({ search: debounced, page_size: 5 }),
     enabled: enabled && can(PERMISSIONS.order.view),
   });
+  const purchaseOrders = useQuery({
+    queryKey: ["global-search", "purchase-orders", debounced],
+    queryFn: () => purchasingApi.list({ search: debounced, page_size: 5 }),
+    enabled: enabled && can(PERMISSIONS.purchaseOrder.view),
+  });
 
   const goTo = (path: string) => {
     setOpen(false);
@@ -60,7 +66,8 @@ export function GlobalSearch() {
     (products.data?.results.length ?? 0) +
       (customers.data?.results.length ?? 0) +
       (suppliers.data?.results.length ?? 0) +
-      (orders.data?.results.length ?? 0) >
+      (orders.data?.results.length ?? 0) +
+      (purchaseOrders.data?.results.length ?? 0) >
     0;
 
   return (
@@ -123,6 +130,18 @@ export function GlobalSearch() {
                       title={o.order_number}
                       subtitle={o.customer_name_snapshot}
                       onClick={() => goTo(`/app/sales/${o.id}`)}
+                    />
+                  ))}
+                </SearchGroup>
+              )}
+              {!!purchaseOrders.data?.results.length && (
+                <SearchGroup icon={Truck} label="Purchase Orders">
+                  {purchaseOrders.data.results.map((o) => (
+                    <SearchResult
+                      key={o.id}
+                      title={o.po_number}
+                      subtitle={o.supplier_name}
+                      onClick={() => goTo(`/app/purchases/${o.id}`)}
                     />
                   ))}
                 </SearchGroup>

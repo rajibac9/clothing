@@ -1,5 +1,6 @@
 import { RouterProvider } from "react-router-dom";
 
+import { RootErrorBoundary } from "@/app/RootErrorBoundary";
 import { TenantProvider } from "@/app/providers/TenantProvider";
 import { QueryProvider } from "@/app/providers/QueryProvider";
 import { router } from "@/app/router";
@@ -17,14 +18,16 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
  */
 export function App() {
   return (
-    <QueryProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <TenantProvider>
-            <RouterProvider router={router} />
-          </TenantProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </QueryProvider>
+    <RootErrorBoundary>
+      <QueryProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <TenantProvider>
+              <RouterProvider router={router} />
+            </TenantProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </QueryProvider>
+    </RootErrorBoundary>
   );
 }
