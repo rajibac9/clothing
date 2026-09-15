@@ -87,7 +87,7 @@ export const PERMISSIONS = {
     export: "purchasing.purchase_order.export",
   },
   purchaseOrderCost: { view: "purchasing.purchase_order_cost.view" },
-  goodsReceipt: { view: "purchasing.receipt.view", create: "purchasing.receipt.create", update: "purchasing.receipt.update" },
+  goodsReceipt: { view: "purchasing.receipt.view", create: "purchasing.receipt.create", update: "purchasing.receipt.update", post: "purchasing.receipt.post", cancel: "purchasing.receipt.cancel" },
   customer: { view: "customers.customer.view", create: "customers.customer.create", update: "customers.customer.update", delete: "customers.customer.delete" },
   customerGroup: { view: "customers.group.view", create: "customers.group.create", update: "customers.group.update", delete: "customers.group.delete" },
   customerAddress: { view: "customers.address.view", create: "customers.address.create", update: "customers.address.update", delete: "customers.address.delete" },

@@ -33,7 +33,10 @@ import { PaymentsListPage } from "@/features/payments/PaymentsListPage";
 import { PaymentDetailPage } from "@/features/payments/PaymentDetailPage";
 import { POSPage } from "@/features/pos/POSPage";
 import { PurchasesListPage } from "@/features/purchases/PurchasesListPage";
+import { PurchaseOrderFormPage } from "@/features/purchases/PurchaseOrderFormPage";
 import { PurchaseOrderDetailPage } from "@/features/purchases/PurchaseOrderDetailPage";
+import { GoodsReceiptDetailPage } from "@/features/purchases/GoodsReceiptDetailPage";
+import { SupplierFormPage } from "@/features/suppliers/SupplierFormPage";
 import { CustomersListPage } from "@/features/customers/CustomersListPage";
 import { CustomerDetailPage } from "@/features/customers/CustomerDetailPage";
 import { SuppliersListPage } from "@/features/suppliers/SuppliersListPage";
@@ -119,12 +122,16 @@ export const router = createBrowserRouter([
 
       // Purchases
       { path: "purchases", element: <RequirePermission code={P.purchaseOrder.view}><PurchasesListPage /></RequirePermission> },
+      { path: "purchases/new", element: <RequirePermission code={P.purchaseOrder.create}><PurchaseOrderFormPage /></RequirePermission> },
+      { path: "purchases/receipts/:id", element: <RequirePermission code={P.goodsReceipt.view}><GoodsReceiptDetailPage /></RequirePermission> },
       { path: "purchases/:id", element: <RequirePermission code={P.purchaseOrder.view}><PurchaseOrderDetailPage /></RequirePermission> },
 
       // Contacts
       { path: "customers", element: <RequirePermission code={P.customer.view}><CustomersListPage /></RequirePermission> },
       { path: "customers/:id", element: <RequirePermission code={P.customer.view}><CustomerDetailPage /></RequirePermission> },
       { path: "suppliers", element: <RequirePermission code={P.supplier.view}><SuppliersListPage /></RequirePermission> },
+      { path: "suppliers/new", element: <RequirePermission code={P.supplier.create}><SupplierFormPage /></RequirePermission> },
+      { path: "suppliers/:id/edit", element: <RequirePermission code={P.supplier.update}><SupplierFormPage /></RequirePermission> },
       { path: "suppliers/:id", element: <RequirePermission code={P.supplier.view}><SupplierDetailPage /></RequirePermission> },
 
       // Operations
