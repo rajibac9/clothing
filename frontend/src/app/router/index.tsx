@@ -37,6 +37,8 @@ import { PurchaseOrderFormPage } from "@/features/purchases/PurchaseOrderFormPag
 import { PurchaseOrderDetailPage } from "@/features/purchases/PurchaseOrderDetailPage";
 import { GoodsReceiptDetailPage } from "@/features/purchases/GoodsReceiptDetailPage";
 import { SupplierFormPage } from "@/features/suppliers/SupplierFormPage";
+import { CustomerFormPage } from "@/features/customers/CustomerFormPage";
+import { CustomerGroupsPage } from "@/features/customers/CustomerGroupsPage";
 import { CustomersListPage } from "@/features/customers/CustomersListPage";
 import { CustomerDetailPage } from "@/features/customers/CustomerDetailPage";
 import { SuppliersListPage } from "@/features/suppliers/SuppliersListPage";
@@ -48,7 +50,9 @@ import { ReportsPage } from "@/features/reports/ReportsPage";
 import { NotificationsPage } from "@/features/notifications/NotificationsPage";
 import { DocumentsListPage } from "@/features/documents/DocumentsListPage";
 import { PromotionsListPage } from "@/features/promotions/PromotionsListPage";
-import { LoyaltyListPage } from "@/features/loyalty/LoyaltyListPage";
+import { PromotionFormPage } from "@/features/promotions/PromotionFormPage";
+import { PromotionDetailPage } from "@/features/promotions/PromotionDetailPage";
+import { LoyaltyPage } from "@/features/loyalty/LoyaltyPage";
 import { EcommerceStoresPage } from "@/features/ecommerce/EcommerceStoresPage";
 import { EcommerceOrdersPage } from "@/features/ecommerce/EcommerceOrdersPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
@@ -128,6 +132,9 @@ export const router = createBrowserRouter([
 
       // Contacts
       { path: "customers", element: <RequirePermission code={P.customer.view}><CustomersListPage /></RequirePermission> },
+      { path: "customers/new", element: <RequirePermission code={P.customer.create}><CustomerFormPage /></RequirePermission> },
+      { path: "customers/groups", element: <RequirePermission code={P.customerGroup.view}><CustomerGroupsPage /></RequirePermission> },
+      { path: "customers/:id/edit", element: <RequirePermission code={P.customer.update}><CustomerFormPage /></RequirePermission> },
       { path: "customers/:id", element: <RequirePermission code={P.customer.view}><CustomerDetailPage /></RequirePermission> },
       { path: "suppliers", element: <RequirePermission code={P.supplier.view}><SuppliersListPage /></RequirePermission> },
       { path: "suppliers/new", element: <RequirePermission code={P.supplier.create}><SupplierFormPage /></RequirePermission> },
@@ -146,7 +153,9 @@ export const router = createBrowserRouter([
 
       // Promotions & Loyalty
       { path: "promotions", element: <RequirePermission code={P.promotion.view}><PromotionsListPage /></RequirePermission> },
-      { path: "loyalty", element: <RequirePermission code={P.loyaltyAccount.view}><LoyaltyListPage /></RequirePermission> },
+      { path: "promotions/new", element: <RequirePermission code={P.promotion.create}><PromotionFormPage /></RequirePermission> },
+      { path: "promotions/:id", element: <RequirePermission code={P.promotion.view}><PromotionDetailPage /></RequirePermission> },
+      { path: "loyalty", element: <RequirePermission code={P.loyaltyAccount.view}><LoyaltyPage /></RequirePermission> },
 
       // E-commerce
       { path: "ecommerce/stores", element: <RequirePermission code={P.store.view}><EcommerceStoresPage /></RequirePermission> },

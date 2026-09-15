@@ -2,6 +2,12 @@ import { apiClient } from "@/api/client";
 import type { ListParams, PaginatedResponse, SuccessEnvelope } from "@/types/api";
 import type {
   Customer,
+  CustomerAddress,
+  CustomerAddressInput,
+  CustomerGroup,
+  CustomerInput,
+  DuplicateCandidate,
+  DuplicateCheckInput,
   Supplier,
   SupplierAddress,
   SupplierAddressInput,
@@ -20,6 +26,71 @@ export const customersApi = {
   async get(id: string): Promise<Customer> {
     const res = await apiClient.get<SuccessEnvelope<Customer>>(`/customers/${id}/`);
     return res.data.data;
+  },
+  async create(input: CustomerInput): Promise<Customer> {
+    const res = await apiClient.post<SuccessEnvelope<Customer>>("/customers/", input);
+    return res.data.data;
+  },
+  async update(id: string, input: CustomerInput): Promise<Customer> {
+    const res = await apiClient.patch<SuccessEnvelope<Customer>>(`/customers/${id}/`, input);
+    return res.data.data;
+  },
+  /** DELETE archives -- never a hard delete. */
+  async archive(id: string): Promise<void> {
+    await apiClient.delete(`/customers/${id}/`);
+  },
+  async activate(id: string): Promise<Customer> {
+    const res = await apiClient.post<SuccessEnvelope<Customer>>(`/customers/${id}/activate/`);
+    return res.data.data;
+  },
+  async deactivate(id: string): Promise<Customer> {
+    const res = await apiClient.post<SuccessEnvelope<Customer>>(`/customers/${id}/deactivate/`);
+    return res.data.data;
+  },
+  async suspend(id: string): Promise<Customer> {
+    const res = await apiClient.post<SuccessEnvelope<Customer>>(`/customers/${id}/suspend/`);
+    return res.data.data;
+  },
+  async addresses(customerId: string, params?: ListParams): Promise<PaginatedResponse<CustomerAddress>> {
+    const res = await apiClient.get<PaginatedResponse<CustomerAddress>>(`/customers/${customerId}/addresses/`, { params });
+    return res.data;
+  },
+  async addAddress(customerId: string, input: CustomerAddressInput): Promise<CustomerAddress> {
+    const res = await apiClient.post<SuccessEnvelope<CustomerAddress>>(`/customers/${customerId}/addresses/`, input);
+    return res.data.data;
+  },
+  /** Possible matches only -- never blocks or auto-merges. */
+  async duplicateCheck(input: DuplicateCheckInput): Promise<DuplicateCandidate[]> {
+    const res = await apiClient.post<SuccessEnvelope<{ matches: DuplicateCandidate[] }>>("/customers/duplicate-check/", input);
+    return res.data.data.matches;
+  },
+};
+
+export const customerAddressesApi = {
+  async update(id: number, input: CustomerAddressInput): Promise<CustomerAddress> {
+    const res = await apiClient.patch<SuccessEnvelope<CustomerAddress>>(`/customer-addresses/${id}/`, input);
+    return res.data.data;
+  },
+  async remove(id: number): Promise<void> {
+    await apiClient.delete(`/customer-addresses/${id}/`);
+  },
+};
+
+export const customerGroupsApi = {
+  async list(params?: ListParams): Promise<PaginatedResponse<CustomerGroup>> {
+    const res = await apiClient.get<PaginatedResponse<CustomerGroup>>("/customer-groups/", { params });
+    return res.data;
+  },
+  async create(input: { name: string; code: string; description?: string }): Promise<CustomerGroup> {
+    const res = await apiClient.post<SuccessEnvelope<CustomerGroup>>("/customer-groups/", input);
+    return res.data.data;
+  },
+  async update(id: string, input: Partial<{ name: string; code: string; description: string; is_active: boolean }>): Promise<CustomerGroup> {
+    const res = await apiClient.patch<SuccessEnvelope<CustomerGroup>>(`/customer-groups/${id}/`, input);
+    return res.data.data;
+  },
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/customer-groups/${id}/`);
   },
 };
 
