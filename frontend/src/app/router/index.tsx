@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -8,77 +9,109 @@ import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { NotFound } from "@/pages/errors/NotFound";
 import { RouteError } from "@/pages/errors/RouteError";
 
-import { DashboardPage } from "@/features/dashboard/DashboardPage";
-import { ProductsListPage } from "@/features/products/ProductsListPage";
-import { ProductFormPage } from "@/features/products/ProductFormPage";
-import { ProductDetailPage } from "@/features/products/ProductDetailPage";
-import { CategoriesPage } from "@/features/products/CategoriesPage";
-import { BrandsPage } from "@/features/products/BrandsPage";
-import { UnitsPage } from "@/features/products/UnitsPage";
-import { InventoryListPage } from "@/features/inventory/InventoryListPage";
-import { TransfersListPage } from "@/features/inventory/TransfersListPage";
-import { TransferFormPage } from "@/features/inventory/TransferFormPage";
-import { TransferDetailPage } from "@/features/inventory/TransferDetailPage";
-import { ReceiveStockPage } from "@/features/inventory/ReceiveStockPage";
-import { WarehousesListPage } from "@/features/inventory/WarehousesListPage";
-import { StockCountsListPage } from "@/features/inventory/StockCountsListPage";
-import { SalesListPage } from "@/features/sales/SalesListPage";
-import { SalesOrderFormPage } from "@/features/sales/SalesOrderFormPage";
-import { SalesOrderDetailPage } from "@/features/sales/SalesOrderDetailPage";
-import { FulfillmentDetailPage } from "@/features/sales/FulfillmentDetailPage";
-import { ReturnsListPage } from "@/features/sales/ReturnsListPage";
-import { ReturnFormPage } from "@/features/sales/ReturnFormPage";
-import { ReturnDetailPage } from "@/features/sales/ReturnDetailPage";
-import { PaymentsListPage } from "@/features/payments/PaymentsListPage";
-import { PaymentDetailPage } from "@/features/payments/PaymentDetailPage";
-import { POSPage } from "@/features/pos/POSPage";
-import { PurchasesListPage } from "@/features/purchases/PurchasesListPage";
-import { PurchaseOrderFormPage } from "@/features/purchases/PurchaseOrderFormPage";
-import { PurchaseOrderDetailPage } from "@/features/purchases/PurchaseOrderDetailPage";
-import { GoodsReceiptDetailPage } from "@/features/purchases/GoodsReceiptDetailPage";
-import { SupplierFormPage } from "@/features/suppliers/SupplierFormPage";
-import { CustomerFormPage } from "@/features/customers/CustomerFormPage";
-import { CustomerGroupsPage } from "@/features/customers/CustomerGroupsPage";
-import { CustomersListPage } from "@/features/customers/CustomersListPage";
-import { CustomerDetailPage } from "@/features/customers/CustomerDetailPage";
-import { SuppliersListPage } from "@/features/suppliers/SuppliersListPage";
-import { SupplierDetailPage } from "@/features/suppliers/SupplierDetailPage";
-import { EmployeesListPage } from "@/features/employees/EmployeesListPage";
-import { EmployeeFormPage } from "@/features/employees/EmployeeFormPage";
-import { EmployeeDetailPage } from "@/features/employees/EmployeeDetailPage";
-import { OrganizationPage } from "@/features/employees/OrganizationPage";
-import { ExpensesListPage } from "@/features/expenses/ExpensesListPage";
-import { ExpenseFormPage } from "@/features/expenses/ExpenseFormPage";
-import { ExpenseDetailPage } from "@/features/expenses/ExpenseDetailPage";
-import { ExpenseSettingsPage } from "@/features/expenses/ExpenseSettingsPage";
-import { AccountingPage } from "@/features/accounting/AccountingPage";
-import { JournalEntryFormPage } from "@/features/accounting/JournalEntryFormPage";
-import { JournalEntryDetailPage } from "@/features/accounting/JournalEntryDetailPage";
-import { ReportsPage } from "@/features/reports/ReportsPage";
-import { NotificationsPage } from "@/features/notifications/NotificationsPage";
-import { NotificationPreferencesPage } from "@/features/notifications/NotificationPreferencesPage";
-import { AlertRulesPage } from "@/features/notifications/AlertRulesPage";
-import { DocumentsListPage } from "@/features/documents/DocumentsListPage";
-import { PromotionsListPage } from "@/features/promotions/PromotionsListPage";
-import { PromotionFormPage } from "@/features/promotions/PromotionFormPage";
-import { PromotionDetailPage } from "@/features/promotions/PromotionDetailPage";
-import { LoyaltyPage } from "@/features/loyalty/LoyaltyPage";
-import { EcommerceStoresPage } from "@/features/ecommerce/EcommerceStoresPage";
-import { EcommerceOrdersPage } from "@/features/ecommerce/EcommerceOrdersPage";
-import { SettingsLayout } from "@/features/settings/SettingsLayout";
-import { SettingsOverviewPage } from "@/features/settings/SettingsOverviewPage";
-import { BusinessSettingsPage } from "@/features/settings/BusinessSettingsPage";
-import { SalesSettingsPage } from "@/features/settings/SalesSettingsPage";
-import { PurchaseSettingsPage } from "@/features/settings/PurchaseSettingsPage";
-import { POSSettingsPage } from "@/features/settings/POSSettingsPage";
-import { TaxSettingsPage } from "@/features/settings/TaxSettingsPage";
-import { DocumentSettingsPage } from "@/features/settings/DocumentSettingsPage";
-import { NumberingPage } from "@/features/settings/NumberingPage";
-import { EcommerceSettingsPage } from "@/features/settings/EcommerceSettingsPage";
-import { PreferencesPage } from "@/features/settings/PreferencesPage";
-
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RequirePermission } from "./RequirePermission";
+
+/**
+ * Every feature page is route-level code-split (spec section 67) --
+ * `lazy()` + the router's own `<Suspense>` boundary around `<Outlet>`
+ * (see AppShell) means a route change fetches only that page's own
+ * chunk, not the whole app. Only the shell itself (AppShell, auth
+ * pages, error pages) loads eagerly, since those are needed before any
+ * route can render at all.
+ */
+function page<T extends object>(loader: () => Promise<Record<string, React.ComponentType<T>>>, name: string) {
+  return lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<T> })));
+}
+
+const DashboardPage = page(() => import("@/features/dashboard/DashboardPage"), "DashboardPage");
+
+const ProductsListPage = page(() => import("@/features/products/ProductsListPage"), "ProductsListPage");
+const ProductFormPage = page(() => import("@/features/products/ProductFormPage"), "ProductFormPage");
+const ProductDetailPage = page(() => import("@/features/products/ProductDetailPage"), "ProductDetailPage");
+const CategoriesPage = page(() => import("@/features/products/CategoriesPage"), "CategoriesPage");
+const BrandsPage = page(() => import("@/features/products/BrandsPage"), "BrandsPage");
+const UnitsPage = page(() => import("@/features/products/UnitsPage"), "UnitsPage");
+
+const InventoryListPage = page(() => import("@/features/inventory/InventoryListPage"), "InventoryListPage");
+const TransfersListPage = page(() => import("@/features/inventory/TransfersListPage"), "TransfersListPage");
+const TransferFormPage = page(() => import("@/features/inventory/TransferFormPage"), "TransferFormPage");
+const TransferDetailPage = page(() => import("@/features/inventory/TransferDetailPage"), "TransferDetailPage");
+const ReceiveStockPage = page(() => import("@/features/inventory/ReceiveStockPage"), "ReceiveStockPage");
+const WarehousesListPage = page(() => import("@/features/inventory/WarehousesListPage"), "WarehousesListPage");
+const StockCountsListPage = page(() => import("@/features/inventory/StockCountsListPage"), "StockCountsListPage");
+
+const SalesListPage = page(() => import("@/features/sales/SalesListPage"), "SalesListPage");
+const SalesOrderFormPage = page(() => import("@/features/sales/SalesOrderFormPage"), "SalesOrderFormPage");
+const SalesOrderDetailPage = page(() => import("@/features/sales/SalesOrderDetailPage"), "SalesOrderDetailPage");
+const FulfillmentDetailPage = page(() => import("@/features/sales/FulfillmentDetailPage"), "FulfillmentDetailPage");
+const ReturnsListPage = page(() => import("@/features/sales/ReturnsListPage"), "ReturnsListPage");
+const ReturnFormPage = page(() => import("@/features/sales/ReturnFormPage"), "ReturnFormPage");
+const ReturnDetailPage = page(() => import("@/features/sales/ReturnDetailPage"), "ReturnDetailPage");
+
+const PaymentsListPage = page(() => import("@/features/payments/PaymentsListPage"), "PaymentsListPage");
+const PaymentDetailPage = page(() => import("@/features/payments/PaymentDetailPage"), "PaymentDetailPage");
+
+const POSPage = page(() => import("@/features/pos/POSPage"), "POSPage");
+
+const PurchasesListPage = page(() => import("@/features/purchases/PurchasesListPage"), "PurchasesListPage");
+const PurchaseOrderFormPage = page(() => import("@/features/purchases/PurchaseOrderFormPage"), "PurchaseOrderFormPage");
+const PurchaseOrderDetailPage = page(() => import("@/features/purchases/PurchaseOrderDetailPage"), "PurchaseOrderDetailPage");
+const GoodsReceiptDetailPage = page(() => import("@/features/purchases/GoodsReceiptDetailPage"), "GoodsReceiptDetailPage");
+
+const SupplierFormPage = page(() => import("@/features/suppliers/SupplierFormPage"), "SupplierFormPage");
+const SuppliersListPage = page(() => import("@/features/suppliers/SuppliersListPage"), "SuppliersListPage");
+const SupplierDetailPage = page(() => import("@/features/suppliers/SupplierDetailPage"), "SupplierDetailPage");
+
+const CustomerFormPage = page(() => import("@/features/customers/CustomerFormPage"), "CustomerFormPage");
+const CustomerGroupsPage = page(() => import("@/features/customers/CustomerGroupsPage"), "CustomerGroupsPage");
+const CustomersListPage = page(() => import("@/features/customers/CustomersListPage"), "CustomersListPage");
+const CustomerDetailPage = page(() => import("@/features/customers/CustomerDetailPage"), "CustomerDetailPage");
+
+const EmployeesListPage = page(() => import("@/features/employees/EmployeesListPage"), "EmployeesListPage");
+const EmployeeFormPage = page(() => import("@/features/employees/EmployeeFormPage"), "EmployeeFormPage");
+const EmployeeDetailPage = page(() => import("@/features/employees/EmployeeDetailPage"), "EmployeeDetailPage");
+const OrganizationPage = page(() => import("@/features/employees/OrganizationPage"), "OrganizationPage");
+
+const ExpensesListPage = page(() => import("@/features/expenses/ExpensesListPage"), "ExpensesListPage");
+const ExpenseFormPage = page(() => import("@/features/expenses/ExpenseFormPage"), "ExpenseFormPage");
+const ExpenseDetailPage = page(() => import("@/features/expenses/ExpenseDetailPage"), "ExpenseDetailPage");
+const ExpenseSettingsPage = page(() => import("@/features/expenses/ExpenseSettingsPage"), "ExpenseSettingsPage");
+
+const AccountingPage = page(() => import("@/features/accounting/AccountingPage"), "AccountingPage");
+const JournalEntryFormPage = page(() => import("@/features/accounting/JournalEntryFormPage"), "JournalEntryFormPage");
+const JournalEntryDetailPage = page(() => import("@/features/accounting/JournalEntryDetailPage"), "JournalEntryDetailPage");
+
+const ReportsPage = page(() => import("@/features/reports/ReportsPage"), "ReportsPage");
+
+const NotificationsPage = page(() => import("@/features/notifications/NotificationsPage"), "NotificationsPage");
+const NotificationPreferencesPage = page(() => import("@/features/notifications/NotificationPreferencesPage"), "NotificationPreferencesPage");
+const AlertRulesPage = page(() => import("@/features/notifications/AlertRulesPage"), "AlertRulesPage");
+
+const DocumentsListPage = page(() => import("@/features/documents/DocumentsListPage"), "DocumentsListPage");
+
+const RolesPage = page(() => import("@/features/roles/RolesPage"), "RolesPage");
+
+const PromotionsListPage = page(() => import("@/features/promotions/PromotionsListPage"), "PromotionsListPage");
+const PromotionFormPage = page(() => import("@/features/promotions/PromotionFormPage"), "PromotionFormPage");
+const PromotionDetailPage = page(() => import("@/features/promotions/PromotionDetailPage"), "PromotionDetailPage");
+const LoyaltyPage = page(() => import("@/features/loyalty/LoyaltyPage"), "LoyaltyPage");
+
+const EcommerceStoresPage = page(() => import("@/features/ecommerce/EcommerceStoresPage"), "EcommerceStoresPage");
+const EcommerceOrdersPage = page(() => import("@/features/ecommerce/EcommerceOrdersPage"), "EcommerceOrdersPage");
+
+const SettingsLayout = page(() => import("@/features/settings/SettingsLayout"), "SettingsLayout");
+const SettingsOverviewPage = page(() => import("@/features/settings/SettingsOverviewPage"), "SettingsOverviewPage");
+const BranchesPage = page(() => import("@/features/settings/BranchesPage"), "BranchesPage");
+const BusinessSettingsPage = page(() => import("@/features/settings/BusinessSettingsPage"), "BusinessSettingsPage");
+const SalesSettingsPage = page(() => import("@/features/settings/SalesSettingsPage"), "SalesSettingsPage");
+const PurchaseSettingsPage = page(() => import("@/features/settings/PurchaseSettingsPage"), "PurchaseSettingsPage");
+const POSSettingsPage = page(() => import("@/features/settings/POSSettingsPage"), "POSSettingsPage");
+const TaxSettingsPage = page(() => import("@/features/settings/TaxSettingsPage"), "TaxSettingsPage");
+const DocumentSettingsPage = page(() => import("@/features/settings/DocumentSettingsPage"), "DocumentSettingsPage");
+const NumberingPage = page(() => import("@/features/settings/NumberingPage"), "NumberingPage");
+const EcommerceSettingsPage = page(() => import("@/features/settings/EcommerceSettingsPage"), "EcommerceSettingsPage");
+const PreferencesPage = page(() => import("@/features/settings/PreferencesPage"), "PreferencesPage");
 
 const P = PERMISSIONS;
 
@@ -173,6 +206,9 @@ export const router = createBrowserRouter([
       { path: "notifications/rules", element: <RequirePermission code={P.notificationRule.view}><AlertRulesPage /></RequirePermission> },
       { path: "documents", element: <RequirePermission code={P.document.view}><DocumentsListPage /></RequirePermission> },
 
+      // Roles & Team
+      { path: "roles", element: <RequirePermission code={[P.role.view, P.membership.view]}><RolesPage /></RequirePermission> },
+
       // Promotions & Loyalty
       { path: "promotions", element: <RequirePermission code={P.promotion.view}><PromotionsListPage /></RequirePermission> },
       { path: "promotions/new", element: <RequirePermission code={P.promotion.create}><PromotionFormPage /></RequirePermission> },
@@ -190,6 +226,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <SettingsOverviewPage /> },
           { path: "business", element: <BusinessSettingsPage /> },
+          { path: "branches", element: <RequirePermission code={P.branch.view}><BranchesPage /></RequirePermission> },
           { path: "sales", element: <SalesSettingsPage /> },
           { path: "purchase", element: <PurchaseSettingsPage /> },
           { path: "pos", element: <POSSettingsPage /> },

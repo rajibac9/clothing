@@ -9,6 +9,7 @@ import {
   Package,
   Receipt,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Truck,
   Users,
@@ -121,5 +122,6 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   { label: "Documents", icon: FileText, to: "/app/documents", permission: PERMISSIONS.document.view },
+  { label: "Roles & Team", icon: ShieldCheck, to: "/app/roles", permission: [PERMISSIONS.role.view, PERMISSIONS.membership.view] },
   { label: "Settings", icon: Settings, to: "/app/settings", permission: PERMISSIONS.setting.view },
 ];

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import { useTenant } from "@/app/providers/TenantProvider";
@@ -40,7 +40,13 @@ export function AppShell() {
               Please refresh the page. If this keeps happening, contact support.
             </Alert>
           ) : (
-            <Outlet />
+            // Every route element is lazy() (app/router/index.tsx's own
+            // "page()" helper) -- this is the one Suspense boundary that
+            // covers all of them, so a route change fetches only that
+            // page's own chunk instead of the whole app.
+            <Suspense fallback={<FullPageSpinner />}>
+              <Outlet />
+            </Suspense>
           )}
         </main>
       </div>

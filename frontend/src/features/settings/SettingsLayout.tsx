@@ -8,6 +8,8 @@ import { cn } from "@/utils/cn";
 const SECTIONS = [
   { to: "/app/settings", label: "Overview", end: true },
   { to: "/app/settings/business", label: "Business" },
+  { to: "/app/settings/branches", label: "Branches", permission: PERMISSIONS.branch.view },
+  { to: "/app/inventory/warehouses", label: "Warehouses", permission: PERMISSIONS.warehouse.view },
   { to: "/app/settings/sales", label: "Sales" },
   { to: "/app/settings/purchase", label: "Purchase" },
   { to: "/app/settings/pos", label: "POS" },
