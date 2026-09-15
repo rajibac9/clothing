@@ -3712,7 +3712,7 @@ across the boundary.
 explicit-allowlist `Serializer`; an unrecognized key is silently
 dropped by DRF before `services.py` ever sees it, verified by test.
 
-## React Frontend (Phase 26)
+## React Frontend (Phases 26-32)
 
 ```text
 frontend/          -- a separate Vite project; the Django backend above is untouched
@@ -3735,23 +3735,49 @@ frontend treats the real, already-versioned backend contract
 (`config/api/v1/urls.py`, all 24 apps) as that centralized API and
 consumes it directly — surfaced to the user before implementation began.
 
-**Scoped as a foundation + core vertical slice, not sixteen modules at
-full depth in one pass** — agreed with the user up front, since
-attempting full production depth across every module in a single
+**Phase 26 shipped as a foundation + core vertical slice, not sixteen
+modules at full depth in one pass** — agreed with the user up front,
+since attempting full production depth across every module in a single
 delivery is roughly the size of the entire 24-phase backend. Full depth
-(real forms, mutations, multi-tab detail pages): Dashboard, Products
-(+Categories/Brands/Units), Inventory (balances, a complete transfer
-create/approve/complete/cancel lifecycle, receive stock, stock counts,
-warehouses), Settings (every Phase 24 section, including the branch-
-override resolution and the store/credential lifecycle), and POS (a
-real session-gated terminal). Every other module (Sales, Purchases,
-Customers, Suppliers, Employees, Expenses, Accounting, Returns,
-Documents, Notifications, Promotions, Loyalty) is a real list/detail
-page against the actual backend — paginated, searchable, sortable, zero
-placeholder data — without a bespoke workflow UI yet. E-commerce Orders
-is an honest empty state: Phase 24's own inspection found no order-sync
-engine behind `Store`/`StoreAPICredential`, so there is no backend
-endpoint to build a real page against.
+at that point: Dashboard, Products, Inventory, Settings, and POS.
+**Phases 27-32 then brought every remaining module up to that same
+full depth**, one logical group at a time, exactly the way the backend
+itself was built:
+
+- **27 — Order-to-Cash:** Sales Orders (create, line management, the
+  real confirm/cancel/close transitions), Fulfillment, Returns (full
+  submit/approve/reject/receive/complete lifecycle), Payments
+  (process/refund/cancel, a transaction ledger, Methods/Providers admin).
+- **28 — Procure-to-Pay:** Purchase Orders (the real submit/approve/
+  send/cancel/close transitions), Goods Receipts, Suppliers (contacts/
+  addresses/products, the 4-state activate/deactivate/suspend/archive
+  lifecycle).
+- **29 — Customers, Loyalty, Promotions:** full Customer profiles
+  (addresses, duplicate-check, the same 4-state lifecycle), Loyalty
+  (accounts/programs/tiers, points adjust/redeem), Promotions (coupons,
+  usage, the activate/pause/archive lifecycle).
+- **30 — Employees, Expenses, Accounting:** full Employee records
+  (addresses/emergency contacts/documents/compensation, terminate/
+  resign/retire), Expenses (the real submit→approve/reject→pay
+  lifecycle, recurring templates), Accounting (Chart of Accounts,
+  Journal Entries with a live debit/credit balance check, Fiscal Years,
+  all four financial reports).
+- **31 — Reports Center, Documents, Notifications:** every one of
+  apps.reports's ~45 endpoints reachable (Sales/Inventory/Purchases/
+  Customers/Financial each with real sub-report tabs, the rest under
+  one shared generic renderer), Document storage-usage + manual
+  generation, Notification preferences + Alert Rules admin + "open
+  related record" navigation.
+- **32 — Roles & Team, remaining gaps, performance:** a Roles &
+  Permissions admin (the Phase 04 role-builder UI the backend always
+  supported), Branches/Warehouses given real create/edit forms
+  (previously read-only or missing entirely), and route-level
+  code-splitting (the main JS chunk dropped from ~574kB to ~198kB).
+
+E-commerce Orders remains an honest empty state throughout — Phase 24's
+own inspection found no order-sync engine behind `Store`/
+`StoreAPICredential`, so there is no backend endpoint to build a real
+page against.
 
 **One API client, one token strategy, matching the backend's own
 security design exactly** — the access token lives in memory only
@@ -3776,6 +3802,19 @@ response differently (`SuccessEnvelope`, a bare array, or a named
 sub-key) in ways that only differ from each other for reasons specific
 to that one endpoint's own history.
 
+**A second wire-shape bug, found the same way, in Phase 31** —
+`common.mixins.SuccessEnvelopeMixin` wraps a plain dict response but
+never a bare list, so apps.reports's ~45 endpoints each had to be
+individually checked against their own selector's actual `return {...}`
+vs `return [...]` rather than inferred from a neighboring endpoint's
+shape. That check caught an already-shipped bug: the Dashboard's
+"Recent Activity" widget called `.map()` on what the backend actually
+returns as a dict of five separately-shaped lists
+(`recent_sales`/`recent_returns`/`recent_purchases`/`recent_payments`/
+`recent_expenses`), which throws the moment the endpoint returns real
+data. Fixed with a correctly-typed `RecentActivityFeed` and a
+`flattenRecentActivity()` normalizer.
+
 **Two small, additive backend configuration fixes — no app code
 touched** — `CORS_ALLOWED_ORIGINS` didn't include Vite's dev port, and
 `CORS_ALLOW_HEADERS` didn't know about this project's own `X-Tenant-ID`
@@ -3788,8 +3827,12 @@ the format/status/error utilities and — the one that matters for
 security — that `<Can>` fails closed for any unrecognized permission
 code. Route-level and full-workflow test coverage is documented as a
 deliberate next increment in `docs/frontend/TESTING.md`, not guessed at
-here. Production build (`npm run build`) and lint (`oxlint`) both
-verified clean.
+here. Every one of the six phases' production build (`npm run build`)
+and lint (`oxlint`) ran clean before that phase's own commit — as of
+Phase 32, the app is route-level code-split (main chunk ~198kB gzip
+53kB, every page its own 2-18kB chunk fetched on demand) with zero
+outstanding build or lint warnings beyond a handful of pre-existing,
+non-blocking style notes tracked since Phase 26.
 
 ## Docker
 
@@ -4566,6 +4609,25 @@ support, and the remaining modules' bespoke workflow UI (approvals,
 publishing/sync status, hold/resume sale) are prepared for but not
 built — Phase 26 established the frontend foundation those future
 enhancements may extend.
+
+**Phases 27-32 — React Frontend, full depth** completed that
+foundation (see the "React Frontend (Phases 26-32)" section above for
+full details): every remaining module brought to the same full depth
+as Phase 26's own Dashboard/Products/Inventory/Settings/POS slice, in
+the same logical groups the backend itself was built in — Order-to-Cash
+(Sales/Fulfillment/Returns/Payments), Procure-to-Pay (Purchasing/Goods
+Receipts/Suppliers), Customers/Loyalty/Promotions, Employees/Expenses/
+Accounting, the full Reports Center (~45 endpoints) plus Documents and
+Notifications, and finally Roles & Permissions administration plus
+Branches/Warehouses CRUD and route-level code-splitting. Two real,
+already-shipped wire-shape bugs were found and fixed by verifying live
+against the actual backend response shapes rather than trusting
+serializer source alone (a UUID assumed to be an integer in Phase 26;
+a dict-of-five-lists the Dashboard's own "Recent Activity" widget
+assumed was a flat array, which would throw the moment it rendered real
+data) — Development Rules 80-81 record the general lessons. Offline POS
+support and full route-level/workflow automated test coverage remain
+documented, deliberate next increments, not attempted here.
 
 Do not start implementing later-phase modules against this foundation
 without confirming the plan.
