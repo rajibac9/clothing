@@ -8,7 +8,9 @@ import { useListState } from "@/hooks/useListState";
 import type { ListParams, PaginatedResponse } from "@/types/api";
 
 interface ResourceListPageProps<T> {
-  title: string;
+  /** Omit when the caller already renders its own page-level heading
+   * (e.g. a tabbed page like PaymentsListPage) -- no empty <h1>. */
+  title?: string;
   description?: string;
   queryKey: string;
   listFn: (params: ListParams) => Promise<PaginatedResponse<T>>;
@@ -55,7 +57,8 @@ export function ResourceListPage<T>({
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={title} description={description} action={headerAction} />
+      {title && <PageHeader title={title} description={description} action={headerAction} />}
+      {!title && headerAction && <div className="flex justify-end">{headerAction}</div>}
       <DataTable
         columns={columns}
         rows={data?.results}

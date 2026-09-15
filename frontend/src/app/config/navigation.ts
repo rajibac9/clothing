@@ -69,6 +69,7 @@ export const NAVIGATION: NavSection[] = [
     permission: PERMISSIONS.order.view,
     items: [
       { label: "Orders", to: "/app/sales" },
+      { label: "Payments", to: "/app/payments", permission: PERMISSIONS.payment.view },
       { label: "Returns", to: "/app/sales/returns", permission: PERMISSIONS.returnRecord.view },
     ],
   },

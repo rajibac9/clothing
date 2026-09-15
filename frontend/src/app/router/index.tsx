@@ -23,8 +23,14 @@ import { ReceiveStockPage } from "@/features/inventory/ReceiveStockPage";
 import { WarehousesListPage } from "@/features/inventory/WarehousesListPage";
 import { StockCountsListPage } from "@/features/inventory/StockCountsListPage";
 import { SalesListPage } from "@/features/sales/SalesListPage";
+import { SalesOrderFormPage } from "@/features/sales/SalesOrderFormPage";
 import { SalesOrderDetailPage } from "@/features/sales/SalesOrderDetailPage";
+import { FulfillmentDetailPage } from "@/features/sales/FulfillmentDetailPage";
 import { ReturnsListPage } from "@/features/sales/ReturnsListPage";
+import { ReturnFormPage } from "@/features/sales/ReturnFormPage";
+import { ReturnDetailPage } from "@/features/sales/ReturnDetailPage";
+import { PaymentsListPage } from "@/features/payments/PaymentsListPage";
+import { PaymentDetailPage } from "@/features/payments/PaymentDetailPage";
 import { POSPage } from "@/features/pos/POSPage";
 import { PurchasesListPage } from "@/features/purchases/PurchasesListPage";
 import { PurchaseOrderDetailPage } from "@/features/purchases/PurchaseOrderDetailPage";
@@ -97,8 +103,16 @@ export const router = createBrowserRouter([
 
       // Sales
       { path: "sales", element: <RequirePermission code={P.order.view}><SalesListPage /></RequirePermission> },
+      { path: "sales/new", element: <RequirePermission code={P.order.create}><SalesOrderFormPage /></RequirePermission> },
       { path: "sales/returns", element: <RequirePermission code={P.returnRecord.view}><ReturnsListPage /></RequirePermission> },
+      { path: "sales/returns/new", element: <RequirePermission code={P.returnRecord.create}><ReturnFormPage /></RequirePermission> },
+      { path: "sales/returns/:id", element: <RequirePermission code={P.returnRecord.view}><ReturnDetailPage /></RequirePermission> },
+      { path: "sales/fulfillments/:id", element: <RequirePermission code={P.fulfillment.view}><FulfillmentDetailPage /></RequirePermission> },
       { path: "sales/:id", element: <RequirePermission code={P.order.view}><SalesOrderDetailPage /></RequirePermission> },
+
+      // Payments
+      { path: "payments", element: <RequirePermission code={P.payment.view}><PaymentsListPage /></RequirePermission> },
+      { path: "payments/:id", element: <RequirePermission code={P.payment.view}><PaymentDetailPage /></RequirePermission> },
 
       // POS
       { path: "pos", element: <RequirePermission code={P.posSale.create}><POSPage /></RequirePermission> },
