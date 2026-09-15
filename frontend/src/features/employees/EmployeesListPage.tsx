@@ -1,23 +1,56 @@
-import { Badge } from "@/components/ui/Badge";
-import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import { employeesApi } from "@/api/services/employees";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Field";
+import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { Can } from "@/permissions/Can";
+import { PERMISSIONS } from "@/constants/permissions";
 import type { Employee } from "@/types/employees";
 import { statusVariant } from "@/utils/statusVariant";
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "suspended", label: "Suspended" },
+  { value: "terminated", label: "Terminated" },
+  { value: "resigned", label: "Resigned" },
+  { value: "retired", label: "Retired" },
+];
 
 /** Sensitive fields (compensation, personal documents) live behind
  * their own detail views in the backend and are deliberately NOT
  * surfaced in this list (spec section 30: "do not expose sensitive
  * employee information unnecessarily"). */
 export function EmployeesListPage() {
+  const navigate = useNavigate();
+  const [status, setStatus] = useState("");
+
   return (
     <ResourceListPage<Employee>
       title="Employees"
       description="Your team, their roles, and where they work."
-      queryKey="employees"
-      listFn={employeesApi.list}
+      queryKey={`employees-${status}`}
+      listFn={(params) => employeesApi.list({ ...params, employment_status: status || undefined })}
       rowKey={(e) => e.id}
+      onRowClick={(e) => navigate(`/app/employees/${e.id}`)}
       searchPlaceholder="Search by name, employee number..."
       emptyTitle="No employees yet"
+      headerAction={
+        <div className="flex items-center gap-2">
+          <Can code={PERMISSIONS.department.view}>
+            <Button variant="outline" onClick={() => navigate("/app/employees/organization")}>Departments &amp; Positions</Button>
+          </Can>
+          <Can code={PERMISSIONS.employee.create}>
+            <Button onClick={() => navigate("/app/employees/new")}>
+              <Plus className="h-4 w-4" /> Add Employee
+            </Button>
+          </Can>
+        </div>
+      }
+      extraFilters={<Select value={status} onChange={(e) => setStatus(e.target.value)} options={STATUS_OPTIONS} placeholder="All statuses" className="w-40" />}
       columns={[
         { key: "display_name", header: "Name", render: (e) => <span className="font-medium text-slate-900">{e.display_name || e.full_name}</span> },
         { key: "employee_number", header: "Employee #", render: (e) => e.employee_number },

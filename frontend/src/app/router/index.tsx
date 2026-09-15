@@ -44,8 +44,16 @@ import { CustomerDetailPage } from "@/features/customers/CustomerDetailPage";
 import { SuppliersListPage } from "@/features/suppliers/SuppliersListPage";
 import { SupplierDetailPage } from "@/features/suppliers/SupplierDetailPage";
 import { EmployeesListPage } from "@/features/employees/EmployeesListPage";
+import { EmployeeFormPage } from "@/features/employees/EmployeeFormPage";
+import { EmployeeDetailPage } from "@/features/employees/EmployeeDetailPage";
+import { OrganizationPage } from "@/features/employees/OrganizationPage";
 import { ExpensesListPage } from "@/features/expenses/ExpensesListPage";
+import { ExpenseFormPage } from "@/features/expenses/ExpenseFormPage";
+import { ExpenseDetailPage } from "@/features/expenses/ExpenseDetailPage";
+import { ExpenseSettingsPage } from "@/features/expenses/ExpenseSettingsPage";
 import { AccountingPage } from "@/features/accounting/AccountingPage";
+import { JournalEntryFormPage } from "@/features/accounting/JournalEntryFormPage";
+import { JournalEntryDetailPage } from "@/features/accounting/JournalEntryDetailPage";
 import { ReportsPage } from "@/features/reports/ReportsPage";
 import { NotificationsPage } from "@/features/notifications/NotificationsPage";
 import { DocumentsListPage } from "@/features/documents/DocumentsListPage";
@@ -143,10 +151,20 @@ export const router = createBrowserRouter([
 
       // Operations
       { path: "employees", element: <RequirePermission code={P.employee.view}><EmployeesListPage /></RequirePermission> },
+      { path: "employees/new", element: <RequirePermission code={P.employee.create}><EmployeeFormPage /></RequirePermission> },
+      { path: "employees/organization", element: <RequirePermission code={P.department.view}><OrganizationPage /></RequirePermission> },
+      { path: "employees/:id/edit", element: <RequirePermission code={P.employee.update}><EmployeeFormPage /></RequirePermission> },
+      { path: "employees/:id", element: <RequirePermission code={P.employee.view}><EmployeeDetailPage /></RequirePermission> },
       { path: "expenses", element: <RequirePermission code={P.expense.view}><ExpensesListPage /></RequirePermission> },
+      { path: "expenses/new", element: <RequirePermission code={P.expense.create}><ExpenseFormPage /></RequirePermission> },
+      { path: "expenses/settings", element: <RequirePermission code={P.expenseCategory.view}><ExpenseSettingsPage /></RequirePermission> },
+      { path: "expenses/:id/edit", element: <RequirePermission code={P.expense.update}><ExpenseFormPage /></RequirePermission> },
+      { path: "expenses/:id", element: <RequirePermission code={P.expense.view}><ExpenseDetailPage /></RequirePermission> },
 
       // Accounting / Reports / Notifications / Documents
-      { path: "accounting", element: <RequirePermission code={[P.accountingAccount.view, P.accountingReport.view]}><AccountingPage /></RequirePermission> },
+      { path: "accounting", element: <RequirePermission code={[P.accountingAccount.view, P.accountingJournal.view, P.accountingReport.trialBalance]}><AccountingPage /></RequirePermission> },
+      { path: "accounting/journals/new", element: <RequirePermission code={P.accountingJournal.create}><JournalEntryFormPage /></RequirePermission> },
+      { path: "accounting/journals/:id", element: <RequirePermission code={P.accountingJournal.view}><JournalEntryDetailPage /></RequirePermission> },
       { path: "reports", element: <RequirePermission code={P.reportsDashboard.view}><ReportsPage /></RequirePermission> },
       { path: "notifications", element: <NotificationsPage /> },
       { path: "documents", element: <RequirePermission code={P.document.view}><DocumentsListPage /></RequirePermission> },

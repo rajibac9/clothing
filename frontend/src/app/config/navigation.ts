@@ -100,7 +100,7 @@ export const NAVIGATION: NavSection[] = [
     label: "Accounting",
     icon: Calculator,
     to: "/app/accounting",
-    permission: [PERMISSIONS.accountingAccount.view, PERMISSIONS.accountingReport.view],
+    permission: [PERMISSIONS.accountingAccount.view, PERMISSIONS.accountingJournal.view, PERMISSIONS.accountingReport.trialBalance],
   },
   { label: "Reports", icon: BarChart3, to: "/app/reports", permission: PERMISSIONS.reportsDashboard.view },
   {
