@@ -54,3 +54,8 @@ Thumbs.db
 
 # --- Node ---
 node_modules/
+
+# --- Playwright ---
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
