@@ -52,7 +52,14 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 // five refresh calls (and never each try to set a new cookie at once). ---
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+/** Exported so AuthProvider's own mount-time bootstrap (see
+ * auth/AuthContext.tsx) shares this exact singleton instead of calling
+ * `/auth/token/refresh/` through a separate path -- React 19 StrictMode
+ * double-invokes effects in dev, and two concurrent refresh calls
+ * racing for the same rotate-and-blacklist-on-use refresh token would
+ * otherwise have a real chance of the second one losing the race
+ * against the first's blacklist and forcing a spurious logout. */
+export async function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = axios
       .post<{ success: boolean; data: { access: string } }>(

@@ -27,17 +27,17 @@ services:
 
   web:
     build:
-      context: .
+      context: ./backend
       args:
         REQUIREMENTS_FILE: requirements/development.txt
     restart: unless-stopped
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
-      - .:/app
+      - ./backend:/app
     ports:
       - "8000:8000"
     env_file:
-      - .env
+      - ./backend/.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.development
       # Override .env's POSTGRES_HOST: inside compose the DB is reachable

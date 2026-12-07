@@ -20,7 +20,7 @@ ENV/
 
 # --- Django ---
 *.log
-logs/*.log
+**/logs/*.log
 staticfiles/
 mediafiles/
 private_media/
@@ -50,4 +50,7 @@ Thumbs.db
 
 # --- Docker ---
 *.pid
-logs/*.log.*
+**/logs/*.log.*
+
+# --- Node ---
+node_modules/

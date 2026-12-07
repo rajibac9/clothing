@@ -1,12 +1,25 @@
+export interface InventoryVariantAttribute {
+  attribute_code: string;
+  attribute_name: string;
+  option_code: string;
+  option_value: string;
+}
+
 export interface InventoryBalance {
   id: string;
   warehouse_id: string;
   warehouse_name: string;
+  branch_id?: string | null;
+  branch_name?: string | null;
   product_id: string;
   variant_id: string | null;
   sku: string;
   barcode: string;
   product_name: string;
+  product_base_name?: string;
+  category_name?: string | null;
+  brand_name?: string | null;
+  variant_attributes?: InventoryVariantAttribute[];
   unit_code: string | null;
   on_hand_quantity: string;
   reserved_quantity: string;

@@ -21,13 +21,21 @@ export function ReceiveStockPage() {
   const { data: warehouses } = useQuery({ queryKey: ["warehouses", "options"], queryFn: () => warehousesApi.list({ page_size: 100 }) });
 
   const [warehouseId, setWarehouseId] = useState("");
-  const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
+  const [product, setProduct] = useState<{ id: string; name: string; variant_id?: string | null } | null>(null);
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => inventoryApi.receiveStock({ warehouse_id: warehouseId, product_id: product!.id, quantity, reason, notes }),
+    mutationFn: () =>
+      inventoryApi.receiveStock({
+        warehouse_id: warehouseId,
+        product_id: product!.id,
+        variant_id: product?.variant_id ?? undefined,
+        quantity,
+        reason,
+        notes,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["inventory-balances"] });
       push({ variant: "success", title: "Stock received" });

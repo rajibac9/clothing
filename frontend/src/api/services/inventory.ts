@@ -51,6 +51,16 @@ export const inventoryApi = {
   async openingStock(payload: StockCommandInput): Promise<void> {
     await apiClient.post("/inventory/opening-stock/", payload);
   },
+  async updateBalanceSettings(
+    balanceId: string,
+    payload: { reorder_level?: string; reorder_quantity?: string; allow_negative_stock?: boolean },
+  ): Promise<InventoryBalance> {
+    const res = await apiClient.patch<SuccessEnvelope<InventoryBalance>>(
+      `/inventory/${balanceId}/settings/`,
+      payload,
+    );
+    return res.data.data;
+  },
   async listCounts(params?: ListParams): Promise<PaginatedResponse<StockCount>> {
     const res = await apiClient.get<PaginatedResponse<StockCount>>("/inventory/counts/", { params });
     return res.data;

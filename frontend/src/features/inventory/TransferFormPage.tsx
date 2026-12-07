@@ -15,7 +15,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
 interface DraftLine {
-  product: { id: string; name: string };
+  product: { id: string; name: string; variant_id?: string | null };
   quantity: string;
 }
 
@@ -35,7 +35,7 @@ export function TransferFormPage() {
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<DraftLine[]>([]);
-  const [pendingProduct, setPendingProduct] = useState<{ id: string; name: string } | null>(null);
+  const [pendingProduct, setPendingProduct] = useState<{ id: string; name: string; variant_id?: string | null } | null>(null);
   const [pendingQty, setPendingQty] = useState("");
 
   const addLine = () => {
@@ -52,7 +52,11 @@ export function TransferFormPage() {
         destination_warehouse_id: destination,
         reference,
         notes,
-        lines: lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity })),
+        lines: lines.map((l) => ({
+          product_id: l.product.id,
+          variant_id: l.product.variant_id ?? undefined,
+          quantity: l.quantity,
+        })),
       }),
     onSuccess: (transfer) => {
       void queryClient.invalidateQueries({ queryKey: ["stock-transfers"] });

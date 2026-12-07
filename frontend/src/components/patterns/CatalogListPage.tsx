@@ -22,6 +22,15 @@ interface CatalogItem {
   is_active?: boolean;
 }
 
+/** "Categories" -> "Category", "Brands" -> "Brand", "Units" -> "Unit" --
+ * a plain `/s$/` strip mishandles the "-ies" plural (it produced the
+ * real, shipped copy bug "Add Categorie" until this fix), so "-ies" is
+ * special-cased before the generic trailing-"s" strip. */
+function singularize(label: string): string {
+  if (label.endsWith("ies")) return `${label.slice(0, -3)}y`;
+  return label.replace(/s$/, "");
+}
+
 interface CatalogListPageProps<T extends CatalogItem> {
   title: string;
   description?: string;
@@ -48,6 +57,7 @@ export function CatalogListPage<T extends CatalogItem>({
   queryKey,
   permissionCreate,
   permissionUpdate,
+  permissionDelete,
   removeFn,
   createFn,
   updateFn,
@@ -126,7 +136,7 @@ export function CatalogListPage<T extends CatalogItem>({
                   </Can>
                 )}
                 {removeFn && (
-                  <Can code={permissionUpdate ?? ""}>
+                  <Can code={permissionDelete ?? permissionUpdate ?? ""}>
                     <button type="button" onClick={() => setDeleteTarget(item)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -149,7 +159,7 @@ export function CatalogListPage<T extends CatalogItem>({
           createFn && (
             <Can code={permissionCreate ?? ""}>
               <Button onClick={openNew}>
-                <Plus className="h-4 w-4" /> Add {title.replace(/s$/, "")}
+                <Plus className="h-4 w-4" /> Add {singularize(title)}
               </Button>
             </Can>
           )
@@ -174,7 +184,7 @@ export function CatalogListPage<T extends CatalogItem>({
       <Modal
         open={modalItem !== null}
         onClose={() => setModalItem(null)}
-        title={modalItem === "new" ? `Add ${title.replace(/s$/, "")}` : `Edit ${title.replace(/s$/, "")}`}
+        title={modalItem === "new" ? `Add ${singularize(title)}` : `Edit ${singularize(title)}`}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalItem(null)}>

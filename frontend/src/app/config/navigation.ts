@@ -48,6 +48,7 @@ export const NAVIGATION: NavSection[] = [
     permission: PERMISSIONS.product.view,
     items: [
       { label: "Products", to: "/app/products" },
+      { label: "Attributes (Size & Color)", to: "/app/products/attributes", permission: PERMISSIONS.attribute.view },
       { label: "Categories", to: "/app/products/categories", permission: PERMISSIONS.category.view },
       { label: "Brands", to: "/app/products/brands", permission: PERMISSIONS.brand.view },
       { label: "Units", to: "/app/products/units", permission: PERMISSIONS.unit.view },

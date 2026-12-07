@@ -56,5 +56,6 @@ export interface POSCart {
   tender_type: string | null;
   items: POSCartItem[];
   totals: { subtotal: string; total: string };
+  sales_order_id: string | null;
   order_number: string | null;
 }

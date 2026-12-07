@@ -31,6 +31,7 @@ const DashboardPage = page(() => import("@/features/dashboard/DashboardPage"), "
 const ProductsListPage = page(() => import("@/features/products/ProductsListPage"), "ProductsListPage");
 const ProductFormPage = page(() => import("@/features/products/ProductFormPage"), "ProductFormPage");
 const ProductDetailPage = page(() => import("@/features/products/ProductDetailPage"), "ProductDetailPage");
+const AttributesPage = page(() => import("@/features/products/AttributesPage"), "AttributesPage");
 const CategoriesPage = page(() => import("@/features/products/CategoriesPage"), "CategoriesPage");
 const BrandsPage = page(() => import("@/features/products/BrandsPage"), "BrandsPage");
 const UnitsPage = page(() => import("@/features/products/UnitsPage"), "UnitsPage");
@@ -140,6 +141,7 @@ export const router = createBrowserRouter([
       // Products
       { path: "products", element: <RequirePermission code={P.product.view}><ProductsListPage /></RequirePermission> },
       { path: "products/new", element: <RequirePermission code={P.product.create}><ProductFormPage /></RequirePermission> },
+      { path: "products/attributes", element: <RequirePermission code={P.attribute.view}><AttributesPage /></RequirePermission> },
       { path: "products/categories", element: <RequirePermission code={P.category.view}><CategoriesPage /></RequirePermission> },
       { path: "products/brands", element: <RequirePermission code={P.brand.view}><BrandsPage /></RequirePermission> },
       { path: "products/units", element: <RequirePermission code={P.unit.view}><UnitsPage /></RequirePermission> },

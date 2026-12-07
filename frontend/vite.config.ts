@@ -16,6 +16,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // e2e/ is Playwright's own suite (a different test runner, its own
+    // config/lifecycle) -- without this, vitest's default include glob
+    // picks up *.spec.ts there too and fails on Playwright's test.describe.
+    exclude: ["**/node_modules/**", "e2e/**"],
   },
   build: {
     // Route-level code splitting (Phase 26 spec section 67) happens via

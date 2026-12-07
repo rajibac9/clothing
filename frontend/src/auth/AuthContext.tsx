@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { authApi, type LoginPayload } from "@/api/services/auth";
-import { registerSessionExpiredHandler } from "@/api/client";
+import { refreshAccessToken, registerSessionExpiredHandler } from "@/api/client";
 import { setAccessToken } from "@/api/tokenStore";
 import type { User } from "@/types/auth";
 
@@ -24,6 +24,16 @@ const AuthContext = createContext<AuthContextValue | null>(null);
  * access token (session restored, silently) or 401s (genuinely logged
  * out). Either way the app never flashes protected content before
  * knowing which.
+ *
+ * Goes through `refreshAccessToken()` from api/client.ts -- the same
+ * in-flight singleton the 401 interceptor uses -- rather than calling
+ * `authApi.refresh()` directly, so that React 19 StrictMode's dev-only
+ * double-invocation of this effect shares one real network call instead
+ * of racing two. The refresh token rotates and is blacklisted on use
+ * (SIMPLE_JWT's ROTATE_REFRESH_TOKENS + BLACKLIST_AFTER_ROTATION), so
+ * two concurrent redemptions of the same cookie were a real bug: the
+ * loser got rejected and could flip a genuinely-successful session to
+ * "unauthenticated".
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
@@ -51,9 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const access = await refreshAccessToken();
+      if (!access) {
+        if (!cancelled) setStatus("unauthenticated");
+        return;
+      }
       try {
-        const { access } = await authApi.refresh();
-        setAccessToken(access);
         const me = await authApi.me();
         if (!cancelled) {
           setUser(me);

@@ -59,3 +59,18 @@ export function initials(name: string): string {
     .map((p) => p[0]?.toUpperCase())
     .join("");
 }
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+
+/**
+ * Resolves root-relative media paths returned by the backend (e.g.
+ * `/media/tenant/.../file.jpg`) against the backend origin while leaving
+ * absolute `http(s)://`, `blob:`, and `data:` URLs untouched.
+ */
+export function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (/^(https?:\/\/|blob:|data:)/i.test(url)) return url;
+  if (url.startsWith("/")) return `${BACKEND_ORIGIN}${url}`;
+  return `${BACKEND_ORIGIN}/${url}`;
+}

@@ -58,10 +58,14 @@ export const salesReportsApi = {
   byCategory: (params: ReportParams) => getList<Row>("/reports/sales/categories/", params),
   byBrand: (params: ReportParams) => getList<Row>("/reports/sales/brands/", params),
   byVariant: (params: ReportParams) => getList<Row>("/reports/sales/variants/", params),
+  bySize: (params: ReportParams) => getList<Row>("/reports/sales/by-size/", params),
+  byColor: (params: ReportParams) => getList<Row>("/reports/sales/by-color/", params),
 };
 
 export const inventoryReportsApi = {
   dashboard: (params?: ReportParams) => getDict<Row>("/reports/inventory/", params),
+  variants: (params?: ReportParams) => getList<Row>("/reports/inventory/variants/", params),
+  slowMoving: (params?: ReportParams) => getList<Row>("/reports/inventory/slow-moving/", params),
   lowStock: (params?: ReportParams) => getList<Row>("/reports/inventory/low-stock/", params),
   outOfStock: (params?: ReportParams) => getList<Row>("/reports/inventory/out-of-stock/", params),
   movements: (params?: ReportParams) => getList<Row>("/reports/inventory/movements/", params),
@@ -70,6 +74,29 @@ export const inventoryReportsApi = {
   aging: (params?: ReportParams) => getDict<Record<string, Row[]>>("/reports/inventory/aging/", params),
   turnover: (params?: ReportParams) => getDict<Row>("/reports/inventory/turnover/", params),
 };
+
+export async function downloadReportExport(
+  path: string,
+  params: ReportParams | undefined,
+  format: "csv" | "pdf",
+  filename: string,
+): Promise<void> {
+  const res = await apiClient.get(path, {
+    params: { ...(params ?? {}), export: format },
+    responseType: "blob",
+  });
+  const blob = new Blob([res.data as BlobPart], {
+    type: format === "pdf" ? "application/pdf" : "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${filename}.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export const purchaseReportsApi = {
   summary: (params: ReportParams) => getDict<Row>("/reports/purchases/", params),

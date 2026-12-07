@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ProductPicker } from "@/components/patterns/ProductPicker";
+import { ProductPicker, type PickedProduct } from "@/components/patterns/ProductPicker";
 import { SupplierPicker } from "@/components/patterns/SupplierPicker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useTenant } from "@/app/providers/TenantProvider";
@@ -19,7 +19,7 @@ import { formatMoney } from "@/utils/format";
 import type { PurchaseOrderLineInput } from "@/types/purchasing";
 
 interface DraftLine extends PurchaseOrderLineInput {
-  product: { id: string; name: string };
+  product: PickedProduct;
 }
 
 export function PurchaseOrderFormPage() {
@@ -36,13 +36,22 @@ export function PurchaseOrderFormPage() {
   const [supplierReference, setSupplierReference] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<DraftLine[]>([]);
-  const [pendingProduct, setPendingProduct] = useState<{ id: string; name: string } | null>(null);
+  const [pendingProduct, setPendingProduct] = useState<PickedProduct | null>(null);
   const [pendingQty, setPendingQty] = useState("1");
   const [pendingCost, setPendingCost] = useState("");
 
   const addLine = () => {
     if (!pendingProduct || Number(pendingQty) <= 0) return;
-    setLines((prev) => [...prev, { product: pendingProduct, product_id: pendingProduct.id, quantity: pendingQty, unit_cost: pendingCost || undefined }]);
+    setLines((prev) => [
+      ...prev,
+      {
+        product: pendingProduct,
+        product_id: pendingProduct.id,
+        variant_id: pendingProduct.variant_id ?? undefined,
+        quantity: pendingQty,
+        unit_cost: pendingCost || undefined,
+      },
+    ]);
     setPendingProduct(null);
     setPendingQty("1");
     setPendingCost("");

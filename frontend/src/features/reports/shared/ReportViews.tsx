@@ -20,6 +20,11 @@ function formatCell(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
   if (typeof value === "number") return new Intl.NumberFormat("en-US").format(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return "-";
+    return entries.map(([k, v]) => `${k}: ${String(v)}`).join(", ");
+  }
   return String(value);
 }
 

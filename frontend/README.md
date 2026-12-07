@@ -1,7 +1,7 @@
 # ERPFORNEPAL Frontend
 
 The React ERP dashboard (Phase 26) — consumes the Django/DRF backend in
-`../` via `/api/v1/`. See `../docs/frontend/` for full architecture
+`../backend/` via `/api/v1/`. See `../docs/frontend/` for full architecture
 documentation, starting with `FRONTEND_ARCHITECTURE.md`.
 
 ## Setup
@@ -13,9 +13,9 @@ npm run dev                        # http://localhost:5173
 ```
 
 The backend must be running separately (`python manage.py runserver`
-from the repo root) with `http://localhost:5173` present in its
-`CORS_ALLOWED_ORIGINS` (already the case in `.env.example` at the repo
-root as of Phase 26).
+from `backend/`) with `http://localhost:5173` present in its
+`CORS_ALLOWED_ORIGINS` (already the case in `backend/.env.example` as of
+Phase 26).
 
 ## Scripts
 

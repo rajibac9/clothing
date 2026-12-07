@@ -14,7 +14,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ProductPicker } from "@/components/patterns/ProductPicker";
+import { ProductPicker, type PickedProduct } from "@/components/patterns/ProductPicker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -261,12 +261,18 @@ export function PurchaseOrderDetailPage() {
 
 function AddLineRow({ orderId, onAdded }: { orderId: string; onAdded: () => void }) {
   const { push } = useToast();
-  const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
+  const [product, setProduct] = useState<PickedProduct | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [unitCost, setUnitCost] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => purchasingApi.addLine(orderId, { product_id: product!.id, quantity, unit_cost: unitCost || undefined }),
+    mutationFn: () =>
+      purchasingApi.addLine(orderId, {
+        product_id: product!.id,
+        variant_id: product!.variant_id ?? undefined,
+        quantity,
+        unit_cost: unitCost || undefined,
+      }),
     onSuccess: () => {
       onAdded();
       setProduct(null);
