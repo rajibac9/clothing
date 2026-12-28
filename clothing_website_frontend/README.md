@@ -21,7 +21,8 @@ in under twelve seconds.
 | [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md) | The front and back photo standard: what the backend must keep and add |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Tokens, type, layout vocabulary, the 390×780 Plinth contract, motion, copy |
 | [docs/VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) | The Rack's visual direction: principles, every motion value, before/after, what to work on next |
-| [docs/PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md) | How a store takes its own photos and gets them on the rail, with one command |
+| [docs/SEO.md](docs/SEO.md) | What search results and shared links show, and what to do before going public |
+| [docs/PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md) | How a store takes its own photos and gets them on the rail, the shoe wheel or the table, with one command |
 | [docs/SCROLL_STORY.md](docs/SCROLL_STORY.md) | How the generated building is made, gated and budgeted |
 | [docs/VISUAL_PHASE.md](docs/VISUAL_PHASE.md) | The two visual scenarios (A Gallery, B Shutter), the V0–V6 proof ladder, owner/shopper scorecards, the agents |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | Authority order, phases and gates, task flow, dependency protocol, CI gates, DoD, PR checklist |
@@ -81,7 +82,7 @@ node scripts/samples/build-demo-catalogue.mjs                     # merge demo-p
 **Scenario A, the Gallery** ([ADR 0019](decisions/0019-scenario-a-gallery-demo.md), [0020](decisions/0020-home-story-per-store.md)). A real-time three.js room
 (lime plaster, Newari arched niches, Patan brick, one raking key light) that the camera walks on scroll. Each sample
 photo stays a DOM `<img>` pinned onto its frame, and price, sizes, Add to Bag and WhatsApp are the usual dock. **The
-home story is store data** (`world.story`: `"b-shutter"`, `"a-gallery"` or `"c-rack"`): Kalo Dhaago's home is the Rack, one rail per kind of garment, hung with real cut-out photos ([ADR 0024](decisions/0024-real-clothes-on-the-rack.md), [how to add photos](decisions/0024-real-clothes-on-the-rack.md#consequences)); the Gallery is at `/gallery`, Tana
+home story is store data** (`world.story`: `"b-shutter"`, `"a-gallery"` or `"c-rack"`): Kalo Dhaago's home is the Rack, one rail per kind of garment, hung with real cut-out photos, a big wheel for shoes ([ADR 0031](decisions/0031-shoes-on-the-big-wheel.md)) and a turning table for bags ([ADR 0030](decisions/0030-what-cannot-hang-stands.md); [ADR 0024](decisions/0024-real-clothes-on-the-rack.md), [how to add photos](decisions/0024-real-clothes-on-the-rack.md#consequences)); the Gallery is at `/gallery`, Tana
 Bana's is the Shutter, and Shutter stores keep the Gallery at `/gallery` for comparison. Without JS or WebGL the
 Gallery is its T0 tier: baked stills of the same room behind each real photo, fully shoppable. Rebake after changing a
 store's colours or adding a new photo shape (server running for that store):

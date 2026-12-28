@@ -22,7 +22,7 @@ test("Shop opens every kind from any page, with and without JavaScript", async (
   await page.goto(`${HOME}visit`);
   await expect(menu(page)).toBeHidden();
   await shop(page).click();
-  await expect(menu(page).getByRole("link")).toHaveCount(7);
+  await expect(menu(page).getByRole("link")).toHaveCount(9);
   await expect(menu(page).getByRole("link", { name: "Shirts, 7 pieces" })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await expect(menu(page)).toBeHidden();
@@ -54,7 +54,7 @@ test("an empty bag leads back to the clothes", async ({ page }, info) => {
   test.skip(info.project.name === "phone-nojs", "needs JS");
   await page.goto(`${HOME}bag`);
   await expect(page.getByText("Nothing in the bag yet.")).toBeVisible();
-  await expect(page.locator("main").getByRole("link")).toHaveCount(7);
+  await expect(page.locator("main").getByRole("link")).toHaveCount(9);
 });
 
 test("the bag: the garment hangs, the area adds its fee, and the message is ready for the shop's order form", async ({ page }, info) => {

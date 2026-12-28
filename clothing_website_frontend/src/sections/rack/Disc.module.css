@@ -1,0 +1,45 @@
+/*
+ * The turning table, drawn (ADR 0030). A circle seen from in front and a little
+ * above is an ellipse; --a, --f and --b are its shares of the ring's radius and
+ * of the camera's height (src/scenes/table/ring.js).
+ *
+ * Law 3 exception, light rather than decoration: the round of the steel hoop.
+ */
+
+.top,
+.hoop {
+  position: absolute;
+  left: calc(var(--cx) - var(--r) * var(--a));
+  top: calc(var(--fy) - var(--cam) * var(--b));
+  width: calc(var(--r) * var(--a) * 2);
+  height: calc(var(--cam) * (var(--f) + var(--b)));
+  border-radius: 50%;
+}
+
+.top {
+  background: color-mix(in srgb, var(--ink) 7%, var(--ground));
+  border: max(2px, calc(var(--r) * 0.014)) solid color-mix(in srgb, var(--ink) 88%, var(--ground));
+}
+
+.hoop {
+  translate: 0 calc(var(--r) * var(--hoop) * 1.2);
+  background-image: linear-gradient(
+    90deg,
+    var(--ink) 12%,
+    color-mix(in srgb, var(--ink) 48%, var(--ground)) 27%,
+    var(--ink) 42%,
+    var(--ink) 86%,
+    color-mix(in srgb, var(--ink) 80%, var(--ground)) 91%,
+    var(--ink)
+  );
+  box-shadow: var(--contact-shadow);
+}
+
+.wire {
+  position: absolute;
+  top: 0;
+  left: calc(var(--cx) + var(--wx) * var(--r));
+  width: 1px;
+  height: calc(var(--fy) - (1 - var(--ws)) * var(--cam));
+  background: color-mix(in srgb, var(--ink) 70%, var(--ground));
+}

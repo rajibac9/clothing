@@ -19,14 +19,18 @@ import { imgSources, SHADOW_WIDTH, sized } from "@/ui/img.js";
 import { Sides } from "@/ui/Sides.jsx";
 import styles from "./Rail.module.css";
 
-/** What the browser should fetch: large for the garment in front, small for the queue. */
-const FRONT = "(max-width: 63.99rem) 86vw, min(48vw, 72vh)";
-const QUEUE = "(max-width: 63.99rem) 200px, 300px";
+/**
+ * What the browser should fetch: large for the garment in front, small for the queue.
+ * FRONT is --gw of Rail.module.css as the browser can work it out before any CSS: a
+ * guess that is too wide fetches a photo twice the size (ADR 0032).
+ */
+export const FRONT = "(max-width: 63.99rem) min(94vw, 80vh - 334px), min(48vw, 73.6vh - 77px)";
+export const QUEUE = "(max-width: 63.99rem) 200px, 300px";
 
-const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+export const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
 
 /** @param {{ d: string }} props */
-function Arrow({ d }) {
+export function Arrow({ d }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.75" />
@@ -81,6 +85,46 @@ function Garment({ piece, front, eager }) {
           data-front={front ? FRONT : undefined}
         />
       </ViewTransition>
+    </>
+  );
+}
+
+/**
+ * Under the shop: previous, a mark per piece, next; and the pieces with no
+ * cut-out photo yet, as links. The rail and the table share it.
+ * @param {{ name: string, pieces: import("@/lib/contracts.js").PieceDTO[], unhung: import("@/lib/contracts.js").PieceSummary[], on?: string }} props
+ */
+export function Stepping({ name, pieces, unhung, on = "on the rail" }) {
+  return (
+    <>
+      {pieces.length > 1 ? (
+        <div className={styles.controls} data-controls>
+          <button type="button" className={styles.step} data-prev disabled aria-label={`Previous in ${name}`}>
+            <Arrow d="M15 5L8 12l7 7" />
+          </button>
+          <div className={styles.knots} role="group" aria-label={`${name} ${on}`}>
+            {pieces.map((p, i) => (
+              <button key={p.slug} type="button" className={styles.knot} data-knot aria-label={p.name} aria-current={i === 0 ? "true" : undefined} />
+            ))}
+          </div>
+          <button type="button" className={styles.step} data-next aria-label={`Next in ${name}`}>
+            <Arrow d="M9 5l7 7-7 7" />
+          </button>
+        </div>
+      ) : null}
+      {unhung.length ? (
+        <p className={styles.also}>
+          Also here:{" "}
+          {unhung.map((p, i) => (
+            <span key={p.slug}>
+              {i ? ", " : ""}
+              <Link href={`/piece/${p.slug}`} prefetch={false}>
+                {p.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -146,34 +190,7 @@ export function Rail({ department, world, host, side = "left", first = false }) 
         })}
       </ol>
 
-      {n > 1 ? (
-        <div className={styles.controls} data-controls>
-          <button type="button" className={styles.step} data-prev disabled aria-label={`Previous in ${name}`}>
-            <Arrow d="M15 5L8 12l7 7" />
-          </button>
-          <div className={styles.knots} role="group" aria-label={`${name} on the rail`}>
-            {pieces.map((p, i) => (
-              <button key={p.slug} type="button" className={styles.knot} data-knot aria-label={p.name} aria-current={i === 0 ? "true" : undefined} />
-            ))}
-          </div>
-          <button type="button" className={styles.step} data-next aria-label={`Next in ${name}`}>
-            <Arrow d="M9 5l7 7-7 7" />
-          </button>
-        </div>
-      ) : null}
-      {unhung.length ? (
-        <p className={styles.also}>
-          Also here:{" "}
-          {unhung.map((p, i) => (
-            <span key={p.slug}>
-              {i ? ", " : ""}
-              <Link href={`/piece/${p.slug}`} prefetch={false}>
-                {p.name}
-              </Link>
-            </span>
-          ))}
-        </p>
-      ) : null}
+      <Stepping name={name} pieces={pieces} unhung={unhung} />
       <RackEngine />
     </section>
   );

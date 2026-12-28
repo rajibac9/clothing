@@ -1,0 +1,49 @@
+/*
+ * What a shoe floats over (ADR 0031): the two thin circles of the wheel, and its
+ * own soft shadow. On the wheel (Orbit.module.css) and on a shoe's own page
+ * (Station.module.css). --u is one unit of the wheel, (--fx, --fy) the shoe in
+ * focus, --gw its square picture; --hop lifts the shoe.
+ *
+ * Law 3 exception, light rather than decoration: the soft shadow. It is behind
+ * the shoe, never on it (law 4).
+ */
+
+.circle {
+  --r: var(--radius);
+  position: absolute;
+  left: calc(var(--fx) + (var(--mx) - var(--r)) * var(--u));
+  top: calc(var(--fy) + (var(--my) - var(--r)) * var(--u));
+  width: calc(var(--r) * 2 * var(--u));
+  height: calc(var(--r) * 2 * var(--u));
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.inner {
+  --r: var(--inner);
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.shade {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: calc(var(--gw) * -0.055);
+  height: calc(var(--gw) * 0.15);
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ink) 58%, transparent),
+    color-mix(in srgb, var(--ink) 34%, transparent) 32%,
+    color-mix(in srgb, var(--ink) 11%, transparent) 62%,
+    transparent
+  );
+  scale: calc(1 - var(--hop, 0) * 0.12) calc(1 - var(--hop, 0) * 0.3);
+}
+
+@media (scripting: none) {
+  .circle[data-wheel-circle] {
+    display: none; /* the wheel is a flat shelf there (Orbit.module.css) */
+  }
+}

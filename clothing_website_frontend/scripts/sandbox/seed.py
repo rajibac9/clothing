@@ -49,6 +49,8 @@ CATEGORY = {
     "jeans": "mens-bottoms", "trousers": "mens-bottoms", "trouser": "mens-bottoms",
     "dress": "party-dresses", "playsuit": "party-dresses",
 }
+# the backend has these two presets already; the site stands what is in them on the table (ADR 0030)
+STANDING = {"sports-shoes": "footwear", "bags-and-accessories": "fashion-accessories"}
 
 
 def user(email, password):
@@ -109,8 +111,9 @@ def option(attribute, code, value):
     return found or AttributeOptionService.create_option(attribute=attribute, value=value, code=code, sort_order=90)
 
 
-def category_for(name):
-    slug = next((s for word, s in CATEGORY.items() if word in name.lower().split() or name.lower().endswith(word)), "hoodies-knits")
+def category_for(p):
+    name, shelf = p["name"], STANDING.get((p.get("collection") or {}).get("slug"))
+    slug = shelf or next((s for word, s in CATEGORY.items() if word in name.lower().split() or name.lower().endswith(word)), "hoodies-knits")
     return Category.objects.get(tenant=tenant, slug=slug)
 
 
@@ -128,7 +131,7 @@ def create(p, *, published=True, tax_inclusive=True, media=True, variants=True, 
     n = p["notes"]
     fabric, fit = n.get("fabric") or {}, n.get("fit") or {}
     product = ProductService.create_product(
-        tenant=tenant, name=name or p["name"], sku=p["slug"].upper()[:40], slug=p["slug"], category=category_for(p["name"]),
+        tenant=tenant, name=name or p["name"], sku=p["slug"].upper()[:40], slug=p["slug"], category=category_for(p),
         short_description=n.get("plinth") or "", cost_price=Decimal(p["price"]) / 2, selling_price=Decimal(p["price"]),
         compare_at_price=Decimal(p["compareAt"]) if p["compareAt"] else None, tax_inclusive=tax_inclusive, status="active",
         metadata={"storefront": {

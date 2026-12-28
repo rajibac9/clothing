@@ -1,0 +1,293 @@
+{
+ "$comment": "Cut-outs of things that stand (ADR 0030). Read by scripts/samples/stand.py. `file` is the original in the raw folder; `w` = width on the 1200x1200 frame (1120 by default), `rot` degrees, `keep`/`erase`/`fill` polygons as fractions of the tight crop, `trim` px of old background rim taken off, `label` rects blur a readable brand (frame px).",
+ "downloaded": "2026-12-28",
+ "pieces": {
+  "royal-high-top": {
+   "file": "p_5408643",
+   "category": "High-top sneakers",
+   "trim": 0,
+   "fill": [
+    [
+     [
+      0.6933,
+      0.1671
+     ],
+     [
+      0.7526,
+      0.1959
+     ],
+     [
+      0.9003,
+      0.2272
+     ],
+     [
+      0.9079,
+      0.2657
+     ],
+     [
+      0.9079,
+      0.3523
+     ],
+     [
+      0.774,
+      0.2946
+     ],
+     [
+      0.71,
+      0.2465
+     ]
+    ],
+    [
+     [
+      0.6552,
+      0.3933
+     ],
+     [
+      0.6902,
+      0.4221
+     ],
+     [
+      0.7618,
+      0.4823
+     ],
+     [
+      0.7648,
+      0.516
+     ],
+     [
+      0.6643,
+      0.4654
+     ]
+    ],
+    [
+     [
+      0.5151,
+      0.9034
+     ],
+     [
+      0.9475,
+      0.9082
+     ],
+     [
+      0.9475,
+      0.9215
+     ],
+     [
+      0.5151,
+      0.9215
+     ]
+    ]
+   ],
+   "credit": {
+    "source": "Pixabay",
+    "id": "5408643",
+    "page": "https://pixabay.com/photos/footwear-sneakers-fashion-feet-5408643/",
+    "author": "WebTechExperts",
+    "authorUrl": "https://pixabay.com/users/webtechexperts-10518280/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "trail-runner": {
+   "file": "p_2309425",
+   "category": "Trail running shoes",
+   "credit": {
+    "source": "Pixabay",
+    "id": "2309425",
+    "page": "https://pixabay.com/photos/boots-adidas-run-running-galaxy-2309425/",
+    "author": "metaliza01",
+    "authorUrl": "https://pixabay.com/users/metaliza01-2844461/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "fade-runner": {
+   "file": "p_1215385",
+   "category": "Running shoes",
+   "credit": {
+    "source": "Pixabay",
+    "id": "1215385",
+    "page": "https://pixabay.com/photos/shoe-1215385/",
+    "author": "edwintop",
+    "authorUrl": "https://pixabay.com/users/edwintop-1613158/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "orange-road-runner": {
+   "file": "p_1024982",
+   "category": "Road running shoes",
+   "credit": {
+    "source": "Pixabay",
+    "id": "1024982",
+    "page": "https://pixabay.com/photos/sneaker-running-shoe-shoe-1024982/",
+    "author": "Hans",
+    "authorUrl": "https://pixabay.com/users/hans-2/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "black-gym-trainers": {
+   "file": "p_3105120",
+   "category": "Trainers",
+   "trim": 3,
+   "credit": {
+    "source": "Pixabay",
+    "id": "3105120",
+    "page": "https://pixabay.com/photos/sneakers-black-athletic-3105120/",
+    "author": "Alexas_Fotos",
+    "authorUrl": "https://pixabay.com/users/alexas_fotos-686414/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "night-runner": {
+   "file": "p_5351330",
+   "category": "Cushioned running shoes",
+   "credit": {
+    "source": "Pixabay",
+    "id": "5351330",
+    "page": "https://pixabay.com/photos/shoes-footwear-fitness-5351330/",
+    "author": "WebTechExperts",
+    "authorUrl": "https://pixabay.com/users/webtechexperts-10518280/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "leather-football-boots": {
+   "file": "p_714518",
+   "category": "Football boots",
+   "credit": {
+    "source": "Pixabay",
+    "id": "714518",
+    "page": "https://pixabay.com/photos/shoe-kicker-soccer-shoe-black-714518/",
+    "author": "Anne-Liisa",
+    "authorUrl": "https://pixabay.com/users/anne-liisa-923035/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "tooled-leather-bag": {
+   "file": "p_883112",
+   "category": "Leather bag",
+   "credit": {
+    "source": "Pixabay",
+    "id": "883112",
+    "page": "https://pixabay.com/photos/purse-handbag-fashion-bag-female-883112/",
+    "author": "jumpinjake",
+    "authorUrl": "https://pixabay.com/users/jumpinjake-1287798/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "panama-hat": {
+   "file": "p_4242638",
+   "category": "Panama hat",
+   "w": 1000,
+   "credit": {
+    "source": "Pixabay",
+    "id": "4242638",
+    "page": "https://pixabay.com/photos/cap-coneflower-sun-protection-4242638/",
+    "author": "garten-gg",
+    "authorUrl": "https://pixabay.com/users/garten-gg-201217/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "yellow-crossbody-bag": {
+   "file": "p_2472101",
+   "category": "Crossbody bag",
+   "credit": {
+    "source": "Pixabay",
+    "id": "2472101",
+    "page": "https://pixabay.com/photos/bag-yellow-fashion-bag-shoulder-bag-2472101/",
+    "author": "catayhome",
+    "authorUrl": "https://pixabay.com/users/catayhome-5812412/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "brown-leather-belt": {
+   "file": "p_139757",
+   "category": "Leather belt",
+   "credit": {
+    "source": "Pixabay",
+    "id": "139757",
+    "page": "https://pixabay.com/photos/belt-belt-buckle-metal-leather-139757/",
+    "author": "39839",
+    "authorUrl": "https://pixabay.com/users/39839-39839/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   },
+   "label": [
+    [
+     1088,
+     770,
+     1118,
+     900
+    ]
+   ]
+  },
+  "tan-clutch": {
+   "file": "p_5095712",
+   "category": "Clutch",
+   "credit": {
+    "source": "Pixabay",
+    "id": "5095712",
+    "page": "https://pixabay.com/photos/bag-skin-model-fabric-design-5095712/",
+    "author": "Engin_Akyurt",
+    "authorUrl": "https://pixabay.com/users/Engin_Akyurt-3656355/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "red-cap": {
+   "file": "p_2525910",
+   "category": "Cap",
+   "w": 980,
+   "credit": {
+    "source": "Pixabay",
+    "id": "2525910",
+    "page": "https://pixabay.com/photos/hat-head-red-helmet-cap-2525910/",
+    "author": "studiopromomobile",
+    "authorUrl": "https://pixabay.com/users/studiopromomobile-5406542/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "grey-messenger-bag": {
+   "file": "p_2146933",
+   "category": "Messenger bag",
+   "credit": {
+    "source": "Pixabay",
+    "id": "2146933",
+    "page": "https://pixabay.com/photos/bag-leather-grey-man-2146933/",
+    "author": "chansoncyril",
+    "authorUrl": "https://pixabay.com/users/chansoncyril-3394862/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   },
+   "label": [
+    [
+     962,
+     936,
+     1112,
+     996
+    ]
+   ]
+  },
+  "red-handbag": {
+   "file": "p_2356179",
+   "category": "Handbag",
+   "credit": {
+    "source": "Pixabay",
+    "id": "2356179",
+    "page": "https://pixabay.com/photos/handbag-fashion-fashionable-woman-2356179/",
+    "author": "Marlon_Delibasic",
+    "authorUrl": "https://pixabay.com/users/Marlon_Delibasic-2105117/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  }
+ }
+}

@@ -3,7 +3,8 @@
  * every piece on the rail of its own kind. The rail holding the store's hero
  * piece comes first, with that piece in front. A rail hangs the pieces that have a
  * cut-out photo and lists the rest as links; only a rail with no cut-outs at
- * all hangs photo prints (ADR 0024). Server-only, like api-server.js.
+ * all hangs photo prints (ADR 0024). A department whose things can't hang stands on
+ * the turning table, by the same rules (ADR 0030). Server-only, like api-server.js.
  */
 
 import { getPiece, getWorld, listPieces } from "@/lib/api-server.js";
@@ -19,7 +20,7 @@ export const RAIL_MAX = 8;
  * The other pieces hanging on a piece's own rail (its page ends with them).
  * @param {string} site store host
  * @param {import("@/lib/contracts.js").PieceDTO} piece
- * @returns {Promise<{ id: string, name: string, pieces: import("@/lib/contracts.js").PieceSummary[] } | null>}
+ * @returns {Promise<{ id: string, name: string, stands?: true, wheel?: true, pieces: import("@/lib/contracts.js").PieceSummary[] } | null>}
  */
 export async function sameRail(site, piece) {
   const world = await getWorld(site);
@@ -28,8 +29,8 @@ export async function sameRail(site, piece) {
   const kindOf = (/** @type {import("@/lib/contracts.js").ShelfPiece} */ p) => departmentOf(p.name, { kind: p.kind, category: p.category });
   const mine = all.find((p) => p.slug === piece.slug);
   if (!mine) return null;
-  const { id, name } = kindOf(mine);
-  return { id, name, pieces: all.filter((p) => p.slug !== piece.slug && p.cutout && kindOf(p).id === id).slice(0, RAIL_MAX) };
+  const { id, name, stands, wheel } = kindOf(mine);
+  return { id, name, stands, wheel, pieces: all.filter((p) => p.slug !== piece.slug && p.cutout && kindOf(p).id === id).slice(0, RAIL_MAX) };
 }
 
 /**

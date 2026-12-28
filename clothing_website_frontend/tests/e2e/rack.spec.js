@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
 const HOME = "http://localhost:3132/";
 /** Pieces on the rails; four more have no cut-out yet and are linked beside them. */
 const HUNG = 33;
+/** What can't hang: 7 shoes on the wheel (orbit.spec.js), 8 things on the table (table.spec.js). */
+const STANDING = 15;
 /** @param {import("@playwright/test").Page} page @param {string} id */
 const rail = (page, id) => page.locator(`#${id}[data-rack]`);
 /** @param {import("@playwright/test").Page} page @param {string} id */
@@ -25,11 +27,23 @@ test("each kind hangs on its own rail, the whole catalogue once", async ({ reque
   const ids = [...html.matchAll(/<section id="([a-z]+)"[^>]*data-rack/g)].map((m) => m[1]);
   expect(ids).toEqual(["jackets", "hoodies", "tees", "shirts", "trousers", "tailoring", "dresses"]);
   const slugs = [...html.matchAll(/data-piece="([a-z0-9-]+)"/g)].map((m) => m[1]);
-  expect(slugs).toHaveLength(HUNG);
-  expect(new Set(slugs).size).toBe(HUNG);
-  // every hung piece is a real photo with its own shadow, and nothing is drawn
-  expect(html.match(/data-cloth-photo="true"/g)).toHaveLength(HUNG);
+  expect(slugs).toHaveLength(HUNG + STANDING);
+  expect(new Set(slugs).size).toBe(HUNG + STANDING);
+  // every piece is a real photo, and nothing is drawn
+  expect(html.match(/data-(?:cloth|shoe)-photo="true"/g)).toHaveLength(HUNG + STANDING);
   for (const slug of ["dhaka-overshirt", "cargo-trouser", "camel-overcoat", "tiered-maxi-dress"]) expect(html).toContain(`href="/piece/${slug}"`);
+});
+
+test("the photo in front is fetched at the size it is shown, no larger and no smaller", async ({ page }, info) => {
+  test.skip(info.project.name === "phone-nojs", "the same photo");
+  await open(page);
+  const m = await rail(page, "jackets").locator("li[data-on] img[data-cloth-photo]").evaluate(async (/** @type {HTMLImageElement} */ i) => {
+    await i.decode();
+    const need = i.offsetWidth * devicePixelRatio;
+    return { need, got: /-600\./.test(i.currentSrc) ? 600 : 1200 };
+  });
+  expect(m.got).toBeGreaterThanOrEqual(Math.min(1200, m.need) - 1);
+  if (m.need <= 590) expect(m.got).toBe(600);
 });
 
 test("with a GPU the rail hangs as real cloth, moves with the rail, and leaves when it is off screen", async ({ page }, info) => {
@@ -145,7 +159,7 @@ test("on every rail the shop is clear of its garment, inside its own rail, and r
 test("every other page reads well in the new colours", async ({ page }, info) => {
   test.skip(info.project.name === "phone-nojs", "needs JS");
   // a product page per side of the light, a collection, and the plain pages
-  for (const path of ["piece/satin-bomber", "piece/loopback-hoodie", "piece/light-oxford-shirt", "collection/tailoring", "bag", "visit"]) {
+  for (const path of ["piece/satin-bomber", "piece/loopback-hoodie", "piece/light-oxford-shirt", "collection/tailoring", "piece/royal-high-top", "collection/sports-shoes", "collection/bags-and-accessories", "bag", "visit"]) {
     await page.goto(HOME + path);
     const axe = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
     expect(axe.violations.flatMap((v) => v.nodes.map((x) => `${path} ${x.target}`))).toEqual([]);

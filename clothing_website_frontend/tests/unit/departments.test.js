@@ -19,12 +19,12 @@ describe("departments", () => {
   it.each([
     ["Rani pink", { category: "Kurtis & Coord Sets" }, "kurtas"], ["Midnight", { category: "Jackets & Blazers" }, "jackets"],
     ["No. 7", { category: "Tshirts & Polos" }, "tees"], ["Everest", { category: "Mens Bottoms" }, "trousers"],
-    ["City", { category: "Footwear" }, "accessories"], ["Satin bomber", { category: "Kids Wear" }, "jackets"],
+    ["City", { category: "Footwear" }, "footwear"], ["Satin bomber", { category: "Kids Wear" }, "jackets"],
     ["Rani pink", { kind: "skirt", category: "Kurtis & Coord Sets" }, "dresses"], ["Dhaka set", { kind: "hoodie" }, "hoodies"],
   ])("%s with %j hangs with the %s", (name, more, id) => expect(departmentOf(name, more).id).toBe(id));
 
   it.each([
-    ["Leather belt", "accessories"], ["Canvas tote bag", "accessories"], ["Suede boots", "accessories"], ["Printed kurti", "kurtas"],
+    ["Leather belt", "accessories"], ["Canvas tote bag", "accessories"], ["Suede boots", "footwear"], ["Printed kurti", "kurtas"],
     ["Boot-cut jeans", "trousers"], ["Belted dress", "dresses"], ["Cap-sleeve tee", "tees"],
   ])("%s hangs with the %s", (name, id) => expect(departmentOf(name).id).toBe(id));
 

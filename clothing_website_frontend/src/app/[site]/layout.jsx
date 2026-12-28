@@ -19,6 +19,7 @@ import { ClosedShop } from "@/sections/ClosedShop.jsx";
 import { SiteBar } from "@/sections/SiteBar.jsx";
 import { SiteFooter } from "@/sections/SiteFooter.jsx";
 import { clockScript } from "@/lib/clock-script.js";
+import { devCleanScript } from "@/lib/dev-clean.js";
 import { TOKEN_KEYS } from "@/worlds/schema.js";
 
 /** @returns {Promise<{ site: string }[]>} */
@@ -69,6 +70,7 @@ export default async function SiteLayout({ children, params }) {
     return <ClosedShop name={issue.state === "invalid" ? issue.name : null} />;
   }
   const rail = (await listCollections(site))[0] ?? null;
+  const clean = devCleanScript();
 
   // Values are validated #rrggbb, so this string cannot carry anything else.
   const tokens = `:root{${TOKEN_KEYS.map((k) => `--${k}:${world.tokens[k]}`).join(";")}}`;
@@ -86,10 +88,12 @@ export default async function SiteLayout({ children, params }) {
       suppressHydrationWarning
     >
       <head>
+        {clean ? <script dangerouslySetInnerHTML={{ __html: clean }} /> : null}
         <style dangerouslySetInnerHTML={{ __html: tokens }} />
         <script dangerouslySetInnerHTML={{ __html: clockScript(world.hours[primary.code], (world.closures?.[primary.code] ?? []).map((c) => c.date)) }} />
       </head>
-      <body>
+      {/* extensions mark <body> before React starts; ours has no attributes to get wrong (ADR 0032) */}
+      <body suppressHydrationWarning>
         <a className="skip-link" href="#main">
           Skip to content
         </a>

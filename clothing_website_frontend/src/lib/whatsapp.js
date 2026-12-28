@@ -69,11 +69,17 @@ export function bagMessage({ brand, lines, reference = null, delivery = null }) 
   return [`Namaste ${brand}, I'd like to order ${lines.length === 1 ? "this piece" : `these ${lines.length} pieces`}:`, ...body, "", ...order, "", "Please confirm the total and delivery."].join("\n");
 }
 
+/** "One size", "Free size", "Onesize": a size there is nothing to choose about. @param {string | null} size */
+export const isOneSize = (size) => /^(one|free|uni)[ _-]?size$/i.test(size ?? "");
+
+/** A size as said in a sentence: "size M", but never "size One size". @param {string} size */
+export const sizeWords = (size) => (isOneSize(size) ? "one size" : `size ${size}`);
+
 /** @param {OrderLine} line */
 function describe(line) {
   const parts = [line.quantity && line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name];
   if (line.colour) parts.push(line.colour);
-  if (line.size) parts.push(`size ${line.size}`);
+  if (line.size) parts.push(sizeWords(line.size));
   parts.push(line.quantity && line.quantity > 1 ? `${formatNPR(line.price)} each` : formatNPR(line.price));
   return parts.join(" · ");
 }

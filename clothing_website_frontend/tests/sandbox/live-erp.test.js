@@ -10,6 +10,7 @@ vi.mock("server-only", () => ({}));
 const { createErpDriver } = await import("@/lib/backend/erp/index.js");
 const { serveMedia } = await import("@/lib/media-proxy.js");
 const { forbiddenKeysIn } = await import("@/lib/contracts.js");
+const { stands } = await import("@/lib/garment-kind.js");
 const { validateWorld } = await import("@/worlds/schema.js");
 const { fixturesDriver } = await import("@/lib/backend/fixtures/index.js");
 
@@ -72,6 +73,15 @@ describe("the shop, from the real ERP", () => {
       expect(p.sizes.map((s) => s.label), p.slug).toEqual(was.sizes.map((s) => s.label));
       expect(p.images.some((i) => /shadow/i.test(i.alt)), p.slug).toBe(false);
     }
+  });
+
+  it("shoes, bags and hats stand, and nothing else does (ADR 0030, 0031)", async () => {
+    const all = /** @type {NonNullable<typeof driver.listPieces>} */ (driver.listPieces);
+    const standing = (await all(HOST)).filter(stands).map((p) => p.slug).sort();
+    const wanted = (await fixturesDriver.listPieces?.(HOST) ?? []).filter(stands).map((p) => p.slug).sort();
+    expect(standing).toEqual(wanted);
+    expect(standing).toHaveLength(15);
+    expect((await driver.getCollection(HOST, "footwear"))?.pieces).toHaveLength(7);
   });
 
   it("an owner who only filled in the ERP's product form still gets a proper page", async () => {

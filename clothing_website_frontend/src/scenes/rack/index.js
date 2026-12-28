@@ -6,3 +6,5 @@
 export { RackEngine } from "./RackEngine.jsx";
 export { HangEngine } from "./HangEngine.jsx";
 export { slot } from "./path.js";
+export { CENTRE, INNER, RADIUS, ridges, stand } from "../orbit/arc.js";
+export { DISC, FLOOR, HOOP, seat, seatsFor, WIRES } from "../table/ring.js";

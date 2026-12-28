@@ -192,12 +192,14 @@ function axesOf(attributes) {
 
 const LETTERS = ["xxs", "xs", "s", "m", "l", "xl", "xxl", "2xl", "xxxl", "3xl", "4xl", "5xl"];
 
+const rank = (/** @type {string} */ s) => LETTERS.indexOf(s.trim().toLowerCase());
+const NUMBER = /^\s*\d+(?:[.,]5)?\s*$/;
+
 /**
  * @param {string} a @param {string} b size labels
  * @returns {number}
  */
 function compareSizes(a, b) {
-  const rank = (/** @type {string} */ s) => LETTERS.indexOf(s.trim().toLowerCase());
   if (rank(a) >= 0 && rank(b) >= 0) return rank(a) - rank(b);
   return a.localeCompare(b, "en", { numeric: true });
 }
@@ -241,13 +243,17 @@ export function mapVariants(matrix, variantRows) {
     });
   }
 
-  // Smallest first: the owner's sort_order, then how sizes are read (S before M,
-  // 30 before 32). The matrix itself lists variants by SKU, which is no order at all.
+  // Smallest first. Shoe sizes and S M L have one order, whatever the ERP says: a size
+  // a shop adds later lands after all the presets there (37, 39, 36, 38). Anything else
+  // ("Petite", "6-12 months") keeps the owner's sort_order. The matrix itself lists
+  // variants by SKU, which is no order at all.
   const sizeAxis = (Array.isArray(matrix?.axes) ? matrix.axes : []).find((/** @type {any} */ a) => SIZE_CODES.has(String(a.code).toLowerCase()));
+  /** @type {{ code: string, value: string, sort_order?: number }[]} */
+  const options = [...(sizeAxis?.options ?? [])].filter((/** @type {any} */ o) => usedSizes.has(o.code));
+  const plain = [(/** @type {string} */ s) => NUMBER.test(s), (/** @type {string} */ s) => rank(s) >= 0].some((is) => options.every((o) => is(String(o.value))));
   /** @type {import("../../contracts.js").SizeOpt[]} */
-  const sizes = [...(sizeAxis?.options ?? [])]
-    .filter((/** @type {any} */ o) => usedSizes.has(o.code))
-    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || compareSizes(String(a.value), String(b.value)))
+  const sizes = options
+    .sort((a, b) => (plain ? 0 : (a.sort_order ?? 0) - (b.sort_order ?? 0)) || compareSizes(String(a.value), String(b.value)))
     .map((/** @type {any} */ o) => ({ code: String(o.code), label: String(o.value) }));
 
   const place = new Map(sizes.map((s, i) => [s.code, i]));

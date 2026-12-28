@@ -1,0 +1,131 @@
+/*
+ * The turning table's stage (ADR 0030). The room, the tag, the marks and the
+ * lettering are the rail's (Rail.module.css); this file only says where the
+ * table is and stands things on it. One perspective for all of it, the numbers
+ * in src/scenes/table/ring.js: a thing at scale --s stands (1 − s) of the
+ * camera's height up the picture, and --seat-x radii to the side.
+ */
+
+@property --seat-x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* .table.table: over the rail's own .rack, whichever file comes first */
+.table.table {
+  --lead: 34.5;
+  --r: min(46cqw, 84cqh);
+  --cx: calc(var(--xa) * 1cqw);
+  --cam: calc(var(--r) * 0.55);
+  --fy: calc(96cqh - var(--cam) * 0.185 - var(--r) * 0.07);
+  --gw: calc(var(--r) * 0.8);
+}
+
+.thing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--gw);
+  height: var(--gw);
+  transform-origin: 50% 92%; /* where it touches the table */
+  transform: translate3d(calc(var(--cx) + var(--seat-x) * var(--r) - 50%), calc(var(--fy) - (1 - var(--s)) * var(--cam) - 92%), 0) scale(var(--s))
+    perspective(1500px) rotateY(calc(var(--turn) * 1deg));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.thing:focus-visible {
+  outline-offset: -4px;
+}
+
+.cut {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  translate: 0 calc(var(--picked, 0) * -12%);
+}
+
+/* where it meets the stone: its own shape from a tiny copy, so it is soft, a hair to the right and lower */
+.touch {
+  position: absolute;
+  inset: 0;
+  translate: 1.6% 1.4%;
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  mask-size: contain;
+  mask-position: center bottom;
+  mask-repeat: no-repeat;
+}
+
+/* the same table in 3D (src/scenes/table/stand.js), laid exactly over this one */
+.table[data-cloth] .cut,
+.table[data-cloth] .touch,
+.table[data-cloth] [data-disc],
+.table[data-cloth] :has(> [data-disc]) {
+  opacity: 0;
+}
+
+/* a piece with no cut-out: its photo as a print, standing up */
+.print {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 8%;
+  height: 78%;
+  padding: 2.4% 2.4% 8%;
+  background: var(--ground);
+  box-shadow: var(--contact-shadow);
+}
+
+.print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .table.table {
+    --lead: 50;
+    --room: calc(100cqh - var(--head) - var(--tag-h) - 3.6rem);
+    --r: min(108cqw, var(--room) * 1.2);
+    --cam: calc(var(--r) * 0.6);
+    --gw: min(88cqw, var(--room) * 0.96);
+    --fy: calc(var(--head) + var(--room) - var(--cam) * 0.185 - var(--r) * 0.06);
+  }
+
+  /* the hoop runs off both sides, and its wires with it */
+  .table :has(> [data-disc]) > :not([data-disc]):not(:nth-last-child(2)) {
+    display: none;
+  }
+}
+
+/* ---------- no JS: a flat shelf, scrolled sideways, every tag showing ---------- */
+
+@media (scripting: none) {
+  .table.table {
+    --gw: min(44svh, 80vw);
+  }
+
+  .table > :has(> [data-disc]) {
+    display: none;
+  }
+
+  .thing {
+    position: relative;
+    transform: none;
+    border-bottom: 4px solid var(--ink);
+    height: calc(var(--gw) * 0.92);
+    overflow: visible;
+  }
+
+  .cut {
+    height: var(--gw);
+  }
+
+  .touch {
+    display: none;
+  }
+}

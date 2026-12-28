@@ -93,7 +93,7 @@ export function SiteFooter({ world, rail, departments = null }) {
     ),
     departments: () => (
       <nav key="departments" aria-labelledby="footer-shop" className={styles.departments}>
-        <h2 id="footer-shop">The rails</h2>
+        <h2 id="footer-shop">What we sell</h2>
         <ul>
           {(departments ?? []).map((d) => (
             <li key={d.id}>

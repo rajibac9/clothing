@@ -27,6 +27,9 @@ const nextConfig = {
   // The page never needs a camera, a frame around it, or to be guessed at.
   // form-action: the no-JS order form opens WhatsApp, which redirects between its own hosts.
   headers: async () => [
+    // a returning visitor has the photos already; a photo replaced under its own name shows within a day (ADR 0032)
+    { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }] },
+    { source: "/assets/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     {
       source: "/:path*",
       headers: [

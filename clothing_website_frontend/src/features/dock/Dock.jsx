@@ -13,7 +13,7 @@
 
 import Link from "next/link";
 import { codNote } from "@/lib/delivery.js";
-import { normaliseWhatsAppNumber, pieceMessage, waLink } from "@/lib/whatsapp.js";
+import { isOneSize, normaliseWhatsAppNumber, pieceMessage, waLink } from "@/lib/whatsapp.js";
 import { Price } from "@/ui/Price.jsx";
 import { viberHref } from "@/ui/hrefs.js";
 import { DockIsland } from "./DockIsland.jsx";
@@ -56,7 +56,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
       data-piece={piece.slug}
       data-preorder={piece.preorder ? "" : undefined}
     >
-      <div className={styles.info}>
+      <div className={styles.info} data-part="info">
         <Name className={styles.name} aria-label={piece.nameNe ? `${piece.name}, ${piece.nameNe}` : undefined}>
           {linkName ? <Link href={`/piece/${piece.slug}`}>{piece.name}</Link> : piece.name}
         </Name>
@@ -64,12 +64,12 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
         {indexLabel ? <span className={`mono ${styles.index}`}>{indexLabel}</span> : null}
       </div>
 
-      <p className={styles.priceRow}>
+      <p className={styles.priceRow} data-part="price">
         <Price amount={piece.price} compareAt={piece.compareAt} note={codNote(world.delivery?.zones)} vat={world.commerce.vat} />
         <span className={`mono ${styles.note}`} data-stock-note aria-live="polite" />
       </p>
 
-      <div className={styles.select}>
+      <div className={styles.select} data-part="select">
         {groups.length > 1 ? (
           <fieldset className={styles.colours}>
             <legend className="visually-hidden">Colour</legend>
@@ -113,7 +113,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
                     disabled={!ok}
                     defaultChecked={v.id === only}
                     data-variant={v.id}
-                    data-size={size}
+                    data-size={isOneSize(size) ? "" : size}
                     data-available={v.available}
                   />
                   <span>
@@ -129,7 +129,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
         ))}
       </div>
 
-      <div className={styles.act}>
+      <div className={styles.act} data-part="act">
         {paused ? null : (
           <button type="button" className={styles.secondary} data-add hidden>
             Add to Bag

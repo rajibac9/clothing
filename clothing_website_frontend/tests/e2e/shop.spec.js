@@ -124,8 +124,38 @@ test("search, sharing and safety basics answer", async ({ page, request }, info)
   const res = await page.goto(`${HOME}piece/boxy-tee`);
   expect(res?.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
-  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+  const [ld, crumbs] = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "[]");
   expect(ld.offers).toMatchObject({ price: "2450.00", priceCurrency: "NPR" });
+  expect(ld.offers.shippingDetails).toHaveLength(2);
+  expect(crumbs.itemListElement.map((/** @type {any} */ c) => c.item)).toEqual(["https://kalo-dhaago.test/", "https://kalo-dhaago.test/collection/winter-drop", "https://kalo-dhaago.test/piece/boxy-tee"]);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://kalo-dhaago.test/piece/boxy-tee");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/kalo-dhaago\.test\/assets\//);
+});
+
+test("every page tells a search result and a shared link what it is, in its own words", async ({ request }, info) => {
+  test.skip(info.project.name !== "desktop", "once");
+  const seen = new Set();
+  for (const path of ["", "visit", "collection/sports-shoes", "collection/street-rail", "piece/royal-high-top", "piece/boxy-tee"]) {
+    const html = await (await request.get(`${HOME}${path}`)).text();
+    const tag = (/** @type {RegExp} */ re) => html.match(re)?.[1] ?? "";
+    const title = tag(/<title>(.*?)<\/title>/);
+    const about = tag(/<meta name="description" content="(.*?)"/);
+    expect(title.length, path).toBeGreaterThan(15);
+    expect(title.length, path).toBeLessThanOrEqual(65);
+    expect(about.length, path).toBeGreaterThan(50);
+    expect(about.length, path).toBeLessThanOrEqual(175); // &amp; and the like count here
+    expect(seen.has(title) || seen.has(about), path).toBe(false);
+    seen.add(title).add(about);
+    expect(html.match(/<h1/g), path).toHaveLength(1);
+    expect(tag(/rel="canonical" href="(.*?)"/), path).toBe(`https://kalo-dhaago.test${path && `/${path}`}`);
+    for (const name of ["og:title", "og:description", "og:url", "og:site_name"]) expect(html, `${path} ${name}`).toContain(`property="${name}"`);
+    if (path !== "visit") expect(html, path).toContain('property="og:image"');
+    expect(() => [...html.matchAll(/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]))).not.toThrow();
+    expect(html, "only while developing (ADR 0032)").not.toContain("bis_");
+  }
+  const cache = async (/** @type {string} */ path) => (await request.get(`${HOME}${path}`)).headers()["cache-control"];
+  expect(await cache("assets/samples/stand/royal-high-top.webp")).toContain("max-age=86400");
+  expect(await cache("assets/fonts/anek-latin-400.woff2")).toContain("immutable");
+  const map = await (await request.get(`${HOME}sitemap.xml`)).text();
+  expect(map.match(/<image:loc>https:\/\/kalo-dhaago\.test\/assets\//g)?.length).toBeGreaterThan(45);
 });

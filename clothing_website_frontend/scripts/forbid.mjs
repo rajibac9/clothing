@@ -21,8 +21,11 @@ const COLOUR_LITERAL_ALLOW = new Set([
  * Law 2 (colour literals) and law 4 (filter, blend modes) still apply.
  */
 const LAW3_RELAXED = (/** @type {string} */ file) => file.replace(/\\/g, "/").startsWith("src/sections/studio/");
-/** The Rack (ADR 0022, 0024) may use two gradients, both light: the pool of daylight on its wall and the round of its steel bar. */
-const GRADIENT_ALLOW = new Set(["src/sections/rack/Rail.module.css"]);
+/** The Rack (ADR 0022, 0024) may use two gradients, both light: the pool of daylight on its wall and the round of its steel bar.
+ * The table (ADR 0030) has one, the round of its steel hoop, and is an ellipse: a circle seen from the front, not a rounded corner.
+ * The shoe wheel (ADR 0031) has two: the soft shadow behind a shoe and the round of its ridged wheel. */
+const GRADIENT_ALLOW = new Set(["src/sections/rack/Rail.module.css", "src/sections/rack/Disc.module.css", "src/sections/rack/ShoeFloor.module.css", "src/sections/rack/Orbit.module.css"]);
+const ROUND_ALLOW = new Set(["src/sections/rack/Disc.module.css", "src/sections/rack/ShoeFloor.module.css", "src/sections/rack/Orbit.module.css"]);
 const RELAXED_WHY = new Set(["gradient (law 3)", "backdrop-filter / glass blur (law 3)", "box-shadow other than var(--contact-shadow)", "border-radius above 2px (DESIGN_SYSTEM §3)"]);
 
 const CSS_RULES = [
@@ -57,6 +60,7 @@ for (const file of walk("src", [".css"])) {
     for (const { re, why } of CSS_RULES) {
       if (LAW3_RELAXED(file) && RELAXED_WHY.has(why)) continue;
       if (GRADIENT_ALLOW.has(file.replace(/\\/g, "/")) && why === "gradient (law 3)") continue;
+      if (ROUND_ALLOW.has(file.replace(/\\/g, "/")) && why.startsWith("border-radius") && /border-radius:\s*(?:50%|99px)/.test(line)) continue;
       if (re.test(line)) problems.push(`${file}:${i + 1}  ${why}`);
     }
     // The four token values are injected at runtime, never written in CSS.
@@ -72,6 +76,21 @@ for (const file of walk("src", [".js", ".jsx", ".mjs"])) {
     .forEach((line, i) => {
       for (const { re, why } of JS_RULES) if (re.test(line)) problems.push(`${file}:${i + 1}  ${why}`);
     });
+}
+
+// @property is page-wide: a name registered as a number breaks every other file that keeps a length in it (ADR 0031).
+/** @type {Map<string, string>} name → the file that registers it */
+const typed = new Map();
+for (const file of walk("src", [".css"])) for (const [, name] of read(file).matchAll(/@property (--[\w-]+)/g)) {
+  if (typed.has(name)) problems.push(`${file}  ${name} is already registered in ${typed.get(name)}`);
+  typed.set(name, file);
+}
+for (const file of walk("src", [".css", ".jsx"])) {
+  const text = stripCssComments(read(file));
+  for (const [name, home] of typed) {
+    if (file === home || text.includes(/** @type {string} */ (home.split("/").at(-1)))) continue;
+    if (new RegExp(`(?<![\\w-])${name}"?\\s*:`).test(text)) problems.push(`${file}  sets ${name}, which ${home} registers with @property for the whole page: rename one`);
+  }
 }
 
 report("forbid", problems, "no forbidden patterns in src/");

@@ -16,10 +16,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 const spec = JSON.parse(readFileSync(new URL("./demo-pieces.json", import.meta.url), "utf8"));
 const credits = JSON.parse(readFileSync(new URL("../../public/assets/samples/CREDITS.json", import.meta.url), "utf8")).files;
 
-/** A rail cut-out as a Cutout (contracts.js), or null. @param {any} photo @param {string} alt */
+/** A rail or table cut-out as a Cutout (contracts.js), or null. @param {any} photo @param {string} alt */
 const cutoutOf = (photo, alt) =>
   photo.cutout
-    ? { url: photo.file, small: photo.small, shadow: photo.shadow, back: photo.back ?? null, alt, w: photo.w, h: photo.h, role: "cutout", lightSide: null, hookTipY: 0.05, aspect: photo.w / photo.h }
+    ? { url: photo.file, small: photo.small, shadow: photo.shadow ?? null, back: photo.back ?? null, alt, w: photo.w, h: photo.h, role: "cutout", lightSide: null, hookTipY: photo.store === "table" ? null : 0.05, aspect: photo.w / photo.h }
     : null;
 
 /** Raw available quantities, cycled so the demo shows in stock, low and gone. */
@@ -37,11 +37,11 @@ for (const host of Object.keys(spec).filter((k) => !k.startsWith("$"))) {
   const collections = [];
   for (const col of spec[host]) {
     for (const p of col.pieces) {
-      const photo = credits[`hang/${p.photo}`] ?? credits[p.photo];
+      const photo = credits[`hang/${p.photo}`] ?? credits[`stand/${p.photo}`] ?? credits[p.photo];
       if (!photo) throw new Error(`${host}/${p.slug}: no sample photo "${p.photo}" in CREDITS.json`);
       const [code, colourName, hex] = p.colour;
       const alt = `${p.name} in ${colourName.toLowerCase()} (${photo.clip ? "still from a sample film" : "sample photo"})`;
-      const sizes = p.sizes.split(" ");
+      const sizes = p.sizes.split(" "); // "One_size" is one label
       const variants = sizes.map((/** @type {string} */ size) => ({
         id: `demo-${p.slug}-${size.toLowerCase()}`,
         sku: `DEMO-${p.slug.toUpperCase()}-${size.toUpperCase()}`.slice(0, 40),
@@ -72,7 +72,7 @@ for (const host of Object.keys(spec).filter((k) => !k.startsWith("$"))) {
         ],
         cutout: cutoutOf(photo, alt),
         details: [],
-        sizes: sizes.map((/** @type {string} */ s) => ({ code: s, label: s })),
+        sizes: sizes.map((/** @type {string} */ s) => ({ code: s, label: s.replace("_", " ") })),
         colours: [{ code, name: colourName, hex }],
         variants,
         preorder: false,

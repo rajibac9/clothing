@@ -82,6 +82,24 @@
   background: var(--ink);
 }
 
+/* what can't hang stands on its own shelf (ADR 0030) */
+.photo[data-stands] img {
+  aspect-ratio: 1;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.photo[data-stands]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--photo) * 0.92);
+  left: calc(-1 * var(--gutter));
+  right: -0.5rem;
+  height: 3px;
+  translate: 0 -1px;
+  background: var(--ink);
+}
+
 .what {
   grid-area: what;
   align-self: end;

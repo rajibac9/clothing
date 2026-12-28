@@ -6,6 +6,7 @@
 
 import "server-only";
 import { getPiece, getStock } from "./api-server.js";
+import { stands } from "./garment-kind.js";
 import { sized } from "@/ui/img.js";
 import { lineTotal, sum } from "./money.js";
 
@@ -16,7 +17,7 @@ export const BAG_LIMITS = Object.freeze({ lines: 20, quantity: 5 });
  * @typedef {{ piece: string, variant: string, quantity: number }} BagLineInput
  * @typedef {{
  *   piece: string, variant: string, sku: string, name: string, size: string | null, colour: string | null,
- *   photo: { src: string, cut: boolean } | null,
+ *   photo: { src: string, cut: boolean, stands?: boolean } | null,
  *   quantity: number, asked: number, most: number, unitPrice: string, lineTotal: string,
  *   status: import("./contracts.js").StockStatus, available: number
  * }} BagLine
@@ -26,7 +27,7 @@ export const BAG_LIMITS = Object.freeze({ lines: 20, quantity: 5 });
  *
  * `size` is the label a shopper knows ("M"), never the code; `quantity` is never
  * more than `most`, what the shop can sell now, and `asked` is what the bag held.
- * `sku` is what the shop's staff find the piece by; `photo.cut` = background removed, so it can hang.
+ * `sku` is what the shop's staff find the piece by; `photo.cut` = background removed, so it can hang; `stands` = it stands instead (ADR 0030).
  */
 
 /**
@@ -124,7 +125,7 @@ export async function summariseBag(host, input) {
 /** The garment as it is shown small. @param {import("./contracts.js").PieceDTO} piece @returns {BagLine["photo"]} */
 function photoOf(piece) {
   const cut = piece.cutout;
-  if (cut) return { src: cut.small ?? sized(cut.url, 400), cut: true };
+  if (cut) return { src: cut.small ?? sized(cut.url, 400), cut: true, stands: stands(piece) };
   const photo = piece.images[0];
   return photo ? { src: sized(photo.url, 400), cut: false } : null;
 }

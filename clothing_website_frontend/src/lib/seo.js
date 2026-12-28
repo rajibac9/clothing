@@ -11,10 +11,18 @@ import { sized } from "@/ui/img.js";
 const AVAILABILITY = /** @type {const} */ ({ true: "https://schema.org/InStock", false: "https://schema.org/OutOfStock" });
 const DAY = { sun: "Su", mon: "Mo", tue: "Tu", wed: "We", thu: "Th", fri: "Fr", sat: "Sa" };
 
-/** The photo a link preview shows. @param {PieceDTO} piece */
-export function shareImage(piece) {
-  const img = piece.images[0] ?? piece.cutout;
-  return img ? { url: sized(img.url, 1200), alt: img.alt || piece.name } : null;
+/** What the page's delivery table says. @param {World} world */
+function shippingLd(world) {
+  return (world.delivery?.zones ?? []).map((z) => {
+    const [from, to = from] = (/day/i.test(z.eta) ? z.eta.match(/\d+/g) : null) ?? [];
+    return {
+      "@type": "OfferShippingDetails",
+      shippingLabel: z.label,
+      shippingRate: { "@type": "MonetaryAmount", value: z.fee, currency: "NPR" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "NP" },
+      deliveryTime: from ? { "@type": "ShippingDeliveryTime", transitTime: { "@type": "QuantitativeValue", minValue: Number(from), maxValue: Number(to), unitCode: "DAY" } } : undefined,
+    };
+  });
 }
 
 /**
@@ -30,6 +38,9 @@ export function pieceLd(piece, world) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: piece.name,
+    url,
+    sku: piece.variants.length === 1 ? piece.variants[0].sku : undefined,
+    size: piece.sizes.map((s) => s.label),
     description: piece.seo.description ?? piece.notes.plinth ?? undefined,
     image: photos.map((p) => new URL(sized(p.url, 1200), url).href),
     brand: { "@type": "Brand", name: world.brand.name },
@@ -42,6 +53,14 @@ export function pieceLd(piece, world) {
       priceCurrency: "NPR",
       price: piece.price,
       availability: AVAILABILITY[inStock ? "true" : "false"],
+      itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: shippingLd(world),
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "NP",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: world.policy.returnDays,
+      },
       seller: { "@type": "Organization", name: world.legal?.name ?? world.brand.name },
     },
   };
@@ -66,26 +85,74 @@ export function shopLd(world) {
   }));
 }
 
+/**
+ * JSON-LD for the home page: the site and its shops.
+ * @param {World} world
+ */
+export function siteLd(world) {
+  const url = `https://${world.host}/`;
+  return [{ "@context": "https://schema.org", "@type": "WebSite", name: world.brand.name, alternateName: world.brand.nameNe ?? undefined, url }, ...shopLd(world)];
+}
+
+/**
+ * JSON-LD for a collection: the pieces on it, in order.
+ * @param {import("./contracts.js").CollectionDTO} col
+ * @param {World} world
+ */
+export function collectionLd(col, world) {
+  const base = `https://${world.host}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: col.name,
+    description: col.description ?? undefined,
+    url: `${base}/collection/${col.slug}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: col.pieces.length,
+      itemListElement: col.pieces.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${base}/piece/${p.slug}` })),
+    },
+  };
+}
+
+/**
+ * JSON-LD breadcrumbs, from the shop's door.
+ * @param {World} world
+ * @param {{ name: string, path: string }[]} trail
+ */
+export function crumbsLd(world, trail) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [{ name: world.brand.name, path: "/" }, ...trail].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: `https://${world.host}${c.path}` })),
+  };
+}
+
 /** @param {string} path */
 const escapeXml = (path) => path.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * @param {string} host
- * @param {string[]} paths e.g. ["/", "/piece/boxy-tee"]
+ * @param {(string | { path: string, photo: string | null })[]} pages e.g. ["/", { path: "/piece/boxy-tee", photo: "/assets/…webp" }]
  */
-export function sitemapXml(host, paths) {
-  const urls = paths.map((p) => `  <url><loc>${escapeXml(`https://${host}${p}`)}</loc></url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+export function sitemapXml(host, pages) {
+  const whole = (/** @type {string} */ p) => escapeXml(`https://${host}${p}`);
+  const urls = pages
+    .map((p) => (typeof p === "string" ? { path: p, photo: null } : p))
+    .map((p) => `  <url><loc>${whole(p.path)}</loc>${p.photo ? `<image:image><image:loc>${whole(p.photo)}</image:loc></image:image>` : ""}</url>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
 }
 
 /**
- * A demo store (sample photos) stays out of search results.
+ * A demo store (sample photos) stays out of search results. The bag may be crawled:
+ * its page says noindex, which a blocked crawler would never read.
  * @param {World} world
  */
 export function robotsTxt(world) {
   return world.demo
     ? "User-agent: *\nDisallow: /\n"
-    : `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /bag\n\nSitemap: https://${world.host}/sitemap.xml\n`;
+    : `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://${world.host}/sitemap.xml\n`;
 }
 
 /**

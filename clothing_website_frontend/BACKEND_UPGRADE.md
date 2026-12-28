@@ -87,7 +87,8 @@ For each product to show (start with 3 to 5):
   ```jsonc
   { "published": true, "approved": true,            // literal true only
     "kind": "tee",                                   // optional: tee polo shirt knit hoodie jacket trucker biker puffer blazer coat
-                                                     // trousers shorts dress jumpsuit skirt kurta drape accessory;
+                                                     // trousers shorts dress jumpsuit skirt kurta drape;
+                                                     // footwear bag accessory stand on a table or the shoe wheel (ADR 0030, 0031);
                                                      // else read from the name, then the category
     "name_ne": "बक्सी टी",
     "plinth_note": "240 gsm, dropped shoulder.",     // ≤ 600 chars each
@@ -367,6 +368,7 @@ The home page can now be the Rack: one rail per kind of garment (jackets with ja
 - `Tenant.settings.fashion_space.story` may be `"c-rack"` as well as `"b-shutter"` and `"a-gallery"`.
 - **Garment kind: no backend change needed, only an editor.** The frontend reads `metadata.storefront.kind` (0.3), then the
   name, then the category. The owner needs a dropdown for it in the admin app.
-- **Garment photos, front and back:** what to keep and what to add is in [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md). A
+- **Shoes, bags, hats and belts (ADR 0030, 0031)**: shoes ride a wheel, the rest stand on a turning table. Nothing new is stored: the name or the category decides.
+- **Product photos:** what to keep and what to add is in [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md). A
   product without a cut-out is only a link beside its rail (ADR 0024).
 - Theme colours stay the four in `tokens`. Nothing new is stored.

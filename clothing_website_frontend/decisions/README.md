@@ -34,6 +34,9 @@ accepted decision's substance. Write a new one that supersedes it.
 | [0027](0027-bar-bag-visit-and-orders-the-erp-can-take.md) | The bar, bag and visit page on the rail; WhatsApp messages that match the ERP's sales order form | Accepted |
 | [0028](0028-own-photos-and-all-the-way-round.md) | The store's own photos, and a garment that turns all the way round | Accepted |
 | [0029](0029-front-and-back-you-can-see.md) | Front \| Back on the home rail and the piece page, with real front and back photos in the demo | Accepted |
+| [0030](0030-what-cannot-hang-stands.md) | Shoes, bags, hats and belts stand on a round table that turns; one standing photo frame | Accepted; shoes moved to 0031 |
+| [0031](0031-shoes-on-the-big-wheel.md) | Shoes ride a big wheel laid out from the reference video; piece pages opt out of the shared empty frame | Accepted |
+| [0032](0032-found-faster-and-first.md) | Search titles and data from store data; the front photo first; extension marks wiped in development | Accepted |
 
 ## Template
 

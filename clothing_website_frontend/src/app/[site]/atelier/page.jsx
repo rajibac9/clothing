@@ -5,11 +5,21 @@
 
 import { notFound } from "next/navigation";
 import { getWorld, listCollections } from "@/lib/api-server.js";
+import { pageMeta } from "@/lib/page-meta.js";
 import { getPlateSources } from "@/lib/story-plates.js";
 import { AtelierTable } from "@/sections/AtelierTable.jsx";
 import { PLATES } from "@/worlds/stories/b-shutter/plates.js";
 
-export const metadata = { title: "Tailor" };
+/**
+ * @param {{ params: Promise<{ site: string }> }} props
+ * @returns {Promise<import("next").Metadata>}
+ */
+export async function generateMetadata({ params }) {
+  const world = await getWorld((await params).site);
+  if (!world?.rooms?.atelier?.enabled) return {};
+  const { city } = world.locations[0];
+  return pageMeta(world, { title: `Tailor in ${city}`, description: `The tailor's table at ${world.brand.name}, ${city}. Order on WhatsApp.`, path: "/atelier" });
+}
 
 /** @param {{ params: Promise<{ site: string }> }} props */
 export default async function AtelierPage({ params }) {

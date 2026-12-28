@@ -4,6 +4,7 @@ node_modules/
 # next
 .next/
 .next-shutter/
+.next-orbit/
 out/
 next-env.d.ts
 

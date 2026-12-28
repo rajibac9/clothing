@@ -1,7 +1,7 @@
 .bag {
   row-gap: 1.25rem;
   padding-block: clamp(1.5rem, 6vh, 3.5rem);
-  min-height: 60svh;
+  min-height: calc(100svh - var(--bar-h)); /* the bag fills in after the page: the footer must not jump */
 }
 
 .title {

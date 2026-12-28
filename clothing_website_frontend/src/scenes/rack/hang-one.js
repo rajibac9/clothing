@@ -2,7 +2,10 @@
  * What HangEngine.jsx runs once the garment is near (ADR 0026): cloth, turning
  * it on its hanger, right round if the store photographed its back (ADR 0028),
  * and "Look closer". Kept apart so no page pays for it before
- * its garment is on screen.
+ * its garment is on screen. What can't hang stands on the table instead
+ * (table/stand.js; ADR 0030): it turns a little under your hand, and Add to Bag
+ * picks it up. A shoe floats over its shadow, as on its wheel (ADR 0031): its
+ * photo as it is, no canvas; "Look closer" and a small hop.
  */
 
 import { getEngineState, subscribeEngine } from "../engine/store.js";
@@ -13,6 +16,8 @@ import { bothSides, ROUND_SPRING, seamOf } from "./round.js";
 const CLOSE = 2.2;
 const ZOOM_SPRING = Object.freeze({ k: 70, c: 2 * Math.sqrt(70) }); // no overshoot
 const MAX_TURN = 38;
+const STANDING_TURN = 24; // a thing on the table: a photo has one good side
+const LIFT_SPRING = Object.freeze({ k: 42, c: 2 * Math.sqrt(42) }); // picked up, set down (table/run-table.js)
 const HALF_TURN = 0.55; // of the section's width (at most 520 px): dragging this far shows the other side
 /** @typedef {NonNullable<Awaited<ReturnType<typeof import("./cloth.js").hangCloth>>>} Stage */
 
@@ -33,6 +38,11 @@ export function hangOne(button, { closer, back, said, turned }) {
   const form = /** @type {HTMLElement | null | undefined} */ (root?.querySelector("form"));
   if (!root || !fig || !img) return;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const disc = /** @type {HTMLElement | null} */ (fig.hasAttribute("data-standing") ? fig.querySelector("[data-disc]") : null);
+  const floating = fig.hasAttribute("data-floating");
+  const flat = floating || Boolean(disc); // a square picture with the thing at its foot
+  const lift = { x: 0, v: 0 };
+  const most = disc ? STANDING_TURN : MAX_TURN;
   const body = createHang();
   const lens = { x: 1, v: 0 };
   const at = { x: 0, y: 0, wantX: 0, wantY: 0 }; // what the lens is over, in px of the section
@@ -52,7 +62,7 @@ export function hangOne(button, { closer, back, said, turned }) {
   let slow = 0;
   let inView = false;
   let hanging = false;
-  let refused = false;
+  let refused = floating;
   /** @type {Stage | null} */
   let stage = null;
   /** @type {{ id: number, x: number, y: number, on: boolean, touch: boolean } | null} */
@@ -69,6 +79,11 @@ export function hangOne(button, { closer, back, said, turned }) {
     const gh = gw / shape;
     const xa = f.left - box.left + f.width / 2;
     const t = form?.getBoundingClientRect() ?? f;
+    if (flat && img) {
+      const i = img.getBoundingClientRect();
+      // the lens needs only the picture's box; the table measures itself (tableLayout)
+      return { w: box.width, h: box.height, xa: i.left - box.left + i.width / 2, ya: i.top - box.top, gw: i.width, gh: i.height, dir: 1, run: 0, slope: 0, rod: 0, taper: 0, before: 0, far: 0, shop: [0, 0, 0, 0] };
+    }
     return {
       w: box.width, h: box.height, xa, ya: f.top - box.top + gh * 0.06, gw, gh, dir: 1, run: 0, slope: 0,
       rod: Math.max(2, gh * 0.0052), taper: 1.25, before: xa + 20, far: box.width - xa + 20,
@@ -108,6 +123,11 @@ export function hangOne(button, { closer, back, said, turned }) {
       const by = drag?.on ? { k: 160, c: 24 } : round ? ROUND_SPRING : { k: 46, c: 5.5 }; // follows a hand, swings back alone
       spring(turn, turn.want, by.k, by.c, dt);
       resting = body.step(dt, { air: blow, turning: (turn.x - was) / dt });
+      if (lift.x || lift.v) {
+        spring(lift, 0, LIFT_SPRING.k, LIFT_SPRING.c, dt);
+        if (Math.abs(lift.x) < 0.002 && Math.abs(lift.v) < 0.02) lift.x = lift.v = 0;
+        else resting = false;
+      }
       spring(lens, open ? CLOSE : 1, ZOOM_SPRING.k, ZOOM_SPRING.c, dt);
       const follow = 1 - Math.exp(-dt * 10);
       at.x += (at.wantX - at.x) * follow;
@@ -126,8 +146,9 @@ export function hangOne(button, { closer, back, said, turned }) {
 
   /** The garment as the stage draws it: one side, or both while the seam is towards you. */
   function sides() {
+    if (disc) return /** @type {any[]} */ ([{ s: 1, sx: 0, turn: clamp(turn.x, -most, most), lift: Math.max(0, lift.x) }]);
     const one = { s: 1, alpha: 1, part: 0, turn: 0, ...body.swing };
-    if (behind < 0) return [{ ...one, turn: clamp(turn.x, -MAX_TURN, MAX_TURN), photo: 0 }]; // its back isn't here (yet)
+    if (behind < 0) return [{ ...one, turn: clamp(turn.x, -most, most), photo: 0 }]; // its back isn't here (yet)
     return bothSides(one, turn.x, turn.x, { front: 0, back: behind, seam });
   }
 
@@ -163,6 +184,7 @@ export function hangOne(button, { closer, back, said, turned }) {
   function draw() {
     const zoom = open || lens.x > 1.001 ? lens.x : 1;
     const f = /** @type {HTMLElement} */ (fig);
+    if (floating) f.style.setProperty("--hop", Math.max(0, lift.x).toFixed(3));
     if (stage) {
       f.style.transform = "";
       stage.draw(sides(), { day, drift, zoom, fx: at.x, fy: at.y });
@@ -186,7 +208,7 @@ export function hangOne(button, { closer, back, said, turned }) {
     if (yes) {
       const box = layout();
       at.wantX = to?.x ?? box.xa;
-      at.wantY = to?.y ?? box.ya + box.gh * 0.38;
+      at.wantY = to?.y ?? box.ya + box.gh * (flat ? 0.7 : 0.38);
       if (lens.x < 1.01) {
         at.x = at.wantX;
         at.y = at.wantY;
@@ -198,13 +220,25 @@ export function hangOne(button, { closer, back, said, turned }) {
     kick();
   }
 
+  /** What draws it: cloth on its bar, or the table. @returns {Promise<() => Promise<Stage | null>>} */
+  async function stageFor() {
+    const on = /** @type {HTMLElement} */ (root);
+    const photo = /** @type {HTMLImageElement} */ (img);
+    if (!disc) {
+      const { hangCloth } = await import("./cloth.js");
+      return () => hangCloth(on, [photo], layout, kick);
+    }
+    const { setTable, tableLayout } = await import("../table/stand.js");
+    return async () => /** @type {any} */ (await setTable(on, [photo], () => tableLayout(on, disc, photo, form, 6), kick));
+  }
+
   async function rehang() {
     if (stage || hanging || refused || !inView || motion.matches || dead) return;
     if (/** @type {any} */ (navigator).connection?.saveData) return;
     hanging = true;
-    const { hangCloth } = await import("./cloth.js");
+    const show3D = await stageFor();
     await /** @type {any} */ (document).activeViewTransition?.finished?.catch(() => {}); // it is still being carried here
-    const made = inView && !dead ? await hangCloth(/** @type {HTMLElement} */ (root), [/** @type {HTMLImageElement} */ (img)], layout, kick) : null;
+    const made = inView && !dead ? await show3D() : null;
     hanging = false;
     if (!made) {
       refused = inView && !dead;
@@ -303,7 +337,7 @@ export function hangOne(button, { closer, back, said, turned }) {
       drag.y = e.clientY;
     } else if (!motion.matches) {
       const far = dx / Math.min(520, /** @type {HTMLElement} */ (root).clientWidth);
-      turn.want = behind < 0 ? rest + clamp(far * 90, -MAX_TURN, MAX_TURN) : rest + clamp((far * 180) / HALF_TURN, -360, 360);
+      turn.want = behind < 0 ? rest + clamp(far * 90, -most, most) : rest + clamp((far * 180) / HALF_TURN, -360, 360);
     }
     kick();
   }
@@ -358,6 +392,7 @@ export function hangOne(button, { closer, back, said, turned }) {
     picked = now;
     if (motion.matches || now?.split("#")[0] !== form?.dataset.piece) return;
     body.push({ pitch: 85, sway: 14 });
+    if (flat) lift.v = 15;
     kick();
   });
   const noNativeDrag = (/** @type {Event} */ e) => e.preventDefault();

@@ -112,6 +112,58 @@
   user-select: none;
 }
 
+/* What can't hang stands on the table (ADR 0030): the picture is a square whose
+   floor is 92% down, set on the front of the disc (src/sections/rack/Disc.jsx). */
+.standing {
+  --gw: min(100cqw, 84cqh);
+  --r: calc(var(--gw) * 1.24);
+  --cam: calc(var(--r) * 0.5);
+  --cx: 50cqw;
+  --fy: calc(100cqh - var(--cam) * 0.185 - var(--r) * 0.12);
+}
+
+.garment.standing img,
+.touch {
+  position: absolute;
+  inset: auto;
+  left: calc(var(--cx) - var(--gw) / 2);
+  top: calc(var(--fy) - var(--gw) * 0.92);
+  width: var(--gw);
+  height: var(--gw);
+  object-position: center bottom;
+  translate: none;
+}
+
+.touch {
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  mask-size: contain;
+  mask-position: center bottom;
+  mask-repeat: no-repeat;
+  translate: 1.6% 1.4%;
+}
+
+/* a shoe floats over its own shadow, on the wheel's circles (ADR 0031) */
+.floating {
+  --u: calc(var(--gw) / 337);
+  --hop: 0;
+  --fx: 50cqw;
+  --floor: 78cqh;
+  --fy: calc(var(--floor) - var(--gw) * 0.31);
+}
+
+.garment.floating img {
+  top: calc(var(--floor) - var(--gw) * 0.92);
+  translate: 0 calc(var(--hop) * -5%);
+}
+
+.floating .shade {
+  left: calc(var(--cx) - var(--gw) * 0.52);
+  right: auto;
+  top: calc(var(--floor) - var(--gw) * 0.022);
+  bottom: auto;
+  width: calc(var(--gw) * 1.04);
+}
+
 /* the same garment in 3D (src/scenes/rack/cloth.js), laid exactly over this one */
 .station > canvas {
   position: absolute;
@@ -124,6 +176,8 @@
 
 .station[data-cloth] .railed img,
 .station[data-cloth] .softMade,
+.station[data-cloth] .touch,
+.station[data-cloth] :has(> [data-disc]),
 .station[data-cloth] .bar {
   opacity: 0;
 }
@@ -258,6 +312,10 @@
     left: 38%;
     width: min(calc(var(--tall) * 0.8), 52vw);
     height: var(--tall);
+  }
+
+  .garment.standing {
+    --r: calc(var(--gw) * 1.12);
   }
 
   .mirror .garment.railed {

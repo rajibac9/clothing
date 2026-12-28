@@ -15,7 +15,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatNPR } from "@/lib/npr.js";
-import { bagMessage, waLink } from "@/lib/whatsapp.js";
+import { bagMessage, sizeWords, waLink } from "@/lib/whatsapp.js";
 import { viberHref } from "@/ui/hrefs.js";
 import { taxLabel } from "@/ui/Price.jsx";
 import { bagReference, getBag, getServerBag, setQuantity, subscribe } from "./store.js";
@@ -147,7 +147,7 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
       <ul className={styles.lines} ref={list} tabIndex={-1} aria-label="In the bag">
         {lines.map((l) => (
           <li key={l.variant} className={styles.line}>
-            <Link href={`/piece/${l.piece}`} className={styles.photo} data-hung={l.photo?.cut ? "" : undefined} tabIndex={-1} aria-hidden="true">
+            <Link href={`/piece/${l.piece}`} className={styles.photo} data-hung={l.photo?.cut && !l.photo.stands ? "" : undefined} data-stands={l.photo?.stands ? "" : undefined} tabIndex={-1} aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element -- plain <img>, untouched (law 4) */}
               {l.photo ? <img src={l.photo.src} alt="" width={400} height={500} decoding="async" /> : null}
             </Link>
@@ -156,7 +156,7 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
                 {l.name}
               </Link>
               <p className="mono">
-                {[l.colour, l.size ? `size ${l.size}` : null].filter(Boolean).join(" · ")}
+                {[l.colour, l.size ? sizeWords(l.size) : null].filter(Boolean).join(" · ")}
                 {l.status === "low_stock" ? ` · ${l.available} left` : ""}
               </p>
               {cut[l.variant] === l.now ? <p className={styles.small}>Only {l.now} left, so the bag holds {l.now}.</p> : null}
@@ -181,7 +181,7 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
         {gone.map((u) => (
           <li key={u.variant} className={`${styles.line} ${styles.gone}`}>
             <p>
-              {u.name ? [u.name, u.size ? `size ${u.size}` : null].filter(Boolean).join(", ") : "One piece"}{" "}
+              {u.name ? [u.name, u.size ? sizeWords(u.size) : null].filter(Boolean).join(", ") : "One piece"}{" "}
               {u.reason === "out_of_stock" ? "sold out since you added it." : "is no longer in the shop."}{" "}
               {u.reason === "out_of_stock" ? <Link href={`/piece/${u.piece}`}>See other sizes</Link> : null}
             </p>

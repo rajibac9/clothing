@@ -59,6 +59,18 @@
   background: var(--ink);
 }
 
+/* what can't hang stands on a shelf instead (ADR 0030) */
+.same[data-stands] .piece::before {
+  top: calc(var(--w) * 0.92);
+  translate: 0 -1px;
+}
+
+.same[data-stands] .cut {
+  aspect-ratio: 1;
+  object-position: center bottom;
+  transform-origin: 50% 92%;
+}
+
 .link {
   position: relative;
   display: grid;

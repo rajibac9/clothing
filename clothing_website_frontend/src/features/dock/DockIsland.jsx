@@ -41,7 +41,7 @@ export function DockIsland() {
     const describe = () => {
       const c = chosen();
       const n = Number(c?.dataset.available ?? 0);
-      say(c && c.closest("[data-status]")?.getAttribute("data-status") === "low_stock" ? `${n} left in ${c.dataset.size}` : "");
+      say(c && c.closest("[data-status]")?.getAttribute("data-status") === "low_stock" ? `${n} left${c.dataset.size && ` in ${c.dataset.size}`}` : "");
     };
     const needSize = () => {
       say("Choose a size");
@@ -66,11 +66,11 @@ export function DockIsland() {
       const c = chosen();
       if (!c) return needSize();
       const n = Number(c.dataset.available ?? 0);
-      const what = c.dataset.size || "it";
+      const what = c.dataset.size;
       // a piece made to order isn't limited by what is on the shelf
       const added = addToBag(slug, c.dataset.variant ?? "", preorder ? undefined : n);
       if (added === "added") setEngineState({ picked: `${slug}#${Date.now()}` }); // its garment answers (ADR 0026)
-      say({ added: `Added ${what} to the bag`, most: n < 5 && !preorder ? `All we have in ${what}` : "5 is the most per bag", full: "The bag is full (20 lines)",
+      say({ added: `Added ${what || "it"} to the bag`, most: n < 5 && !preorder ? `All we have${what && ` in ${what}`}` : "5 is the most per bag", full: "The bag is full (20 lines)",
         blocked: "Can’t save a bag here" }[added]);
     };
     const viber = /** @type {HTMLAnchorElement | null} */ (form.querySelector("[data-viber]"));

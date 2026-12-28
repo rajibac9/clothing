@@ -6,13 +6,19 @@
 import { notFound } from "next/navigation";
 import StoreNotFound from "../../not-found.jsx";
 import { getPiece, getWorld, listPieceSlugs } from "@/lib/api-server.js";
-import { formatNPR } from "@/lib/npr.js";
-import { pieceLd, shareImage } from "@/lib/seo.js";
+import { pieceMeta } from "@/lib/page-meta.js";
+import { crumbsLd, pieceLd } from "@/lib/seo.js";
 import { PieceDetails } from "@/sections/PieceDetails.jsx";
 import { sameRail } from "@/lib/rack-data.js";
 import { SameRail } from "@/sections/rack/SameRail.jsx";
 import { Station } from "@/sections/Station.jsx";
 import { JsonLd } from "@/ui/JsonLd.jsx";
+
+/**
+ * Every address is its own finished page, built ahead and complete without JavaScript,
+ * so a tap waits for the page itself, never for an empty frame (ADR 0031).
+ */
+export const instant = false;
 
 /** Cache Components needs ≥ 1 param; an empty store prerenders a 404 placeholder. */
 const NONE = "__none__";
@@ -32,18 +38,8 @@ export async function generateStaticParams({ params }) {
  */
 export async function generateMetadata({ params }) {
   const { site, slug } = await params;
-  const piece = slug === NONE ? null : await getPiece(site, slug);
-  if (!piece) return { robots: { index: false } };
-  const title = piece.seo.title ?? piece.name;
-  const description = piece.seo.description ?? piece.notes.plinth ?? undefined;
-  const photo = shareImage(piece);
-  return {
-    title,
-    description,
-    alternates: { canonical: `/piece/${slug}` },
-    // most orders start as a link sent on WhatsApp or Viber: it shows the piece and its price
-    openGraph: { type: "website", title: `${title} · ${formatNPR(piece.price)}`, description, url: `/piece/${slug}`, images: photo ? [photo] : undefined },
-  };
+  const [world, piece] = await Promise.all([getWorld(site), slug === NONE ? null : getPiece(site, slug)]);
+  return world && piece ? pieceMeta(world, piece) : { robots: { index: false } };
 }
 
 /** @param {{ params: Promise<{ site: string, slug: string }> }} props */
@@ -60,7 +56,7 @@ export default async function PiecePage({ params }) {
       <Station piece={piece} world={world} host={site} indexLabel={piece.collection?.name ?? null} onPiecePage priority />
       <PieceDetails piece={piece} world={world} />
       <SameRail rail={await sameRail(site, piece)} />
-      <JsonLd data={pieceLd(piece, world)} />
+      <JsonLd data={[pieceLd(piece, world), crumbsLd(world, [...(piece.collection ? [{ name: piece.collection.name, path: `/collection/${piece.collection.slug}` }] : []), { name: piece.name, path: `/piece/${slug}` }])]} />
     </main>
   );
 }

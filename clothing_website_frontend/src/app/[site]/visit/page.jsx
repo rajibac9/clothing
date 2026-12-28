@@ -8,11 +8,19 @@ import { rackDepartments } from "@/lib/rack-data.js";
 import { DeliveryTable } from "@/sections/DeliveryTable.jsx";
 import { VisitCard } from "@/sections/VisitCard.jsx";
 import { KindsRail } from "@/sections/rack/KindsRail.jsx";
+import { visitMeta } from "@/lib/page-meta.js";
 import { shopLd } from "@/lib/seo.js";
 import { JsonLd } from "@/ui/JsonLd.jsx";
 import styles from "./page.module.css";
 
-export const metadata = { title: "Visit", alternates: { canonical: "/visit" } };
+/**
+ * @param {{ params: Promise<{ site: string }> }} props
+ * @returns {Promise<import("next").Metadata>}
+ */
+export async function generateMetadata({ params }) {
+  const world = await getWorld((await params).site);
+  return world ? visitMeta(world) : {};
+}
 
 /** @param {{ params: Promise<{ site: string }> }} props */
 export default async function VisitPage({ params }) {

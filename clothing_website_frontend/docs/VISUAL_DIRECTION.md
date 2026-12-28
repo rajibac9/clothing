@@ -3,11 +3,12 @@
 The look and motion of the Rack, Kalo Dhaago's home (story `c-rack`). Decided in
 [ADR 0026](../decisions/0026-you-move-the-clothes-answer.md); the bar, bag and visit page in
 [ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md); a garment's back in
-[ADR 0028](../decisions/0028-own-photos-and-all-the-way-round.md) and [0029](../decisions/0029-front-and-back-you-can-see.md). Tokens, type and layout stay in
+[ADR 0028](../decisions/0028-own-photos-and-all-the-way-round.md) and [0029](../decisions/0029-front-and-back-you-can-see.md); the table for shoes and bags in
+[ADR 0030](../decisions/0030-what-cannot-hang-stands.md), the shoe wheel in [0031](../decisions/0031-shoes-on-the-big-wheel.md). Tokens, type and layout stay in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 **The idea in one line:** a quiet wall, daylight from a window, real clothes on one steel bar. They hang still until you
-move, and then they move the way cloth would.
+move, and then they move the way cloth would. Bags and hats stand on a round table that turns, in the same light. Shoes ride a big wheel.
 
 ## See it
 
@@ -28,6 +29,8 @@ Open `http://localhost:3140/` and try, in this order:
 8. Scroll down to "Also on this rail", then press Back. You return to the garment you left.
 9. Press "Shop" in the bar on any page. Every kind swings in on one bar.
 10. Open the bag and choose a delivery area, then "Send the bag on WhatsApp" to see the finished message.
+11. Choose "Shoes". Drag the ridged wheel at the bottom, click a shoe beside the big one, then press "View details".
+12. Choose "Bags & accessories". Drag the table round, click a bag at the back, then press Add to Bag.
 
 | | Before | After |
 |---|---|---|
@@ -77,19 +80,50 @@ A garment turns right round when its back was photographed. **Three demo pieces 
 their front only and have no switch, because a back is never made up. One more photo a piece gives any garment its
 switch, with no code: see [PHOTO_GUIDE.md](PHOTO_GUIDE.md).
 
+## The table
+
+Bags, hats and belts stand round a stone top in a steel hoop, on three wires from the same ceiling. The table is its own
+control and has no end. All in `src/scenes/table/ring.js` unless noted; `tests/unit/table.test.js` guards the limits.
+
+| What you do | What answers | Value |
+|---|---|---|
+| Drag, flick or scroll sideways | It turns under your finger | rests on the nearest thing; a flick runs on, at most three |
+| Click something behind | It comes round to the front, the short way | the rail's spring (110, critical) |
+| Scroll to it | It turns its first thing to you; you see more of the top | from 1.2 seats back (`run-table.js`) |
+| Move the pointer | The thing in front turns a little | up to 13° on the home page, 24° on its own |
+| Press Add to Bag | It is picked up and set down | one push, no overshoot (`run-table.js`) |
+
+A thing never turns edge-on, because one photo has one good side.
+
+## The shoe wheel
+
+The reference video's own screen: one shoe large in focus, the next climbing a big circle from the lower left, the last going over the
+top. Places, sizes and tilts are measured from the video (`src/scenes/orbit/arc.js`, guarded by `tests/unit/orbit.test.js`).
+
+| What you do | What answers | Value |
+|---|---|---|
+| Drag or flick the ridged wheel | The ridges stay under your finger and the shoes ride the circle | a sixth of the wheel's width a shoe |
+| Click the wheel's left or right half, or use the arrow keys | One shoe back or on | the rail's spring (110, critical) |
+| Drag the shoes, or scroll sideways | The same | about 0.7 of a shoe's width |
+| Click a shoe beside it | It comes into focus; the one in focus opens its page | the short way round |
+| Scroll to it | The first shoe rolls up into place | from 0.9 of a step back (`run-orbit.js`) |
+| Press Add to Bag | A small hop | one push, no overshoot |
+
+Vertical scroll always moves the page. There is no canvas: photos and CSS, the same on every device.
+
 ## Light
 
 One window, on the left. Its slant follows the shop's own clock: high by day, long in the evening, a lamp at night and
-before dawn. It is drawn on the wall by the WebGL layer (`src/scenes/rack/cloth.js`); the wall's quiet shading underneath is CSS.
+before dawn. It is drawn on the wall by the WebGL layer (`src/scenes/room.js`); the wall's quiet shading underneath is CSS.
 
 ## Who sees what
 
 | Visitor | Gets |
 |---|---|
 | Phone or desktop with a GPU | Cloth, window light, all the motion above |
-| No WebGL, or too slow for it | The CSS rail: same photos and perspective, simple swing; Look closer and Front \| Back still work |
+| No WebGL, or too slow for it | The CSS rail and table, and the shoe wheel unchanged: same photos and perspective, simple swing; Look closer and Front \| Back still work |
 | Reduced motion | Everything at rest; changes are instant |
-| No JavaScript | A flat rail you scroll sideways, "Also on this rail", every piece with its own page |
+| No JavaScript | A flat rail or shelf you scroll sideways, "Also on this rail", every piece with its own page |
 
 ## Measured
 
@@ -99,14 +133,16 @@ One laptop (Intel UHD graphics), Chrome, production build, 2026-12-28. **No real
 
 | Page | Phone | Desktop |
 |---|---|---|
-| Home | 1.7 s | 1.7 s |
-| Collection | 1.5 s | 1.5 s |
-| Piece | 2.1 s | 2.0 s |
-| Bag, empty | 0.7 s | 0.7 s |
-| Visit | 0.7 s | 0.7 s |
+| Home | 1.2 s | 1.1 s |
+| Collection | 1.5–1.9 s | 1.5–1.9 s |
+| Piece | 1.1–2.0 s | 1.1–2.1 s |
+| Visit | 0.7 s | 0.8 s |
+| Bag, empty | 3.3 s | 3.3 s |
 
-Home and Piece measured once on the final build, the others on earlier builds the same day. In earlier runs the very first page a cold
-browser opened took 2.6–3.0 s. Little moves while loading (CLS at most 0.035; 0.1 is the usual limit).
+Home was measured three times on the final build (1.13–1.20 s on a phone); the others once or twice, some on a build an hour older. In earlier runs the very
+first page a cold browser opened took 2.6–3.0 s. The empty bag misses the target: its suggestions only load once the browser knows the bag is empty.
+Little moves while loading (CLS at most 0.010; 0.1 is the usual limit). With the processor slowed 4×, the home page is busy for another 1–3 s after
+its photo shows, while the cloth goes to the graphics card.
 
 **Scrolling** (five seconds of steady scroll, time between frames; 16.7 ms is 60 a second):
 
@@ -135,7 +171,7 @@ In order of what a shopper would notice most.
 | 3 | **A photo of your shopfront** | The visit page has a place for it, beside the address | You: one photo |
 | 4 | **Checkout on the site** | Staff still enter each WhatsApp order by hand | Backend: [BACKEND_UPGRADE.md](../BACKEND_UPGRADE.md) 1.4 and 1.5 |
 | 5 | **Close-up photos** (collar, fabric, label) at 2400 px | "Look closer" is only as sharp as the photo | You, with the photos in 1 |
-| 6 | **Search and size filter** | Not needed at 33 pieces; needed at about 100 | Us, plus a backend search field |
+| 6 | **Search and size filter** | Not needed at 49 pieces; needed at about 100 | Us, plus a backend search field |
 | 7 | **Short on-model clips** on the piece page | Shows fit and length, which a hanger can't | You: a 6-second clip a piece |
 | 8 | **Tilt the phone** to move the light and cloth | A pleasant extra, and iPhones ask permission first, so last | Us |
 

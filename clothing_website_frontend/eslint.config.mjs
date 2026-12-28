@@ -20,7 +20,7 @@ const SCENE_ONLY_PATTERNS = [
 ];
 
 export default [
-  { ignores: [".next/**", ".next-shutter/**", ".next-sandbox/**", ".sandbox/**", "node_modules/**", "public/**", "test-results/**", "playwright-report/**"] },
+  { ignores: [".next/**", ".next-orbit/**", ".next-shutter/**", ".next-sandbox/**", ".sandbox/**", "node_modules/**", "public/**", "test-results/**", "playwright-report/**"] },
   {
     files: ["**/*.{js,jsx,mjs}"],
     languageOptions: {

@@ -431,12 +431,9 @@
     animation: drop 620ms cubic-bezier(0.22, 0.8, 0.3, 1) calc(260ms + var(--n) * 60ms) backwards;
   }
 
-  .piece[data-on] .card {
-    animation: arrive 700ms var(--ease) 520ms backwards;
-  }
-
-  .rack[data-live] .piece[data-on] .card {
-    animation: none;
+  /* the one in front, its name and its price are there from the first picture (ADR 0032): it only settles */
+  .piece:first-child .drop {
+    animation: settle 620ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
   }
 }
 
@@ -453,9 +450,9 @@
   }
 }
 
-@keyframes arrive {
+@keyframes settle {
   from {
-    opacity: 0;
+    transform: translateY(-3%);
   }
 }
 

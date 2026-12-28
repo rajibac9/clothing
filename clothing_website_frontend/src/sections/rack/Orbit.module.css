@@ -1,0 +1,483 @@
+/*
+ * The shoe wheel's stage (ADR 0031), laid out from the founder's reference video:
+ * its picture is 1440 × 916 and --u is one of its pixels here. The shoe in focus
+ * stands at (--fx, --fy); the circle's middle is (--mx, --my) units from it, and
+ * src/scenes/orbit/arc.js puts every shoe on that circle.
+ *
+ * The circles and the soft shadows are ShoeFloor.module.css. Law 3 exception,
+ * light rather than decoration: the round of the ridged wheel.
+ */
+
+@property --wheel-x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --wheel-y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --wheel-lean {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ridge-w {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+/* .orbit.orbit: over the rail's own .rack, whichever file comes first */
+.orbit.orbit {
+  --u: min(100cqw / 1440, 100cqh / 860);
+  --fx: 47.8cqw;
+  --fy: 39cqh;
+  --gw: calc(337 * var(--u)); /* a shoe fills 93% of its square frame */
+  --side: calc(57 * var(--u) + 0.4cqw);
+  height: calc(100svh - var(--tap) - 1px); /* the whole screen under the kinds */
+  background: var(--ground);
+}
+
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- a shoe ---------- */
+
+.shoe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--gw);
+  height: calc(var(--gw) * 0.62); /* the lower part of the frame: what you can click */
+  transform-origin: 50% 50%;
+  transform: translate3d(calc(var(--fx) + var(--wheel-x) * var(--u) - 50%), calc(var(--fy) + var(--wheel-y) * var(--u) - 50%), 0) rotate(calc(var(--wheel-lean) * 1deg))
+    scale(var(--s));
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.shoe:focus-visible {
+  outline-offset: 6px;
+}
+
+.cut {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--gw) * -0.02);
+  width: var(--gw);
+  height: var(--gw);
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  translate: 0 calc(var(--hop, 0) * -9%);
+}
+
+/* a pair with no cut-out: its photo as a print */
+.print {
+  position: absolute;
+  inset: 0 14%;
+  padding: 2.4% 2.4% 8%;
+  background: var(--ground);
+  box-shadow: var(--contact-shadow);
+}
+
+.print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- name top left, sizes and buttons bottom right ---------- */
+
+.tag {
+  position: absolute;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 24cqw) 1fr;
+  grid-template-rows: auto auto auto auto 1fr auto auto;
+  align-items: start;
+  justify-items: start;
+  padding: calc(68 * var(--u)) var(--side) calc(56 * var(--u));
+  pointer-events: none; /* the shoes underneath are for dragging */
+}
+
+.piece:not([data-on]) .tag {
+  display: none; /* no stock call or font before its shoe is in focus */
+}
+
+.tag form {
+  display: contents;
+}
+
+.tag :is(p, a, [data-part]) {
+  pointer-events: auto;
+}
+
+.index {
+  grid-area: 1 / 1;
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.tag [data-part="info"] {
+  grid-area: 2 / 1;
+  display: block;
+}
+
+.tag [data-part="info"] > :first-child {
+  font-family: var(--font-rack);
+  font-size: clamp(2.2rem, 4.25cqw, 4.6rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.tag [data-part="info"] > :first-child a:hover {
+  text-decoration: none;
+}
+
+/* what it is made of is one click away, on its own page */
+.tag [data-part="info"] > :nth-child(2) {
+  display: none;
+}
+
+.tag [data-part="price"] {
+  grid-area: 3 / 1;
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  margin-top: 0.75rem;
+}
+
+.tag [data-part="price"] > :first-child {
+  flex-wrap: wrap;
+}
+
+.details {
+  grid-area: 4 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.45em;
+}
+
+.details svg {
+  transition: transform var(--t-quick) var(--ease);
+}
+
+.details:hover svg {
+  transform: translateX(3px);
+}
+
+.tag [data-part="select"] {
+  --pill: clamp(3.4rem, 5.4cqw, 5.2rem);
+  grid-area: 6 / 2;
+  justify-self: end;
+  width: calc(var(--pill) * 4 + 1.5rem);
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.tag [data-part="select"] fieldset {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tag [data-part="select"] label:has([data-size]),
+.tag [data-part="select"] label:has([data-size]) > span {
+  min-width: var(--pill);
+  height: 2.9rem;
+}
+
+.tag [data-part="select"] label:has([data-size]) > span {
+  border-color: var(--hairline-strong);
+  border-radius: 2px;
+}
+
+.tag [data-part="select"] label:has([data-size]:not(:disabled, :checked)):hover > span {
+  border-color: var(--ink);
+}
+
+.tag [data-part="act"] {
+  grid-area: 7 / 2;
+  justify-self: end;
+  width: calc(clamp(3.4rem, 5.4cqw, 5.2rem) * 4 + 1.5rem);
+  margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orbit[data-live] .piece[data-on] .tag {
+    animation: change var(--t-base) var(--ease);
+  }
+}
+
+@keyframes change {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the ridged wheel ---------- */
+
+.control {
+  position: absolute;
+  z-index: 210;
+  left: 50%;
+  bottom: calc(44 * var(--u));
+  width: clamp(16rem, 20.5cqw, 22rem);
+  translate: -50% 0;
+}
+
+.orbit:not([data-live]) .control {
+  visibility: hidden;
+}
+
+.wheel {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: var(--tap);
+  cursor: grab;
+}
+
+.orbit[data-dragging] .wheel {
+  cursor: grabbing;
+}
+
+/* the dot over the middle: what is under it is in focus */
+.wheel::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 3px;
+  height: 3px;
+  translate: -50% 0;
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.drum {
+  position: relative;
+  height: 1.35rem;
+  overflow: hidden;
+  border: 3px solid var(--ground);
+  border-radius: 99px;
+  outline: 1px solid var(--hairline-strong);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--ink) 72%, transparent),
+      transparent 32%,
+      transparent 68%,
+      color-mix(in srgb, var(--ink) 72%, transparent)
+    ),
+    linear-gradient(
+      90deg,
+      var(--ink) 4%,
+      color-mix(in srgb, var(--ink) 40%, var(--ground)) 16%,
+      color-mix(in srgb, var(--ink) 9%, var(--ground)) 34%,
+      color-mix(in srgb, var(--ink) 5%, var(--ground)) 50%,
+      color-mix(in srgb, var(--ink) 9%, var(--ground)) 66%,
+      color-mix(in srgb, var(--ink) 40%, var(--ground)) 84%,
+      var(--ink) 96%
+    );
+}
+
+.drum i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% + var(--wheel-x) * 50%);
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--ink) 80%, var(--ground));
+  scale: calc(0.35 + var(--ridge-w) * 0.65) 1;
+}
+
+.legend {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.also {
+  position: absolute;
+  z-index: 190;
+  right: var(--side);
+  top: calc(68 * var(--u));
+  max-width: 24cqw;
+  margin: 0;
+  font-size: var(--fs-small);
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.also a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+
+/* ---------- phone and portrait: name, shoe, wheel, sizes, buttons ---------- */
+
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .orbit.orbit {
+    --u: min(100cqw / 430, 100cqh / 780);
+    --fx: 50cqw;
+    --fy: 44cqh;
+    --side: var(--gutter);
+  }
+
+  .tag {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr auto auto;
+    padding: 0.9rem var(--side) 0.75rem;
+  }
+
+  .index {
+    margin-bottom: 0.35rem;
+  }
+
+  .tag [data-part="info"] > :first-child {
+    font-size: clamp(1.9rem, 9.4cqw, 4rem);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .tag [data-part="price"] {
+    display: flex;
+    justify-content: start;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+
+  .tag [data-part="select"],
+  .tag [data-part="act"] {
+    grid-column: 1;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .tag [data-part="select"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 2px;
+  }
+
+  .tag [data-part="select"] fieldset {
+    flex-wrap: nowrap;
+  }
+
+  .tag [data-part="select"] label:has([data-size]),
+  .tag [data-part="select"] label:has([data-size]) > span {
+    min-width: var(--tap);
+    height: var(--tap);
+  }
+
+  .tag [data-part="act"] {
+    margin-top: 0.5rem;
+  }
+
+  .control {
+    bottom: calc(0.75rem + 2 * var(--tap) + 1.1rem);
+  }
+
+  .also {
+    top: auto;
+    bottom: 13rem;
+    max-width: 50cqw;
+  }
+}
+
+/* ---------- no JS: a flat shelf, scrolled sideways, every pair with its buttons ---------- */
+
+@media (scripting: none) {
+  .orbit.orbit {
+    --u: 1px;
+    --gw: min(80vw, 21rem);
+  }
+
+  .title {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin: 0 var(--gutter) 1rem;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    line-height: 1.1;
+  }
+
+  .control {
+    display: none;
+  }
+
+  .orbit > ol {
+    padding-top: 1rem;
+  }
+
+  .piece {
+    flex: 0 0 min(82vw, 21.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    scroll-snap-align: center;
+  }
+
+  .shoe {
+    position: relative;
+    transform: none;
+  }
+
+  .tag,
+  .piece:not([data-on]) .tag {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 1.5rem 0 0;
+  }
+
+  .tag [data-part="select"] {
+    margin-top: auto;
+  }
+
+  .also {
+    position: static;
+    max-width: none;
+    margin: 0 var(--gutter);
+    text-align: left;
+  }
+}

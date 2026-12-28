@@ -7,7 +7,8 @@
 
 import { garmentShape } from "@/lib/garment-kind.js";
 
-/** @typedef {{ id: string, name: string, shapes: import("@/lib/garment-kind.js").Shape[] }} Department */
+/** @typedef {{ id: string, name: string, shapes: import("@/lib/garment-kind.js").Shape[], stands?: true, wheel?: true }} Department
+ *   stands = its things can't hang: they stand on the turning table (ADR 0030); wheel = on the big shoe wheel instead (ADR 0031) */
 
 /** In the order the rails follow each other. @type {readonly Department[]} */
 export const DEPARTMENTS = Object.freeze([
@@ -21,7 +22,8 @@ export const DEPARTMENTS = Object.freeze([
   { id: "tailoring", name: "Coats & tailoring", shapes: ["blazer", "coat"] },
   { id: "dresses", name: "Dresses & skirts", shapes: ["dress", "jumpsuit", "skirt"] },
   { id: "sets", name: "Sets", shapes: [] },
-  { id: "accessories", name: "Shoes & accessories", shapes: ["accessory"] },
+  { id: "footwear", name: "Shoes", shapes: ["footwear"], stands: true, wheel: true },
+  { id: "accessories", name: "Bags & accessories", shapes: ["bag", "accessory"], stands: true },
 ]);
 
 const SET = /tracksuit|co-?ord|\bset\b/i;

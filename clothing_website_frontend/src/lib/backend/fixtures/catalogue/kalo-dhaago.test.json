@@ -60,6 +60,37 @@
       ]
     },
     {
+      "slug": "sports-shoes",
+      "name": "Sports shoes",
+      "nameNe": null,
+      "description": "Running, training and football.",
+      "pieces": [
+        "royal-high-top",
+        "trail-runner",
+        "fade-runner",
+        "orange-road-runner",
+        "black-gym-trainers",
+        "night-runner",
+        "leather-football-boots"
+      ]
+    },
+    {
+      "slug": "bags-and-accessories",
+      "name": "Bags & accessories",
+      "nameNe": null,
+      "description": "What you carry and what finishes it.",
+      "pieces": [
+        "tooled-leather-bag",
+        "panama-hat",
+        "yellow-crossbody-bag",
+        "brown-leather-belt",
+        "tan-clutch",
+        "red-cap",
+        "grey-messenger-bag",
+        "red-handbag"
+      ]
+    },
+    {
       "slug": "winter-drop",
       "name": "Winter drop",
       "nameNe": "जाडोको संग्रह",
@@ -4376,6 +4407,1812 @@
         "description": null,
         "keywordsNe": []
       }
+    },
+    {
+      "id": "demo-royal-high-top",
+      "slug": "royal-high-top",
+      "name": "Royal high-top",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "13500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/royal-high-top.webp",
+          "alt": "Royal high-top in royal blue (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: WebTechExperts / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/royal-high-top.webp",
+        "small": "/assets/samples/stand/royal-high-top-600.webp",
+        "shadow": "/assets/samples/stand/royal-high-top-shadow.webp",
+        "back": null,
+        "alt": "Royal high-top in royal blue (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "45",
+          "label": "45"
+        },
+        {
+          "code": "46",
+          "label": "46"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RYL",
+          "name": "Royal blue",
+          "hex": "#1f4fa8"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-royal-high-top-40",
+          "sku": "DEMO-ROYAL-HIGH-TOP-40",
+          "size": "40",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-41",
+          "sku": "DEMO-ROYAL-HIGH-TOP-41",
+          "size": "41",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-42",
+          "sku": "DEMO-ROYAL-HIGH-TOP-42",
+          "size": "42",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-43",
+          "sku": "DEMO-ROYAL-HIGH-TOP-43",
+          "size": "43",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-44",
+          "sku": "DEMO-ROYAL-HIGH-TOP-44",
+          "size": "44",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-45",
+          "sku": "DEMO-ROYAL-HIGH-TOP-45",
+          "size": "45",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-royal-high-top-46",
+          "sku": "DEMO-ROYAL-HIGH-TOP-46",
+          "size": "46",
+          "colour": "RYL",
+          "price": "13500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "White leather, black overlays and a royal blue toe.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather upper, rubber sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-trail-runner",
+      "slug": "trail-runner",
+      "name": "Trail runner",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "11900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/trail-runner.webp",
+          "alt": "Trail runner in charcoal and lime (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: metaliza01 / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/trail-runner.webp",
+        "small": "/assets/samples/stand/trail-runner-600.webp",
+        "shadow": "/assets/samples/stand/trail-runner-shadow.webp",
+        "back": null,
+        "alt": "Trail runner in charcoal and lime (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "45",
+          "label": "45"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CHR",
+          "name": "Charcoal and lime",
+          "hex": "#c9d400"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-trail-runner-40",
+          "sku": "DEMO-TRAIL-RUNNER-40",
+          "size": "40",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trail-runner-41",
+          "sku": "DEMO-TRAIL-RUNNER-41",
+          "size": "41",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trail-runner-42",
+          "sku": "DEMO-TRAIL-RUNNER-42",
+          "size": "42",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trail-runner-43",
+          "sku": "DEMO-TRAIL-RUNNER-43",
+          "size": "43",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trail-runner-44",
+          "sku": "DEMO-TRAIL-RUNNER-44",
+          "size": "44",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trail-runner-45",
+          "sku": "DEMO-TRAIL-RUNNER-45",
+          "size": "45",
+          "colour": "CHR",
+          "price": "11900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A deep-lugged sole for loose stone and wet leaves.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Mesh and synthetic, lugged sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-fade-runner",
+      "slug": "fade-runner",
+      "name": "Fade runner",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "8400.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/fade-runner.webp",
+          "alt": "Fade runner in coral and navy (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: edwintop / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/fade-runner.webp",
+        "small": "/assets/samples/stand/fade-runner-600.webp",
+        "shadow": "/assets/samples/stand/fade-runner-shadow.webp",
+        "back": null,
+        "alt": "Fade runner in coral and navy (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "36",
+          "label": "36"
+        },
+        {
+          "code": "37",
+          "label": "37"
+        },
+        {
+          "code": "38",
+          "label": "38"
+        },
+        {
+          "code": "39",
+          "label": "39"
+        },
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CRL",
+          "name": "Coral and navy",
+          "hex": "#f47c62"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-fade-runner-36",
+          "sku": "DEMO-FADE-RUNNER-36",
+          "size": "36",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-fade-runner-37",
+          "sku": "DEMO-FADE-RUNNER-37",
+          "size": "37",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-fade-runner-38",
+          "sku": "DEMO-FADE-RUNNER-38",
+          "size": "38",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-fade-runner-39",
+          "sku": "DEMO-FADE-RUNNER-39",
+          "size": "39",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-fade-runner-40",
+          "sku": "DEMO-FADE-RUNNER-40",
+          "size": "40",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-fade-runner-41",
+          "sku": "DEMO-FADE-RUNNER-41",
+          "size": "41",
+          "colour": "CRL",
+          "price": "8400.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Light enough to forget. The sole bends where your foot does.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Knit mesh upper, foam sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-orange-road-runner",
+      "slug": "orange-road-runner",
+      "name": "Road runner",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "12800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/orange-road-runner.webp",
+          "alt": "Road runner in signal orange (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: Hans / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/orange-road-runner.webp",
+        "small": "/assets/samples/stand/orange-road-runner-600.webp",
+        "shadow": "/assets/samples/stand/orange-road-runner-shadow.webp",
+        "back": null,
+        "alt": "Road runner in signal orange (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "45",
+          "label": "45"
+        }
+      ],
+      "colours": [
+        {
+          "code": "ORG",
+          "name": "Signal orange",
+          "hex": "#ff4a12"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-orange-road-runner-40",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-40",
+          "size": "40",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-orange-road-runner-41",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-41",
+          "size": "41",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-orange-road-runner-42",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-42",
+          "size": "42",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-orange-road-runner-43",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-43",
+          "size": "43",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-orange-road-runner-44",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-44",
+          "size": "44",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-orange-road-runner-45",
+          "sku": "DEMO-ORANGE-ROAD-RUNNER-45",
+          "size": "45",
+          "colour": "ORG",
+          "price": "12800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Firm heel, soft landing, and nobody will miss you at dusk.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Mesh upper, gel-cushioned sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-black-gym-trainers",
+      "slug": "black-gym-trainers",
+      "name": "Gym trainers",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "6900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/black-gym-trainers.webp",
+          "alt": "Gym trainers in black (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: Alexas_Fotos / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/black-gym-trainers.webp",
+        "small": "/assets/samples/stand/black-gym-trainers-600.webp",
+        "shadow": "/assets/samples/stand/black-gym-trainers-shadow.webp",
+        "back": null,
+        "alt": "Gym trainers in black (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "39",
+          "label": "39"
+        },
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "45",
+          "label": "45"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLK",
+          "name": "Black",
+          "hex": "#161514"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-black-gym-trainers-39",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-39",
+          "size": "39",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-40",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-40",
+          "size": "40",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-41",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-41",
+          "size": "41",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-42",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-42",
+          "size": "42",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-43",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-43",
+          "size": "43",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-44",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-44",
+          "size": "44",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-gym-trainers-45",
+          "sku": "DEMO-BLACK-GYM-TRAINERS-45",
+          "size": "45",
+          "colour": "BLK",
+          "price": "6900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Plain black, flat and steady under a squat.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Mesh and synthetic, white sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-night-runner",
+      "slug": "night-runner",
+      "name": "Night runner",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "14900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/night-runner.webp",
+          "alt": "Night runner in black and neon (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: WebTechExperts / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/night-runner.webp",
+        "small": "/assets/samples/stand/night-runner-600.webp",
+        "shadow": "/assets/samples/stand/night-runner-shadow.webp",
+        "back": null,
+        "alt": "Night runner in black and neon (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        },
+        {
+          "code": "45",
+          "label": "45"
+        }
+      ],
+      "colours": [
+        {
+          "code": "NGT",
+          "name": "Black and neon",
+          "hex": "#d6ee1c"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-night-runner-40",
+          "sku": "DEMO-NIGHT-RUNNER-40",
+          "size": "40",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-night-runner-41",
+          "sku": "DEMO-NIGHT-RUNNER-41",
+          "size": "41",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-night-runner-42",
+          "sku": "DEMO-NIGHT-RUNNER-42",
+          "size": "42",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-night-runner-43",
+          "sku": "DEMO-NIGHT-RUNNER-43",
+          "size": "43",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-night-runner-44",
+          "sku": "DEMO-NIGHT-RUNNER-44",
+          "size": "44",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-night-runner-45",
+          "sku": "DEMO-NIGHT-RUNNER-45",
+          "size": "45",
+          "colour": "NGT",
+          "price": "14900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Reflective all over, with a sole that starts blue and ends yellow.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Reflective mesh, cushioned sole",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-leather-football-boots",
+      "slug": "leather-football-boots",
+      "name": "Football boots",
+      "nameNe": null,
+      "collection": {
+        "slug": "sports-shoes",
+        "name": "Sports shoes"
+      },
+      "price": "9200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/leather-football-boots.webp",
+          "alt": "Football boots in black (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: Anne-Liisa / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/leather-football-boots.webp",
+        "small": "/assets/samples/stand/leather-football-boots-600.webp",
+        "shadow": "/assets/samples/stand/leather-football-boots-shadow.webp",
+        "back": null,
+        "alt": "Football boots in black (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "39",
+          "label": "39"
+        },
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "41",
+          "label": "41"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "43",
+          "label": "43"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLK",
+          "name": "Black",
+          "hex": "#161514"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-leather-football-boots-39",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-39",
+          "size": "39",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-football-boots-40",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-40",
+          "size": "40",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-football-boots-41",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-41",
+          "size": "41",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-football-boots-42",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-42",
+          "size": "42",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-football-boots-43",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-43",
+          "size": "43",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-football-boots-44",
+          "sku": "DEMO-LEATHER-FOOTBALL-BOOTS-44",
+          "size": "44",
+          "colour": "BLK",
+          "price": "9200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Soft black leather and moulded studs, for grass.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather upper, moulded studs",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-tooled-leather-bag",
+      "slug": "tooled-leather-bag",
+      "name": "Tooled leather bag",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "12800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/tooled-leather-bag.webp",
+          "alt": "Tooled leather bag in tan (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: jumpinjake / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/tooled-leather-bag.webp",
+        "small": "/assets/samples/stand/tooled-leather-bag-600.webp",
+        "shadow": "/assets/samples/stand/tooled-leather-bag-shadow.webp",
+        "back": null,
+        "alt": "Tooled leather bag in tan (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "TAN",
+          "name": "Tan",
+          "hex": "#b5702a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-tooled-leather-bag-one_size",
+          "sku": "DEMO-TOOLED-LEATHER-BAG-ONE_SIZE",
+          "size": "One_size",
+          "colour": "TAN",
+          "price": "12800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Flowers worked into the leather, two round handles and a long strap.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Tooled leather",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-panama-hat",
+      "slug": "panama-hat",
+      "name": "Panama hat",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "3600.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/panama-hat.webp",
+          "alt": "Panama hat in straw (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: garten-gg / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/panama-hat.webp",
+        "small": "/assets/samples/stand/panama-hat-600.webp",
+        "shadow": "/assets/samples/stand/panama-hat-shadow.webp",
+        "back": null,
+        "alt": "Panama hat in straw (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "STR",
+          "name": "Straw",
+          "hex": "#d9d0bf"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-panama-hat-m",
+          "sku": "DEMO-PANAMA-HAT-M",
+          "size": "M",
+          "colour": "STR",
+          "price": "3600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-panama-hat-l",
+          "sku": "DEMO-PANAMA-HAT-L",
+          "size": "L",
+          "colour": "STR",
+          "price": "3600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-panama-hat-xl",
+          "sku": "DEMO-PANAMA-HAT-XL",
+          "size": "XL",
+          "colour": "STR",
+          "price": "3600.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A pinched crown, a wide brim and a navy band.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Woven straw",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-yellow-crossbody-bag",
+      "slug": "yellow-crossbody-bag",
+      "name": "Crossbody bag",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "5400.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/yellow-crossbody-bag.webp",
+          "alt": "Crossbody bag in yellow (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: catayhome / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/yellow-crossbody-bag.webp",
+        "small": "/assets/samples/stand/yellow-crossbody-bag-600.webp",
+        "shadow": "/assets/samples/stand/yellow-crossbody-bag-shadow.webp",
+        "back": null,
+        "alt": "Crossbody bag in yellow (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "YLW",
+          "name": "Yellow",
+          "hex": "#f0df22"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-yellow-crossbody-bag-one_size",
+          "sku": "DEMO-YELLOW-CROSSBODY-BAG-ONE_SIZE",
+          "size": "One_size",
+          "colour": "YLW",
+          "price": "5400.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Small, square and very yellow, on a chain and strap.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Grained finish",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-brown-leather-belt",
+      "slug": "brown-leather-belt",
+      "name": "Leather belt",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "1900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/brown-leather-belt.webp",
+          "alt": "Leather belt in brown (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: 39839 / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/brown-leather-belt.webp",
+        "small": "/assets/samples/stand/brown-leather-belt-600.webp",
+        "shadow": "/assets/samples/stand/brown-leather-belt-shadow.webp",
+        "back": null,
+        "alt": "Leather belt in brown (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "85",
+          "label": "85"
+        },
+        {
+          "code": "90",
+          "label": "90"
+        },
+        {
+          "code": "95",
+          "label": "95"
+        },
+        {
+          "code": "100",
+          "label": "100"
+        },
+        {
+          "code": "105",
+          "label": "105"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BRN",
+          "name": "Brown",
+          "hex": "#4a231b"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-brown-leather-belt-85",
+          "sku": "DEMO-BROWN-LEATHER-BELT-85",
+          "size": "85",
+          "colour": "BRN",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-brown-leather-belt-90",
+          "sku": "DEMO-BROWN-LEATHER-BELT-90",
+          "size": "90",
+          "colour": "BRN",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-brown-leather-belt-95",
+          "sku": "DEMO-BROWN-LEATHER-BELT-95",
+          "size": "95",
+          "colour": "BRN",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-brown-leather-belt-100",
+          "sku": "DEMO-BROWN-LEATHER-BELT-100",
+          "size": "100",
+          "colour": "BRN",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-brown-leather-belt-105",
+          "sku": "DEMO-BROWN-LEATHER-BELT-105",
+          "size": "105",
+          "colour": "BRN",
+          "price": "1900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Dark brown leather with a brushed square buckle. Sizes in cm.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather, metal buckle",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-tan-clutch",
+      "slug": "tan-clutch",
+      "name": "Wrap clutch",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "4200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/tan-clutch.webp",
+          "alt": "Wrap clutch in tan (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: Engin_Akyurt / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/tan-clutch.webp",
+        "small": "/assets/samples/stand/tan-clutch-600.webp",
+        "shadow": "/assets/samples/stand/tan-clutch-shadow.webp",
+        "back": null,
+        "alt": "Wrap clutch in tan (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "TAN",
+          "name": "Tan",
+          "hex": "#a85a2c"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-tan-clutch-one_size",
+          "sku": "DEMO-TAN-CLUTCH-ONE_SIZE",
+          "size": "One_size",
+          "colour": "TAN",
+          "price": "4200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "An envelope flap held by one strap and a round stud.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather look",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-red-cap",
+      "slug": "red-cap",
+      "name": "Six-panel cap",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "1400.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/red-cap.webp",
+          "alt": "Six-panel cap in deep red (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: studiopromomobile / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/red-cap.webp",
+        "small": "/assets/samples/stand/red-cap-600.webp",
+        "shadow": "/assets/samples/stand/red-cap-shadow.webp",
+        "back": null,
+        "alt": "Six-panel cap in deep red (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RED",
+          "name": "Deep red",
+          "hex": "#a01119"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-red-cap-one_size",
+          "sku": "DEMO-RED-CAP-ONE_SIZE",
+          "size": "One_size",
+          "colour": "RED",
+          "price": "1400.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Plain deep red, six panels and a curved peak. No logo.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton twill",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-grey-messenger-bag",
+      "slug": "grey-messenger-bag",
+      "name": "Messenger bag",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "9900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/grey-messenger-bag.webp",
+          "alt": "Messenger bag in grey (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: chansoncyril / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/grey-messenger-bag.webp",
+        "small": "/assets/samples/stand/grey-messenger-bag-600.webp",
+        "shadow": "/assets/samples/stand/grey-messenger-bag-shadow.webp",
+        "back": null,
+        "alt": "Messenger bag in grey (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "GRY",
+          "name": "Grey",
+          "hex": "#7b7c7f"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-grey-messenger-bag-one_size",
+          "sku": "DEMO-GREY-MESSENGER-BAG-ONE_SIZE",
+          "size": "One_size",
+          "colour": "GRY",
+          "price": "9900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A soft grey flap over a strong strap, sized for a laptop.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Grained leather, webbing strap",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-red-handbag",
+      "slug": "red-handbag",
+      "name": "Handbag",
+      "nameNe": null,
+      "collection": {
+        "slug": "bags-and-accessories",
+        "name": "Bags & accessories"
+      },
+      "price": "6800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/stand/red-handbag.webp",
+          "alt": "Handbag in coral red (sample photo)",
+          "w": 1200,
+          "h": 1200,
+          "role": "front",
+          "caption": "Sample photo: Marlon_Delibasic / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/stand/red-handbag.webp",
+        "small": "/assets/samples/stand/red-handbag-600.webp",
+        "shadow": "/assets/samples/stand/red-handbag-shadow.webp",
+        "back": null,
+        "alt": "Handbag in coral red (sample photo)",
+        "w": 1200,
+        "h": 1200,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": null,
+        "aspect": 1
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "One_size",
+          "label": "One size"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CRL",
+          "name": "Coral red",
+          "hex": "#e0454c"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-red-handbag-one_size",
+          "sku": "DEMO-RED-HANDBAG-ONE_SIZE",
+          "size": "One_size",
+          "colour": "CRL",
+          "price": "6800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Two round handles on a clean curved body.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Grained finish",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": null,
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
     }
   ],
   "stock": {
@@ -4513,6 +6350,64 @@
     "demo-long-linen-dress-l": 1,
     "demo-terry-playsuit-xs": 9,
     "demo-terry-playsuit-s": 4,
-    "demo-terry-playsuit-m": 7
+    "demo-terry-playsuit-m": 7,
+    "demo-royal-high-top-40": 4,
+    "demo-royal-high-top-41": 7,
+    "demo-royal-high-top-42": 9,
+    "demo-royal-high-top-43": 6,
+    "demo-royal-high-top-44": 3,
+    "demo-royal-high-top-45": 2,
+    "demo-royal-high-top-46": 0,
+    "demo-trail-runner-40": 5,
+    "demo-trail-runner-41": 6,
+    "demo-trail-runner-42": 8,
+    "demo-trail-runner-43": 7,
+    "demo-trail-runner-44": 2,
+    "demo-trail-runner-45": 0,
+    "demo-fade-runner-36": 3,
+    "demo-fade-runner-37": 6,
+    "demo-fade-runner-38": 8,
+    "demo-fade-runner-39": 5,
+    "demo-fade-runner-40": 4,
+    "demo-fade-runner-41": 1,
+    "demo-orange-road-runner-40": 4,
+    "demo-orange-road-runner-41": 5,
+    "demo-orange-road-runner-42": 7,
+    "demo-orange-road-runner-43": 6,
+    "demo-orange-road-runner-44": 3,
+    "demo-orange-road-runner-45": 0,
+    "demo-black-gym-trainers-39": 2,
+    "demo-black-gym-trainers-40": 6,
+    "demo-black-gym-trainers-41": 9,
+    "demo-black-gym-trainers-42": 9,
+    "demo-black-gym-trainers-43": 5,
+    "demo-black-gym-trainers-44": 3,
+    "demo-black-gym-trainers-45": 1,
+    "demo-night-runner-40": 3,
+    "demo-night-runner-41": 4,
+    "demo-night-runner-42": 6,
+    "demo-night-runner-43": 5,
+    "demo-night-runner-44": 2,
+    "demo-night-runner-45": 0,
+    "demo-leather-football-boots-39": 2,
+    "demo-leather-football-boots-40": 4,
+    "demo-leather-football-boots-41": 6,
+    "demo-leather-football-boots-42": 5,
+    "demo-leather-football-boots-43": 3,
+    "demo-leather-football-boots-44": 0,
+    "demo-tooled-leather-bag-one_size": 4,
+    "demo-panama-hat-m": 3,
+    "demo-panama-hat-l": 6,
+    "demo-panama-hat-xl": 2,
+    "demo-yellow-crossbody-bag-one_size": 7,
+    "demo-brown-leather-belt-85": 5,
+    "demo-brown-leather-belt-90": 8,
+    "demo-brown-leather-belt-95": 8,
+    "demo-brown-leather-belt-100": 6,
+    "demo-brown-leather-belt-105": 2,
+    "demo-tan-clutch-one_size": 3,
+    "demo-red-cap-one_size": 9,
+    "demo-grey-messenger-bag-one_size": 2,
+    "demo-red-handbag-one_size": 5
   }
 }

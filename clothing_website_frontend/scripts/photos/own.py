@@ -1,5 +1,5 @@
 """
-The store's own photos, ready for the rail (docs/PHOTO_GUIDE.md).
+The store's own photos, ready for the rail and the table (docs/PHOTO_GUIDE.md).
 
     npm run photos                 every folder in photos/
     npm run photos -- "Red shirt"  only that one
@@ -11,9 +11,11 @@ One folder per piece, named as the product is named in the ERP:
     photos/Red check jacket/detail-collar.jpg  as many as you like; the name becomes the caption
     photos/Red check jacket/cut.json           only when the automatic cut goes wrong: any key of
                                                scripts/samples/hanging.json, under "front" or "back"
+    photos/Tan boots/stand.jpg                 instead of front.jpg for what can't hang: shoes, bags, hats, belts
+                                               (ADR 0030; its cut.json takes keys of standing.json, under "stand")
 
 It checks each photo and says in plain words what to shoot again, cuts the garment out, hangs it on the
-frame every garment shares, and writes photos/ready/<piece>/: numbered files to upload in the ERP, look.jpg
+frame every garment shares (or stands it on the table's), and writes photos/ready/<piece>/: numbered files to upload in the ERP, look.jpg
 to check them by eye, and captions.txt with the caption for each file.
 
 Everything happens on this computer. Colours are never changed (law 4), nothing is generated (law 7), and
@@ -79,43 +81,44 @@ def softness(grey):
     return worst
 
 
-def check(rgb, mask):
+def check(rgb, mask, stands=False):
     """
     What is wrong with a photo, in words for the person who took it.
-    rgb = the whole photo (uint8), mask = where the garment is (0-1). Returns (must shoot again, better next time).
+    rgb = the whole photo (uint8), mask = where the garment is (0-1), stands = shoes, a bag, a hat. Returns (must shoot again, better next time).
     """
     again, better = [], []
     on = mask > 0.5
     if on.mean() < 0.01:
-        return ["no garment was found: hang it alone on a plain wall"], []
+        return ["nothing was found: stand it alone on a plain sheet"] if stands else ["no garment was found: hang it alone on a plain wall"], []
     ys, xs = np.where(on)
     top, bottom, left, right = ys.min(), ys.max(), xs.min(), xs.max()
     tall = bottom - top + 1
+    size, it, way = (max(tall, right - left + 1), "it", "across") if stands else (tall, "the garment", "tall")
     # the rail it hangs from may run out of the photo, and so may the hook: neither is this thick
     thick = 0.07 * tall
     sides = [n for n, line in (("top", on[0]), ("bottom", on[-1]), ("left", on[:, 0]), ("right", on[:, -1])) if line.sum() > thick]
     if sides:
-        again.append(f"the garment runs out of the photo at the {' and '.join(sides)}: step back until all of it shows")
-    if tall < 900:
-        again.append(f"the garment is only {tall} pixels tall: stand closer, or send the original file (chat apps shrink photos)")
-    elif tall < 1500:
-        better.append(f"the garment is {tall} pixels tall; from 1500 it stays sharp in Look closer")
+        again.append(f"{it} runs out of the photo at the {' and '.join(sides)}: step back until all of it shows")
+    if size < 900:
+        again.append(f"{it} is only {size} pixels {way}: stand closer, or send the original file (chat apps shrink photos)")
+    elif size < 1500:
+        better.append(f"{it} is {size} pixels {way}; from 1500 it stays sharp in Look closer")
 
-    small = min(1, 1400 / tall)
+    small = min(1, 1400 / size)
     box = rgb[top : bottom + 1, left : right + 1]
     grey = cv2.cvtColor(cv2.resize(box, None, fx=small, fy=small, interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
     if softness(grey) > 0.5:  # thirty sharp photos measure 0.11 to 0.34; the same ones blurred, 0.52 and up
-        again.append("it is blurred: rest the phone on something and tap the garment to focus")
+        again.append("it is blurred: rest the phone on something and tap {it} to focus")
 
     lab = cv2.cvtColor(rgb.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
-    near = cv2.dilate(on.astype(np.uint8), np.ones((3, 3)), iterations=max(4, tall // 60)) > 0
+    near = cv2.dilate(on.astype(np.uint8), np.ones((3, 3)), iterations=max(4, size // 60)) > 0
     wall = lab[~near]
     if len(wall) > 1000:
         a, b = np.median(wall[:, 1]), np.median(wall[:, 2])
         if np.hypot(a, b) > 14:
-            better.append(f"the wall looks {'yellow' if b > abs(a) else 'blue' if -b > abs(a) else 'pink' if a > 0 else 'green'}: if it is white, use daylight and switch the lamps off, or colours will look wrong")
+            better.append(f"the {'sheet' if stands else 'wall'} looks {'yellow' if b > abs(a) else 'blue' if -b > abs(a) else 'pink' if a > 0 else 'green'}: if it is white, use daylight and switch the lamps off, or colours will look wrong")
         if wall[:, 0].std() > 24:
-            better.append("the background is busy: a plain wall gives a cleaner edge")
+            better.append(f"the background is busy: a plain {'sheet' if stands else 'wall'} gives a cleaner edge")
     mid = (left + right) // 2
     l, r = lab[..., 0][:, :mid][on[:, :mid]], lab[..., 0][:, mid:][on[:, mid:]]
     if len(l) and len(r) and r.mean() - l.mean() > 9:
@@ -135,8 +138,8 @@ def slug_of(name):
 
 
 def cut(job):
-    import hang
-    return hang.frame(job["spec"], job["cache"])
+    import hang, stand
+    return (stand if job["stands"] else hang).frame(job["spec"], job["cache"])
 
 
 def pieces(folder, only):
@@ -156,8 +159,8 @@ def look(before, sides, out):
     photo = ImageOps.contain(before, (620, 780))
     sheet.paste(photo, ((640 - photo.width) // 2, (800 - photo.height) // 2))
     for i, img in enumerate(sides, 1):
-        small = img.resize((640, 800), Image.LANCZOS)
-        sheet.paste(small, (640 * i, 0), small)
+        small = ImageOps.contain(img, (640, 800), Image.LANCZOS)
+        sheet.paste(small, (640 * i, 800 - small.height), small)
     sheet.save(out, quality=88)
 
 
@@ -165,7 +168,7 @@ def main(args):
     folder = next((a[7:] for a in args if a.startswith("--from=")), os.path.join(ROOT, "photos"))
     args = [a for a in args if not a.startswith("--")]
     if not os.path.isdir(folder) or not pieces(folder, []):
-        raise SystemExit("No photos yet. Make a folder for each piece in photos/, with front.jpg in it. See docs/PHOTO_GUIDE.md")
+        raise SystemExit("No photos yet. Make a folder for each piece in photos/, with front.jpg in it (stand.jpg for shoes and bags). See docs/PHOTO_GUIDE.md")
     names = pieces(folder, args)
     from rembg import new_session
     import hang
@@ -179,10 +182,11 @@ def main(args):
             spec = {}
             if os.path.exists(os.path.join(here, "cut.json")):
                 spec = json.load(open(os.path.join(here, "cut.json"), encoding="utf8"))
-            for side in ("front", "back"):
+            stands = find(here, "stand") is not None
+            for side in ("stand",) if stands else ("front", "back"):
                 path = find(here, side)
                 if not path:
-                    notes.append("AGAIN  front: there is no front.jpg" if side == "front" else "note   back: no back.jpg, so shoppers can't turn it round")
+                    notes.append("AGAIN  front: there is no front.jpg (or stand.jpg, for shoes and bags)" if side == "front" else "note   back: no back.jpg, so shoppers can't turn it round")
                     continue
                 try:
                     im = open_photo(path)
@@ -190,23 +194,25 @@ def main(args):
                     notes.append(f"AGAIN  {side}: {e}")
                     continue
                 mask = np.array(session.predict(im)[0].resize(im.size, Image.LANCZOS)).astype(np.float32) / 255
-                again, better = check(np.array(im), mask)
+                again, better = check(np.array(im), mask, stands)
                 notes += [f"AGAIN  {side}: {x}" for x in again] + [f"better {side}: {x}" for x in better]
                 if again:
                     continue
                 key = f"{slug_of(name)}-{side}"
                 im.save(os.path.join(cache, key + ".png"), compress_level=1)
-                jobs.append({"name": name, "side": side, "photo": im, "cache": os.path.join(cache, "crops"), "spec": {"file": key, "w": WIDTH, **spec.get(side, {})}})
+                own = {"file": key, **({} if stands else {"w": WIDTH}), **spec.get(side, {})}
+                jobs.append({"name": name, "side": side, "stands": stands, "photo": im, "cache": os.path.join(cache, "crops"), "spec": own})
         hang.crop([j["spec"]["file"] for j in jobs], cache, os.path.join(cache, "crops"))
         with ProcessPoolExecutor(min(6, max(1, len(jobs)))) as pool:
-            for j, img in zip(jobs, pool.map(cut, [{k: j[k] for k in ("spec", "cache")} for j in jobs])):
+            for j, img in zip(jobs, pool.map(cut, [{k: j[k] for k in ("spec", "cache", "stands")} for j in jobs])):
                 good.setdefault(j["name"], {})[j["side"]] = (img, j["photo"])
 
     for name in names:
         out = os.path.join(folder, "ready", slug_of(name))
         shutil.rmtree(out, ignore_errors=True)  # only ever holds what this script made
         sides = good.get(name, {})
-        if "front" in sides:
+        first = next((s for s in ("front", "stand") if s in sides), None)
+        if first:
             os.makedirs(out)
             files = []
 
@@ -215,9 +221,9 @@ def main(args):
                 img.save(os.path.join(out, file), **how)
                 files.append((file, caption))
 
-            front, photo = sides["front"]
+            front, photo = sides[first]
             keep(ImageOps.contain(photo, (1600, 2000)), "photo", ".jpg", name, quality=86)
-            keep(front, "front", ".webp", f"cutout: {name}", quality=84, alpha_quality=90, method=6)
+            keep(front, first, ".webp", f"cutout: {name}", quality=84, alpha_quality=90, method=6)
             if "back" in sides:
                 keep(sides["back"][0], "back", ".webp", f"cutout-back: {name}, back", quality=84, alpha_quality=90, method=6)
                 if np.linalg.norm(colour(front) - colour(sides["back"][0])) > 22:
@@ -238,11 +244,11 @@ def main(args):
             with open(os.path.join(out, "captions.txt"), "w", encoding="utf8") as t:
                 t.write(f"{name}\n\nIn the ERP open the product, then its images. For each file, type the caption first, then add that one file.\n\n")
                 t.writelines(f"{file:28}  {caption}\n" for file, caption in files)
-        state = "ready" if "front" in sides else "NOT READY"
-        print(f"\n{name}: {state}" + (f"  (look at photos/ready/{slug_of(name)}/look.jpg)" if "front" in sides else ""))
+        state = "ready" if first else "NOT READY"
+        print(f"\n{name}: {state}" + (f"  (look at photos/ready/{slug_of(name)}/look.jpg)" if first else ""))
         for line in said[name]:
             print(f"  {line}")
-    print(f"\n{sum('front' in good.get(n, {}) for n in names)} of {len(names)} ready")
+    print(f"\n{sum(bool(good.get(n)) and 'back' != next(iter(good[n])) for n in names)} of {len(names)} ready")
 
 
 if __name__ == "__main__":

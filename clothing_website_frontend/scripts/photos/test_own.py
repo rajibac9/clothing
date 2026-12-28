@@ -55,6 +55,17 @@ class Check(unittest.TestCase):
         rgb, mask = photo()
         self.says("no garment", rgb, mask * 0, True)
 
+    def test_shoes_are_measured_across(self):
+        rgb, mask = photo(tall=500)
+        low, on = rgb.copy(), np.zeros_like(mask)
+        on[1200:1700, 100:1700] = 1  # 1600 wide, 500 tall: plenty for shoes, far too small for a coat
+        rng = np.random.default_rng(2)
+        low[1200:1700, 100:1700] = np.clip(90 + rng.normal(0, 14, (500, 1600, 1)), 0, 255)
+        self.assertEqual(own.check(low, on, True), ([], []))
+        self.says("only 500 pixels tall", low, on, True)
+        a, _ = own.check(rgb, mask * 0, True)
+        self.assertIn("plain sheet", a[0])
+
     def test_names(self):
         self.assertEqual(own.slug_of("Red check jacket (S26)"), "red-check-jacket-s26")
         self.assertEqual(own.slug_of("दौरा"), "piece")

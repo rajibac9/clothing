@@ -9,11 +9,20 @@ import StoreNotFound from "../../not-found.jsx";
 import { getCollection, getPiece, getWorld, listCollections } from "@/lib/api-server.js";
 import { toPaisa } from "@/lib/money.js";
 import { formatAmount, formatNPR } from "@/lib/npr.js";
+import { collectionMeta } from "@/lib/page-meta.js";
+import { collectionLd, crumbsLd } from "@/lib/seo.js";
 import { IndexList } from "@/sections/IndexList.jsx";
 import { Station } from "@/sections/Station.jsx";
+import { JsonLd } from "@/ui/JsonLd.jsx";
 import styles from "./page.module.css";
 
 const NONE = "__none__";
+
+/**
+ * Every address is its own finished page, built ahead and complete without JavaScript,
+ * so a tap waits for the page itself, never for an empty frame (ADR 0031).
+ */
+export const instant = false;
 
 /**
  * @param {{ params: { site: string } }} props
@@ -30,10 +39,8 @@ export async function generateStaticParams({ params }) {
  */
 export async function generateMetadata({ params }) {
   const { site, slug } = await params;
-  const col = slug === NONE ? null : await getCollection(site, slug);
-  return col
-    ? { title: col.name, description: col.description || undefined, alternates: { canonical: `/collection/${slug}` } }
-    : { robots: { index: false } };
+  const [world, col] = await Promise.all([getWorld(site), slug === NONE ? null : getCollection(site, slug)]);
+  return world && col ? collectionMeta(world, col) : { robots: { index: false } };
 }
 
 /** @param {{ params: Promise<{ site: string, slug: string }> }} props */
@@ -94,6 +101,7 @@ export default async function CollectionPage({ params }) {
           </Link>
         </p>
       </section>
+      <JsonLd data={[collectionLd(col, world), crumbsLd(world, [{ name: col.name, path: `/collection/${slug}` }])]} />
     </main>
   );
 }

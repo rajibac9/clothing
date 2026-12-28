@@ -1,9 +1,9 @@
-/* The kinds of clothes on one bar (ADR 0027). On a phone they take two bars, so none is out of sight. */
+/* The kinds of clothes on one bar (ADR 0027). On a phone they take two or three bars, so none is out of sight and none is alone. */
 
 .kinds {
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--few), minmax(0, 1fr));
   row-gap: 1.75rem;
   margin: 0;
   padding: 0 var(--gutter);
@@ -42,16 +42,37 @@
   outline-offset: -3px;
 }
 
-.cut {
+.spot {
+  position: relative;
   width: 100%;
   max-width: 11rem;
-  height: auto;
   margin: -7.5% auto 0; /* 6% of a 4:5 height is 7.5% of its width: the hook on the bar */
   aspect-ratio: 4 / 5;
+}
+
+.cut {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   object-position: center top;
   transform-origin: 50% 6%;
   transition: transform var(--t-slow) var(--ease);
+}
+
+/* a little shelf on two wires from the same bar: it ends where the picture's floor is (92% of a square, 93.6% of this) */
+.kind[data-stands] .spot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6% 8% calc(6.4% - 3px);
+  border: solid var(--ink);
+  border-width: 0 1px 3px;
+}
+
+.kind[data-stands] .cut {
+  scale: 0.8;
+  object-position: center bottom;
+  transform-origin: 50% 93.6%;
 }
 
 .name {

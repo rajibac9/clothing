@@ -178,6 +178,16 @@ describe("what owners really enter", () => {
     expect(w.sizes.map((s) => s.label)).toEqual(["8", "30", "34"]);
   });
 
+  it("a shoe size added later doesn't land after all the others; words keep the owner's order", () => {
+    /** @param {[string, number][]} given */
+    const order = (given) =>
+      mapVariants({ variants: given.map(([x]) => variant(x, x)), axes: [{ code: "size", options: given.map(([x, sort_order]) => ({ code: x, value: x, sort_order })) }] }, []).sizes.map((s) => s.label);
+    expect(order([["37", 10], ["39", 20], ["36", 90], ["38", 90], ["40", 90]])).toEqual(["36", "37", "38", "39", "40"]);
+    expect(order([["9", 10], ["8.5", 20], ["10", 5]])).toEqual(["8.5", "9", "10"]);
+    expect(order([["M", 10], ["XXL", 20], ["S", 90]])).toEqual(["S", "M", "XXL"]);
+    expect(order([["Tall", 10], ["Petite", 20], ["M", 5]])).toEqual(["M", "Tall", "Petite"]);
+  });
+
   it("a parent category shows what is filed under its children, and a loop can't hang it", () => {
     const cats = [{ id: "a", parent_id: null }, { id: "b", parent_id: "a" }, { id: "c", parent_id: "b" }, { id: "d", parent_id: null }];
     expect([...branchOf(cats, "a")].sort()).toEqual(["a", "b", "c"]);

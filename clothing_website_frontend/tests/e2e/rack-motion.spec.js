@@ -19,7 +19,8 @@ test("a rail comes forward as you reach it, is at rest when you do, and page scr
   await expect.poll(() => css(h, "--s")).toBeLessThan(0.75);
   await page.evaluate((y) => scrollTo(0, y - 44), top);
   await expect.poll(() => css(h, "--s")).toBeGreaterThan(0.999);
-  await expect.poll(async () => Math.abs(await css(h, "--pitch"))).toBeLessThan(0.1);
+  // cloth takes 3 to 5.5 s to hang quite still, and its numbers reach the page only then
+  await expect.poll(async () => Math.abs(await css(h, "--pitch")), { timeout: 15_000 }).toBeLessThan(0.1);
   expect(await page.evaluate(() => scrollY)).toBeCloseTo(top - 44, -1);
   // the opening rail is never moved from where the server drew it
   await page.evaluate(() => scrollTo(0, 0));
@@ -30,13 +31,13 @@ test("the kinds stay on top, mark where you are, and carry the bag", async ({ pa
   test.skip(info.project.name === "phone-nojs", "needs JS");
   await page.goto(HOME);
   const nav = page.getByRole("navigation", { name: "Kinds of clothes" });
-  await expect(nav.getByRole("link", { name: /^Bag/ })).toBeHidden();
+  await expect(nav.locator("a[href='/bag']")).toBeHidden();
   await nav.getByRole("link", { name: "Shirts" }).click();
   await expect(nav.getByRole("link", { name: "Shirts" })).toHaveAttribute("aria-current", "true");
   // its marker is drawn inside the row: a scrolling row clips whatever hangs below it
   expect(await nav.locator("[data-row]").evaluate((row) => row.scrollHeight - row.clientHeight)).toBe(0);
   await expect(nav).toBeInViewport({ ratio: 1 });
-  await expect(nav.getByRole("link", { name: /^Bag/ })).toBeVisible();
+  await expect(nav.locator("a[href='/bag']")).toBeVisible();
   // the rail stops under the nav, not behind it
   const [n, r] = await Promise.all([nav.boundingBox(), page.locator("#shirts").boundingBox()]);
   await expect.poll(async () => Math.round((await page.locator("#shirts").boundingBox())?.y ?? -1)).toBe(Math.round((n?.y ?? 0) + (n?.height ?? 0)));

@@ -548,6 +548,333 @@
           "plinth": "Soft terry with contrast binding and an elastic waist."
         }
       ]
+    },
+    {
+      "slug": "sports-shoes",
+      "name": "Sports shoes",
+      "description": "Running, training and football.",
+      "pieces": [
+        {
+          "photo": "royal-high-top",
+          "slug": "royal-high-top",
+          "name": "Royal high-top",
+          "price": "13500.00",
+          "colour": [
+            "RYL",
+            "Royal blue",
+            "#1f4fa8"
+          ],
+          "sizes": "40 41 42 43 44 45 46",
+          "composition": "Leather upper, rubber sole",
+          "fit": null,
+          "plinth": "White leather, black overlays and a royal blue toe.",
+          "stock": [
+            4,
+            7,
+            9,
+            6,
+            3,
+            2,
+            0
+          ]
+        },
+        {
+          "photo": "trail-runner",
+          "slug": "trail-runner",
+          "name": "Trail runner",
+          "price": "11900.00",
+          "colour": [
+            "CHR",
+            "Charcoal and lime",
+            "#c9d400"
+          ],
+          "sizes": "40 41 42 43 44 45",
+          "composition": "Mesh and synthetic, lugged sole",
+          "fit": null,
+          "plinth": "A deep-lugged sole for loose stone and wet leaves.",
+          "stock": [
+            5,
+            6,
+            8,
+            7,
+            2,
+            0
+          ]
+        },
+        {
+          "photo": "fade-runner",
+          "slug": "fade-runner",
+          "name": "Fade runner",
+          "price": "8400.00",
+          "colour": [
+            "CRL",
+            "Coral and navy",
+            "#f47c62"
+          ],
+          "sizes": "36 37 38 39 40 41",
+          "composition": "Knit mesh upper, foam sole",
+          "fit": null,
+          "plinth": "Light enough to forget. The sole bends where your foot does.",
+          "stock": [
+            3,
+            6,
+            8,
+            5,
+            4,
+            1
+          ]
+        },
+        {
+          "photo": "orange-road-runner",
+          "slug": "orange-road-runner",
+          "name": "Road runner",
+          "price": "12800.00",
+          "colour": [
+            "ORG",
+            "Signal orange",
+            "#ff4a12"
+          ],
+          "sizes": "40 41 42 43 44 45",
+          "composition": "Mesh upper, gel-cushioned sole",
+          "fit": null,
+          "plinth": "Firm heel, soft landing, and nobody will miss you at dusk.",
+          "stock": [
+            4,
+            5,
+            7,
+            6,
+            3,
+            0
+          ]
+        },
+        {
+          "photo": "black-gym-trainers",
+          "slug": "black-gym-trainers",
+          "name": "Gym trainers",
+          "price": "6900.00",
+          "colour": [
+            "BLK",
+            "Black",
+            "#161514"
+          ],
+          "sizes": "39 40 41 42 43 44 45",
+          "composition": "Mesh and synthetic, white sole",
+          "fit": null,
+          "plinth": "Plain black, flat and steady under a squat.",
+          "stock": [
+            2,
+            6,
+            9,
+            9,
+            5,
+            3,
+            1
+          ]
+        },
+        {
+          "photo": "night-runner",
+          "slug": "night-runner",
+          "name": "Night runner",
+          "price": "14900.00",
+          "colour": [
+            "NGT",
+            "Black and neon",
+            "#d6ee1c"
+          ],
+          "sizes": "40 41 42 43 44 45",
+          "composition": "Reflective mesh, cushioned sole",
+          "fit": null,
+          "plinth": "Reflective all over, with a sole that starts blue and ends yellow.",
+          "stock": [
+            3,
+            4,
+            6,
+            5,
+            2,
+            0
+          ]
+        },
+        {
+          "photo": "leather-football-boots",
+          "slug": "leather-football-boots",
+          "name": "Football boots",
+          "price": "9200.00",
+          "colour": [
+            "BLK",
+            "Black",
+            "#161514"
+          ],
+          "sizes": "39 40 41 42 43 44",
+          "composition": "Leather upper, moulded studs",
+          "fit": null,
+          "plinth": "Soft black leather and moulded studs, for grass.",
+          "stock": [
+            2,
+            4,
+            6,
+            5,
+            3,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "bags-and-accessories",
+      "name": "Bags & accessories",
+      "description": "What you carry and what finishes it.",
+      "pieces": [
+        {
+          "photo": "tooled-leather-bag",
+          "slug": "tooled-leather-bag",
+          "name": "Tooled leather bag",
+          "price": "12800.00",
+          "colour": [
+            "TAN",
+            "Tan",
+            "#b5702a"
+          ],
+          "sizes": "One_size",
+          "composition": "Tooled leather",
+          "fit": null,
+          "plinth": "Flowers worked into the leather, two round handles and a long strap.",
+          "stock": [
+            4
+          ]
+        },
+        {
+          "photo": "panama-hat",
+          "slug": "panama-hat",
+          "name": "Panama hat",
+          "price": "3600.00",
+          "colour": [
+            "STR",
+            "Straw",
+            "#d9d0bf"
+          ],
+          "sizes": "M L XL",
+          "composition": "Woven straw",
+          "fit": null,
+          "plinth": "A pinched crown, a wide brim and a navy band.",
+          "stock": [
+            3,
+            6,
+            2
+          ]
+        },
+        {
+          "photo": "yellow-crossbody-bag",
+          "slug": "yellow-crossbody-bag",
+          "name": "Crossbody bag",
+          "price": "5400.00",
+          "colour": [
+            "YLW",
+            "Yellow",
+            "#f0df22"
+          ],
+          "sizes": "One_size",
+          "composition": "Grained finish",
+          "fit": null,
+          "plinth": "Small, square and very yellow, on a chain and strap.",
+          "stock": [
+            7
+          ]
+        },
+        {
+          "photo": "brown-leather-belt",
+          "slug": "brown-leather-belt",
+          "name": "Leather belt",
+          "price": "1900.00",
+          "colour": [
+            "BRN",
+            "Brown",
+            "#4a231b"
+          ],
+          "sizes": "85 90 95 100 105",
+          "composition": "Leather, metal buckle",
+          "fit": null,
+          "plinth": "Dark brown leather with a brushed square buckle. Sizes in cm.",
+          "stock": [
+            5,
+            8,
+            8,
+            6,
+            2
+          ]
+        },
+        {
+          "photo": "tan-clutch",
+          "slug": "tan-clutch",
+          "name": "Wrap clutch",
+          "price": "4200.00",
+          "colour": [
+            "TAN",
+            "Tan",
+            "#a85a2c"
+          ],
+          "sizes": "One_size",
+          "composition": "Leather look",
+          "fit": null,
+          "plinth": "An envelope flap held by one strap and a round stud.",
+          "stock": [
+            3
+          ]
+        },
+        {
+          "photo": "red-cap",
+          "slug": "red-cap",
+          "name": "Six-panel cap",
+          "price": "1400.00",
+          "colour": [
+            "RED",
+            "Deep red",
+            "#a01119"
+          ],
+          "sizes": "One_size",
+          "composition": "Cotton twill",
+          "fit": null,
+          "plinth": "Plain deep red, six panels and a curved peak. No logo.",
+          "stock": [
+            9
+          ]
+        },
+        {
+          "photo": "grey-messenger-bag",
+          "slug": "grey-messenger-bag",
+          "name": "Messenger bag",
+          "price": "9900.00",
+          "colour": [
+            "GRY",
+            "Grey",
+            "#7b7c7f"
+          ],
+          "sizes": "One_size",
+          "composition": "Grained leather, webbing strap",
+          "fit": null,
+          "plinth": "A soft grey flap over a strong strap, sized for a laptop.",
+          "stock": [
+            2
+          ]
+        },
+        {
+          "photo": "red-handbag",
+          "slug": "red-handbag",
+          "name": "Handbag",
+          "price": "6800.00",
+          "colour": [
+            "CRL",
+            "Coral red",
+            "#e0454c"
+          ],
+          "sizes": "One_size",
+          "composition": "Grained finish",
+          "fit": null,
+          "plinth": "Two round handles on a clean curved body.",
+          "stock": [
+            5
+          ]
+        }
+      ]
     }
   ],
   "tana-bana.test": [

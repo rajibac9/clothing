@@ -1,6 +1,6 @@
-# Changes for the backend: garment photos, front and back
+# Changes for the backend: photos of garments, shoes and bags
 
-One standard for every garment photo, so that any product turns round on the site without anyone touching code. This file
+One standard for every product photo, so that any garment turns round and any shoe stands on the site without anyone touching code. This file
 says **what must be kept**, **what to add**, and what is done. The site never changes the backend itself; the backend team
 works from here. Everything else the backend needs is in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md).
 
@@ -25,7 +25,21 @@ A front and a back must match, or the garment jumps when it turns:
 - the point where the hook meets the bar at x 600, y 90;
 - real photos only. A back is never mirrored, drawn or generated. No back photo means no switch, and nothing breaks.
 
-`npm run photos` makes both files to this standard, with their captions ([PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md)).
+### Shoes, bags, hats and belts
+
+Bags, hats and belts stand on a turning table ([ADR 0030](decisions/0030-what-cannot-hang-stands.md)); shoes ride a big wheel
+([ADR 0031](decisions/0031-shoes-on-the-big-wheel.md)). Each needs **one** cut-out, with the same
+caption (`cutout: Tan boots`) and the same `role` (`front`):
+
+- 1200 × 1200 px WebP with a transparent background;
+- the thing centred, its lowest point at y 1104 (92% down);
+- a shoe from the side, **toe to the left**, one shoe rather than the pair;
+- no back: the site shows one side, and the other side goes in as a close-up.
+
+The site tells them apart by the product's name, then its category, so nothing new is stored. The categories **Footwear** and
+**Fashion Accessories** the backend already creates for each shop are the right ones: keep their names.
+
+`npm run photos` makes every file to this standard, with their captions ([PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md)).
 
 ## Keep: the site depends on these
 
@@ -36,6 +50,7 @@ Changing any of these breaks photos on the live site. Tell the frontend first.
 - [x] Uploaded files are public and served under `/media/…`.
 - [x] WebP uploads are accepted and **stored untouched**. Turning them into JPEG would put a black box round the garment.
 - [x] At least 5 MB a file (`MAX_PRODUCT_IMAGE_SIZE_MB`).
+- [x] Products return `category_id`, `GET /api/v1/categories/` returns each category's name, and new shops start with *Footwear* and *Fashion Accessories*.
 - [x] One product can hold several images, and `is_primary` may be any of them. The site picks front and back by kind, not by order.
 
 ## Add: in this order
@@ -86,7 +101,15 @@ then a new photo shows once the site refreshes its own copy.
 A worker that turns a phone photo into the files in the standard. [own.py](scripts/photos/own.py) is a working version to
 copy. A person must approve each result: the automatic cut sometimes keeps a hand or a stand.
 
-### 6. Front and back in the new storefront API
+### 6. The kind of a product, chosen by staff
+
+- [ ] Backend, optional
+
+A name can mislead: a "Slipper-print shirt" is a shirt. The site already obeys `Product.metadata.storefront.kind` when it is set
+(for example `footwear`, `bag`, `accessory`, `shirt`, `jacket`; the full list is `SHAPES` in `src/lib/garment-kind.js`). A field for it in the
+admin's product form would let staff correct a piece without renaming it.
+
+### 7. Front and back in the new storefront API
 
 - [ ] Backend, with [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.1
 

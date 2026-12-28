@@ -203,7 +203,7 @@ test("demo store: sample photos on stations, a demo line on every page, credits 
   await expect(page.locator("footer [data-demo]")).toContainText("Demo store");
   await page.goto("/credits");
   await expect(page.getByRole("heading", { level: 1, name: "Photo credits" })).toBeVisible();
-  await expect(page.locator("main li")).toHaveCount(35); // 33 hung cut-outs + 2 film stills
+  await expect(page.locator("main li")).toHaveCount(50); // 33 hung and 15 standing cut-outs + 2 film stills
   // the two film stills (ADR 0019) are credited as films
   await expect(page.locator("main li", { hasText: "Camel overcoat" })).toContainText("film by");
   await expect(page.locator("main li", { hasText: "Tiered maxi dress" })).toContainText("film by");

@@ -14,6 +14,9 @@ import { Dock } from "@/features/dock/Dock.jsx";
 import { desktopPose, lightLabel, litStation, STATIONS } from "@/worlds/stories/b-shutter/stations.js";
 import { shadowOffsetViewport } from "@/scenes/index.js";
 import { HangEngine } from "@/scenes/rack/index.js";
+import { garmentShape, stands } from "@/lib/garment-kind.js";
+import { Disc } from "@/sections/rack/Disc.jsx";
+import { Circles, Shade } from "@/sections/rack/ShoeFloor.jsx";
 import { imgSources, SHADOW_WIDTH, sized } from "@/ui/img.js";
 import styles from "./Station.module.css";
 
@@ -92,7 +95,11 @@ export function Station({
   // Only a cut-out casts a wall shadow; a flat photo has no alpha to cut from.
   // At the Rack the piece hangs from the steel bar with its own soft shadow.
   const railed = world.story === "c-rack" && Boolean(piece.cutout);
-  const behind = onPiecePage ? piece.cutout?.back : null;
+  // what can't hang stands on the table (ADR 0030); a shoe has no back to turn to, only another side
+  const standing = railed && stands(piece);
+  // and a shoe floats over its shadow, as on the wheel it came from (ADR 0031)
+  const floating = standing && garmentShape(piece.name, piece) === "footwear";
+  const behind = onPiecePage && !standing ? piece.cutout?.back : null;
   const back = behind ? { ...imgSources(behind, SIZES), alt: `${image?.alt || piece.name}, from behind` } : null;
   // and it is the same garment as on the rail it came from: the browser carries it over (ADR 0026)
   const picture = railed ? (
@@ -103,7 +110,17 @@ export function Station({
     photo
   );
   const soft = piece.cutout?.shadow ? sized(piece.cutout.shadow, 400) : null;
-  const shadow = railed ? (
+  const shadow = floating ? (
+    <>
+      <Circles />
+      <Shade className={styles.shade} />
+    </>
+  ) : standing ? (
+    <>
+      <Disc />
+      <span className={styles.touch} style={{ maskImage: `url("${piece.cutout?.shadow ?? sized(piece.cutout?.url ?? "", SHADOW_WIDTH)}")` }} aria-hidden="true" data-shadow />
+    </>
+  ) : railed ? (
     <>
       {soft ? (
         // eslint-disable-next-line @next/next/no-img-element -- 2 KB decoration in the garment's own box
@@ -128,7 +145,7 @@ export function Station({
       data-station={spec.id}
       data-light={lightLabel(spec)}
     >
-      <figure className={`${styles.garment} ${railed ? styles.railed : ""}`} data-garment>
+      <figure className={`${styles.garment} ${railed ? styles.railed : ""} ${standing ? styles.standing : ""} ${floating ? styles.floating : ""}`} data-garment data-standing={standing ? "" : undefined} data-floating={floating ? "" : undefined}>
         {shadow}
         {onPiecePage ? (
           picture

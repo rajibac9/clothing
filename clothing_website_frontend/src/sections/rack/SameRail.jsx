@@ -11,14 +11,14 @@ import styles from "./SameRail.module.css";
 
 const SIZES = "(max-width: 63.99rem) 44vw, 17vw";
 
-/** @param {{ rail: { id: string, name: string, pieces: import("@/lib/contracts.js").PieceSummary[] } | null }} props */
+/** @param {{ rail: { id: string, name: string, stands?: true, wheel?: true, pieces: import("@/lib/contracts.js").PieceSummary[] } | null }} props */
 export function SameRail({ rail }) {
   if (!rail || rail.pieces.length === 0) return null;
   return (
-    <section className={styles.same} aria-labelledby="same-rail">
+    <section className={styles.same} aria-labelledby="same-rail" data-stands={rail.stands ? "" : undefined}>
       <header className={`frame ${styles.head}`}>
         <h2 id="same-rail" className={styles.title}>
-          Also on this rail
+          {rail.wheel ? `More ${rail.name.toLowerCase()}` : rail.stands ? "Also on this table" : "Also on this rail"}
         </h2>
         <Link href={`/#${rail.id}`} className={styles.all}>
           All {rail.name.toLowerCase()}
