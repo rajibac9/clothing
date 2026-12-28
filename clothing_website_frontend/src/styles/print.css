@@ -1,0 +1,23 @@
+/* Print: facts, prices and contact on paper; no world, no chrome. */
+@media print {
+  :root {
+    --ground: #ffffff;
+    --ink: #000000;
+  }
+
+  [data-tone] {
+    --ground: #ffffff;
+    --ink: #000000;
+  }
+
+  [data-print="hide"],
+  .skip-link,
+  canvas {
+    display: none !important;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+}

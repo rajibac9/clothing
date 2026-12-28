@@ -1,0 +1,300 @@
+/*
+ * The bar. Lawful everywhere (law 3): a solid tone (data-tone="ink"), hairlines, square
+ * corners, one --earth thread on top. Motion 280 ms, off for reduced motion.
+ */
+
+.bar {
+  position: relative;
+  z-index: 20; /* above the walk, which slides under it (src/scenes/walk.module.css) */
+  height: var(--bar-h);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: var(--gutter);
+  border-top: 2px solid var(--earth);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: letter-spacing var(--t-base) var(--ease);
+}
+
+.mark:hover {
+  letter-spacing: 0.28em;
+}
+
+html[data-dressing="concrete"] .mark {
+  text-transform: lowercase;
+}
+
+.nav {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(1rem, 3vw, 2.25rem);
+  font-size: var(--fs-small);
+  letter-spacing: 0.06em;
+}
+
+.link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--tap);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* the underline draws in from the left: a thread, not a text-decoration */
+.link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(50% - 0.95em);
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.link:hover::after,
+.link:focus-visible::after,
+.link[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  color: color-mix(in srgb, var(--ink) 62%, var(--ground));
+}
+
+/* "open now": a small --earth square before Visit, set by the clock script */
+.visit::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: color-mix(in srgb, var(--ink) 30%, var(--ground));
+}
+
+html[data-shop="open"] .visit::before {
+  background: var(--earth);
+}
+
+html:not([data-shop]) .visit::before {
+  display: none;
+}
+
+.bag svg {
+  flex: none;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.badge[data-empty] {
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 62%, var(--ground));
+  box-shadow: none;
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+}
+
+/* Phone: name left, links right; the bag shows icon + count only. */
+@media (max-width: 51.99rem) {
+  .bagLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mark {
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+  }
+
+  .mark:hover {
+    letter-spacing: 0.16em;
+  }
+}
+
+/* Desktop: masthead. Rail + visit left, name centred, bag right. */
+@media (min-width: 52rem) {
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .mark {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    z-index: 1; /* above the full-width nav row it shares */
+    font-size: 1.15rem;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em; /* optical centre: tracking adds space after the last letter */
+  }
+
+  .mark:hover {
+    letter-spacing: 0.38em;
+  }
+
+  .nav {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .bag {
+    margin-left: auto;
+  }
+}
+
+/* The Rack's stores (ADR 0023): the name as written, in Anek's wide cut */
+html[data-story="c-rack"] .mark,
+html[data-story="c-rack"] .mark:hover {
+  margin-right: 0;
+  font-size: clamp(1.2rem, 1rem + 0.7vw, 1.7rem);
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+html[data-story="c-rack"] .nav {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+/* nothing in the bag needs no number */
+html[data-story="c-rack"] .badge[data-empty] {
+  display: none;
+}
+
+/* inner pages keep the bar in reach (the home keeps its kinds nav instead) */
+html[data-story="c-rack"] .bar[data-inner] {
+  position: sticky;
+  top: 0;
+}
+
+html:has([data-bar][data-inner]) {
+  scroll-padding-top: var(--bar-h);
+}
+
+.shop {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.shop svg {
+  transition: rotate var(--t-base) var(--ease);
+}
+
+.bar:has(.menu:popover-open) .shop svg {
+  rotate: 180deg;
+}
+
+.now {
+  display: none;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 64rem) {
+  .now {
+    display: inline;
+  }
+}
+
+/* the kinds, hung under the bar: they swing to rest because you opened it */
+.menu {
+  position: fixed;
+  inset: var(--from, var(--bar-h)) 0 auto;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--from, var(--bar-h)));
+  margin: 0;
+  padding: 1.75rem 0 1.25rem;
+  overflow-y: auto;
+  border: 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  background: var(--ground);
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+@supports not selector(:popover-open) {
+  .menu,
+  .shop {
+    display: none;
+  }
+}
+
+@supports selector(:popover-open) {
+  .plain {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu:popover-open {
+    opacity: 1;
+    transition: opacity var(--t-base) var(--ease);
+  }
+
+  .menu:popover-open li img {
+    rotate: 0deg;
+    transition:
+      rotate var(--t-slow) var(--ease) calc(var(--i) * 35ms),
+      transform var(--t-slow) var(--ease);
+  }
+
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+    }
+
+    .menu:popover-open li img {
+      rotate: -7deg;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark,
+  .link::after {
+    transition: none;
+  }
+}

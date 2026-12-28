@@ -1,0 +1,24 @@
+.price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.amount {
+  font-weight: 600;
+}
+
+.row .amount {
+  font-size: var(--fs-body);
+}
+
+.lede .amount {
+  font-size: var(--fs-lede);
+}
+
+.was {
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}

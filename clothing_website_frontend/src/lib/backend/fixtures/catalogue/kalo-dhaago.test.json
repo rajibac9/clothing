@@ -1,0 +1,4518 @@
+{
+  "$comment": "Fixture catalogue. Pieces are DTO-shaped except variant stock, which is the RAW available quantity in `stock` so the fixture driver exercises the same cap/status rules as erp. Demo collections (first) come from scripts/samples/build-demo-catalogue.mjs with licensed sample photos of real clothes (ADR 0018); garments are never generated.",
+  "collections": [
+    {
+      "slug": "street-rail",
+      "name": "Street rail",
+      "nameNe": null,
+      "description": "Jackets, knits, tees and denim, one piece per hook.",
+      "pieces": [
+        "leather-biker-jacket",
+        "satin-bomber",
+        "trucker-denim-jacket",
+        "flannel-check-jacket",
+        "wool-work-jacket",
+        "loopback-hoodie",
+        "navy-ribbed-jumper",
+        "crewneck-sweatshirt",
+        "chunky-knit-sweater",
+        "fringed-poncho",
+        "oxblood-crewneck",
+        "heavy-white-tee",
+        "melange-tee",
+        "soft-v-neck-tee",
+        "light-oxford-shirt",
+        "navy-linen-shirt",
+        "ash-linen-henley",
+        "cream-linen-henley",
+        "open-camp-shirt",
+        "gathered-linen-shirt",
+        "straight-jeans",
+        "slim-indigo-jeans",
+        "navy-trousers",
+        "shearling-coat",
+        "oxblood-leather-coat"
+      ]
+    },
+    {
+      "slug": "tailoring",
+      "name": "Tailoring",
+      "nameNe": null,
+      "description": "Blazers, coats and suits.",
+      "pieces": [
+        "satin-lapel-blazer",
+        "camel-overcoat",
+        "unstructured-blazer",
+        "pale-grey-blazer",
+        "black-blazer"
+      ]
+    },
+    {
+      "slug": "her-edit",
+      "name": "Her edit",
+      "nameNe": null,
+      "description": "Dresses and one-pieces.",
+      "pieces": [
+        "tiered-maxi-dress",
+        "black-shift-dress",
+        "long-linen-dress",
+        "terry-playsuit"
+      ]
+    },
+    {
+      "slug": "winter-drop",
+      "name": "Winter drop",
+      "nameNe": "जाडोको संग्रह",
+      "description": "Heavy cotton and dhaka, cut in Jhamsikhel.",
+      "pieces": [
+        "boxy-tee",
+        "dhaka-overshirt",
+        "cargo-trouser"
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "kd-p-001",
+      "slug": "boxy-tee",
+      "name": "Boxy tee",
+      "nameNe": "बक्सी टी",
+      "collection": {
+        "slug": "winter-drop",
+        "name": "Winter drop"
+      },
+      "price": "2450.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/boxy-tee.webp",
+          "alt": "Boxy tee in Kalo (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: mohammadsalman / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/boxy-tee.webp",
+        "small": "/assets/samples/hang/boxy-tee-600.webp",
+        "shadow": "/assets/samples/hang/boxy-tee-shadow.webp",
+        "back": null,
+        "alt": "Boxy tee in Kalo (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLK",
+          "name": "Kalo",
+          "hex": "#1b1b1d"
+        }
+      ],
+      "variants": [
+        {
+          "id": "kd-v-001-s",
+          "sku": "KD-TEE-BLK-S",
+          "size": "S",
+          "colour": "BLK",
+          "price": "2450.00",
+          "compareAt": null
+        },
+        {
+          "id": "kd-v-001-m",
+          "sku": "KD-TEE-BLK-M",
+          "size": "M",
+          "colour": "BLK",
+          "price": "2450.00",
+          "compareAt": null
+        },
+        {
+          "id": "kd-v-001-l",
+          "sku": "KD-TEE-BLK-L",
+          "size": "L",
+          "colour": "BLK",
+          "price": "2450.00",
+          "compareAt": null
+        },
+        {
+          "id": "kd-v-001-xl",
+          "sku": "KD-TEE-BLK-XL",
+          "size": "XL",
+          "colour": "BLK",
+          "price": "2450.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "240 gsm, dropped shoulder. Washes soft after three.",
+        "care": "Cold wash inside out. Dry in shade.",
+        "fabric": {
+          "composition": "100% cotton",
+          "gsm": 240,
+          "origin": "Knitted in Birgunj"
+        },
+        "fit": {
+          "profile": "boxy",
+          "modelNote": "Model is 178 cm and wears M.",
+          "sizeTipOut": "The M is gone. The L runs a thumb larger; we'd take it.",
+          "chart": {
+            "unit": "cm",
+            "rows": [
+              {
+                "size": "S",
+                "chest": 104,
+                "length": 66
+              },
+              {
+                "size": "M",
+                "chest": 110,
+                "length": 68
+              },
+              {
+                "size": "L",
+                "chest": 116,
+                "length": 70
+              },
+              {
+                "size": "XL",
+                "chest": 122,
+                "length": 72
+              }
+            ]
+          }
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": "Heavy black cotton tee, boxy cut.",
+        "keywordsNe": [
+          "टी-सर्ट"
+        ]
+      }
+    },
+    {
+      "id": "kd-p-002",
+      "slug": "dhaka-overshirt",
+      "name": "Dhaka overshirt",
+      "nameNe": "ढाका ओभरसर्ट",
+      "collection": {
+        "slug": "winter-drop",
+        "name": "Winter drop"
+      },
+      "price": "6800.00",
+      "compareAt": "7500.00",
+      "taxInclusive": true,
+      "images": [],
+      "cutout": null,
+      "details": [],
+      "sizes": [
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RST",
+          "name": "Rust dhaka",
+          "hex": "#8d3f25"
+        },
+        {
+          "code": "IND",
+          "name": "Indigo dhaka",
+          "hex": "#2c3a5a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "kd-v-002-rst-m",
+          "sku": "KD-OVR-RST-M",
+          "size": "M",
+          "colour": "RST",
+          "price": "6800.00",
+          "compareAt": "7500.00"
+        },
+        {
+          "id": "kd-v-002-rst-l",
+          "sku": "KD-OVR-RST-L",
+          "size": "L",
+          "colour": "RST",
+          "price": "6800.00",
+          "compareAt": "7500.00"
+        },
+        {
+          "id": "kd-v-002-ind-m",
+          "sku": "KD-OVR-IND-M",
+          "size": "M",
+          "colour": "IND",
+          "price": "6800.00",
+          "compareAt": "7500.00"
+        },
+        {
+          "id": "kd-v-002-ind-l",
+          "sku": "KD-OVR-IND-L",
+          "size": "L",
+          "colour": "IND",
+          "price": "6800.00",
+          "compareAt": "7500.00"
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Palpali dhaka panels on a cotton twill body.",
+        "care": "Hand wash cold. The dhaka will soften, not fade.",
+        "fabric": {
+          "composition": "Cotton twill, cotton dhaka panels",
+          "gsm": null,
+          "origin": "Dhaka woven in Palpa"
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": [
+          "ढाका"
+        ]
+      }
+    },
+    {
+      "id": "kd-p-003",
+      "slug": "cargo-trouser",
+      "name": "Cargo trouser",
+      "nameNe": null,
+      "collection": {
+        "slug": "winter-drop",
+        "name": "Winter drop"
+      },
+      "price": "4850.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [],
+      "cutout": null,
+      "details": [],
+      "sizes": [
+        {
+          "code": "30",
+          "label": "30"
+        },
+        {
+          "code": "32",
+          "label": "32"
+        },
+        {
+          "code": "34",
+          "label": "34"
+        }
+      ],
+      "colours": [
+        {
+          "code": "OLV",
+          "name": "Olive",
+          "hex": null
+        }
+      ],
+      "variants": [
+        {
+          "id": "kd-v-003-30",
+          "sku": "KD-CRG-OLV-30",
+          "size": "30",
+          "colour": "OLV",
+          "price": "4850.00",
+          "compareAt": null
+        },
+        {
+          "id": "kd-v-003-32",
+          "sku": "KD-CRG-OLV-32",
+          "size": "32",
+          "colour": "OLV",
+          "price": "4850.00",
+          "compareAt": null
+        },
+        {
+          "id": "kd-v-003-34",
+          "sku": "KD-CRG-OLV-34",
+          "size": "34",
+          "colour": "OLV",
+          "price": "4850.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": null,
+        "care": null,
+        "fabric": null,
+        "fit": null
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-leather-biker-jacket",
+      "slug": "leather-biker-jacket",
+      "name": "Leather biker jacket",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "16500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/leather-biker-jacket.webp",
+          "alt": "Leather biker jacket in oxblood (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Cici water / Wikimedia Commons"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/leather-biker-jacket.webp",
+        "small": "/assets/samples/hang/leather-biker-jacket-600.webp",
+        "shadow": "/assets/samples/hang/leather-biker-jacket-shadow.webp",
+        "back": "/assets/samples/hang/leather-biker-jacket-back.webp",
+        "alt": "Leather biker jacket in oxblood (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "OXB",
+          "name": "Oxblood",
+          "hex": "#7d2730"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-leather-biker-jacket-xs",
+          "sku": "DEMO-LEATHER-BIKER-JACKET-XS",
+          "size": "XS",
+          "colour": "OXB",
+          "price": "16500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-biker-jacket-s",
+          "sku": "DEMO-LEATHER-BIKER-JACKET-S",
+          "size": "S",
+          "colour": "OXB",
+          "price": "16500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-biker-jacket-m",
+          "sku": "DEMO-LEATHER-BIKER-JACKET-M",
+          "size": "M",
+          "colour": "OXB",
+          "price": "16500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-leather-biker-jacket-l",
+          "sku": "DEMO-LEATHER-BIKER-JACKET-L",
+          "size": "L",
+          "colour": "OXB",
+          "price": "16500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Quilted at the shoulder, buckled at the back. Turn it round.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather, printed lining",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "slim",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-satin-bomber",
+      "slug": "satin-bomber",
+      "name": "Satin bomber",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "6500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/satin-bomber.webp",
+          "alt": "Satin bomber in copper (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tobiastu / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/satin-bomber.webp",
+        "small": "/assets/samples/hang/satin-bomber-600.webp",
+        "shadow": "/assets/samples/hang/satin-bomber-shadow.webp",
+        "back": null,
+        "alt": "Satin bomber in copper (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CPR",
+          "name": "Copper",
+          "hex": "#b5654a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-satin-bomber-s",
+          "sku": "DEMO-SATIN-BOMBER-S",
+          "size": "S",
+          "colour": "CPR",
+          "price": "6500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-bomber-m",
+          "sku": "DEMO-SATIN-BOMBER-M",
+          "size": "M",
+          "colour": "CPR",
+          "price": "6500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-bomber-l",
+          "sku": "DEMO-SATIN-BOMBER-L",
+          "size": "L",
+          "colour": "CPR",
+          "price": "6500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-bomber-xl",
+          "sku": "DEMO-SATIN-BOMBER-XL",
+          "size": "XL",
+          "colour": "CPR",
+          "price": "6500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A satin shell that catches the light, ribbed at cuff and hem.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Satin shell, ribbed trims",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-trucker-denim-jacket",
+      "slug": "trucker-denim-jacket",
+      "name": "Trucker denim jacket",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "7200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/trucker-denim-jacket.webp",
+          "alt": "Trucker denim jacket in raw indigo (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: smokthebikini / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/trucker-denim-jacket.webp",
+        "small": "/assets/samples/hang/trucker-denim-jacket-600.webp",
+        "shadow": "/assets/samples/hang/trucker-denim-jacket-shadow.webp",
+        "back": null,
+        "alt": "Trucker denim jacket in raw indigo (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "IND",
+          "name": "Raw indigo",
+          "hex": "#1f2a44"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-trucker-denim-jacket-s",
+          "sku": "DEMO-TRUCKER-DENIM-JACKET-S",
+          "size": "S",
+          "colour": "IND",
+          "price": "7200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trucker-denim-jacket-m",
+          "sku": "DEMO-TRUCKER-DENIM-JACKET-M",
+          "size": "M",
+          "colour": "IND",
+          "price": "7200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trucker-denim-jacket-l",
+          "sku": "DEMO-TRUCKER-DENIM-JACKET-L",
+          "size": "L",
+          "colour": "IND",
+          "price": "7200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-trucker-denim-jacket-xl",
+          "sku": "DEMO-TRUCKER-DENIM-JACKET-XL",
+          "size": "XL",
+          "colour": "IND",
+          "price": "7200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Raw indigo denim with a corduroy collar and copper topstitching.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton denim, corduroy collar",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-flannel-check-jacket",
+      "slug": "flannel-check-jacket",
+      "name": "Flannel check jacket",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "5400.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/flannel-check-jacket.webp",
+          "alt": "Flannel check jacket in red check (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: rapitaihor / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/flannel-check-jacket.webp",
+        "small": "/assets/samples/hang/flannel-check-jacket-600.webp",
+        "shadow": "/assets/samples/hang/flannel-check-jacket-shadow.webp",
+        "back": null,
+        "alt": "Flannel check jacket in red check (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RED",
+          "name": "Red check",
+          "hex": "#b01f2e"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-flannel-check-jacket-s",
+          "sku": "DEMO-FLANNEL-CHECK-JACKET-S",
+          "size": "S",
+          "colour": "RED",
+          "price": "5400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-flannel-check-jacket-m",
+          "sku": "DEMO-FLANNEL-CHECK-JACKET-M",
+          "size": "M",
+          "colour": "RED",
+          "price": "5400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-flannel-check-jacket-l",
+          "sku": "DEMO-FLANNEL-CHECK-JACKET-L",
+          "size": "L",
+          "colour": "RED",
+          "price": "5400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-flannel-check-jacket-xl",
+          "sku": "DEMO-FLANNEL-CHECK-JACKET-XL",
+          "size": "XL",
+          "colour": "RED",
+          "price": "5400.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Thick brushed flannel with two bias-cut pockets.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Brushed flannel",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "oversized",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-wool-work-jacket",
+      "slug": "wool-work-jacket",
+      "name": "Wool work jacket",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "8900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/wool-work-jacket.webp",
+          "alt": "Wool work jacket in bark (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tasae34 / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/wool-work-jacket.webp",
+        "small": "/assets/samples/hang/wool-work-jacket-600.webp",
+        "shadow": "/assets/samples/hang/wool-work-jacket-shadow.webp",
+        "back": null,
+        "alt": "Wool work jacket in bark (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BRK",
+          "name": "Bark",
+          "hex": "#5a4030"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-wool-work-jacket-m",
+          "sku": "DEMO-WOOL-WORK-JACKET-M",
+          "size": "M",
+          "colour": "BRK",
+          "price": "8900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-wool-work-jacket-l",
+          "sku": "DEMO-WOOL-WORK-JACKET-L",
+          "size": "L",
+          "colour": "BRK",
+          "price": "8900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-wool-work-jacket-xl",
+          "sku": "DEMO-WOOL-WORK-JACKET-XL",
+          "size": "XL",
+          "colour": "BRK",
+          "price": "8900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Coarse brown wool, bound edges and a bright blue lining.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Wool, cotton lining",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-loopback-hoodie",
+      "slug": "loopback-hoodie",
+      "name": "Loopback hoodie",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/loopback-hoodie.webp",
+          "alt": "Loopback hoodie in white (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: mediamodifier / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/loopback-hoodie.webp",
+        "small": "/assets/samples/hang/loopback-hoodie-600.webp",
+        "shadow": "/assets/samples/hang/loopback-hoodie-shadow.webp",
+        "back": null,
+        "alt": "Loopback hoodie in white (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "WHT",
+          "name": "White",
+          "hex": "#f1f0f4"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-loopback-hoodie-s",
+          "sku": "DEMO-LOOPBACK-HOODIE-S",
+          "size": "S",
+          "colour": "WHT",
+          "price": "4200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-loopback-hoodie-m",
+          "sku": "DEMO-LOOPBACK-HOODIE-M",
+          "size": "M",
+          "colour": "WHT",
+          "price": "4200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-loopback-hoodie-l",
+          "sku": "DEMO-LOOPBACK-HOODIE-L",
+          "size": "L",
+          "colour": "WHT",
+          "price": "4200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-loopback-hoodie-xl",
+          "sku": "DEMO-LOOPBACK-HOODIE-XL",
+          "size": "XL",
+          "colour": "WHT",
+          "price": "4200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Heavy white loopback, a deep pocket and capped cords.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton loopback",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-navy-ribbed-jumper",
+      "slug": "navy-ribbed-jumper",
+      "name": "Ribbed jumper",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4600.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/navy-ribbed-jumper.webp",
+          "alt": "Ribbed jumper in night navy (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: smokthebikini / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/navy-ribbed-jumper.webp",
+        "small": "/assets/samples/hang/navy-ribbed-jumper-600.webp",
+        "shadow": "/assets/samples/hang/navy-ribbed-jumper-shadow.webp",
+        "back": null,
+        "alt": "Ribbed jumper in night navy (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "NVY",
+          "name": "Night navy",
+          "hex": "#1a2036"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-navy-ribbed-jumper-s",
+          "sku": "DEMO-NAVY-RIBBED-JUMPER-S",
+          "size": "S",
+          "colour": "NVY",
+          "price": "4600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-ribbed-jumper-m",
+          "sku": "DEMO-NAVY-RIBBED-JUMPER-M",
+          "size": "M",
+          "colour": "NVY",
+          "price": "4600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-ribbed-jumper-l",
+          "sku": "DEMO-NAVY-RIBBED-JUMPER-L",
+          "size": "L",
+          "colour": "NVY",
+          "price": "4600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-ribbed-jumper-xl",
+          "sku": "DEMO-NAVY-RIBBED-JUMPER-XL",
+          "size": "XL",
+          "colour": "NVY",
+          "price": "4600.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A close rib in night navy, with raglan sleeves.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Knitted yarn",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-crewneck-sweatshirt",
+      "slug": "crewneck-sweatshirt",
+      "name": "Crewneck sweatshirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3400.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/crewneck-sweatshirt.webp",
+          "alt": "Crewneck sweatshirt in sea green (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: sumoncps / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/crewneck-sweatshirt.webp",
+        "small": "/assets/samples/hang/crewneck-sweatshirt-600.webp",
+        "shadow": "/assets/samples/hang/crewneck-sweatshirt-shadow.webp",
+        "back": null,
+        "alt": "Crewneck sweatshirt in sea green (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "SGE",
+          "name": "Sea green",
+          "hex": "#4f7f74"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-crewneck-sweatshirt-s",
+          "sku": "DEMO-CREWNECK-SWEATSHIRT-S",
+          "size": "S",
+          "colour": "SGE",
+          "price": "3400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-crewneck-sweatshirt-m",
+          "sku": "DEMO-CREWNECK-SWEATSHIRT-M",
+          "size": "M",
+          "colour": "SGE",
+          "price": "3400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-crewneck-sweatshirt-l",
+          "sku": "DEMO-CREWNECK-SWEATSHIRT-L",
+          "size": "L",
+          "colour": "SGE",
+          "price": "3400.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-crewneck-sweatshirt-xl",
+          "sku": "DEMO-CREWNECK-SWEATSHIRT-XL",
+          "size": "XL",
+          "colour": "SGE",
+          "price": "3400.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A plain crewneck in washed sea green.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton blend",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-chunky-knit-sweater",
+      "slug": "chunky-knit-sweater",
+      "name": "Airy knit sweater",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "5200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/chunky-knit-sweater.webp",
+          "alt": "Airy knit sweater in sand (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: yuliia_pak / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/chunky-knit-sweater.webp",
+        "small": "/assets/samples/hang/chunky-knit-sweater-600.webp",
+        "shadow": "/assets/samples/hang/chunky-knit-sweater-shadow.webp",
+        "back": null,
+        "alt": "Airy knit sweater in sand (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "SND",
+          "name": "Sand",
+          "hex": "#d3ab83"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-chunky-knit-sweater-s",
+          "sku": "DEMO-CHUNKY-KNIT-SWEATER-S",
+          "size": "S",
+          "colour": "SND",
+          "price": "5200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-chunky-knit-sweater-m",
+          "sku": "DEMO-CHUNKY-KNIT-SWEATER-M",
+          "size": "M",
+          "colour": "SND",
+          "price": "5200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-chunky-knit-sweater-l",
+          "sku": "DEMO-CHUNKY-KNIT-SWEATER-L",
+          "size": "L",
+          "colour": "SND",
+          "price": "5200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Light, brushed knit with full balloon sleeves.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Brushed yarn",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-fringed-poncho",
+      "slug": "fringed-poncho",
+      "name": "Fringed knit poncho",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/fringed-poncho.webp",
+          "alt": "Fringed knit poncho in cream (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: StockSnap / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/fringed-poncho.webp",
+        "small": "/assets/samples/hang/fringed-poncho-600.webp",
+        "shadow": "/assets/samples/hang/fringed-poncho-shadow.webp",
+        "back": null,
+        "alt": "Fringed knit poncho in cream (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "ONE",
+          "label": "ONE"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CRM",
+          "name": "Cream",
+          "hex": "#ddd0b8"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-fringed-poncho-one",
+          "sku": "DEMO-FRINGED-PONCHO-ONE",
+          "size": "ONE",
+          "colour": "CRM",
+          "price": "4800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Open knit, a wide V-neck and a long fringe.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Open knit yarn",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-oxblood-crewneck",
+      "slug": "oxblood-crewneck",
+      "name": "Fine knit crewneck",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3600.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/oxblood-crewneck.webp",
+          "alt": "Fine knit crewneck in oxblood (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: sumoncps / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/oxblood-crewneck.webp",
+        "small": "/assets/samples/hang/oxblood-crewneck-600.webp",
+        "shadow": "/assets/samples/hang/oxblood-crewneck-shadow.webp",
+        "back": null,
+        "alt": "Fine knit crewneck in oxblood (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "OXB",
+          "name": "Oxblood",
+          "hex": "#4c3237"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-oxblood-crewneck-s",
+          "sku": "DEMO-OXBLOOD-CREWNECK-S",
+          "size": "S",
+          "colour": "OXB",
+          "price": "3600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-oxblood-crewneck-m",
+          "sku": "DEMO-OXBLOOD-CREWNECK-M",
+          "size": "M",
+          "colour": "OXB",
+          "price": "3600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-oxblood-crewneck-l",
+          "sku": "DEMO-OXBLOOD-CREWNECK-L",
+          "size": "L",
+          "colour": "OXB",
+          "price": "3600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-oxblood-crewneck-xl",
+          "sku": "DEMO-OXBLOOD-CREWNECK-XL",
+          "size": "XL",
+          "colour": "OXB",
+          "price": "3600.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "The everyday crewneck, in deep oxblood.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton blend",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-heavy-white-tee",
+      "slug": "heavy-white-tee",
+      "name": "Heavy white tee",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "1900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/heavy-white-tee.webp",
+          "alt": "Heavy white tee in white (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: uyk / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/heavy-white-tee.webp",
+        "small": "/assets/samples/hang/heavy-white-tee-600.webp",
+        "shadow": "/assets/samples/hang/heavy-white-tee-shadow.webp",
+        "back": null,
+        "alt": "Heavy white tee in white (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "WHT",
+          "name": "White",
+          "hex": "#eceaf0"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-heavy-white-tee-s",
+          "sku": "DEMO-HEAVY-WHITE-TEE-S",
+          "size": "S",
+          "colour": "WHT",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-heavy-white-tee-m",
+          "sku": "DEMO-HEAVY-WHITE-TEE-M",
+          "size": "M",
+          "colour": "WHT",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-heavy-white-tee-l",
+          "sku": "DEMO-HEAVY-WHITE-TEE-L",
+          "size": "L",
+          "colour": "WHT",
+          "price": "1900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-heavy-white-tee-xl",
+          "sku": "DEMO-HEAVY-WHITE-TEE-XL",
+          "size": "XL",
+          "colour": "WHT",
+          "price": "1900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Dense cotton that keeps its shape on the hanger and off it.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Heavyweight cotton jersey",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-melange-tee",
+      "slug": "melange-tee",
+      "name": "Slub tee",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "1700.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/melange-tee.webp",
+          "alt": "Slub tee in sky mélange (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: cristofer / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/melange-tee.webp",
+        "small": "/assets/samples/hang/melange-tee-600.webp",
+        "shadow": "/assets/samples/hang/melange-tee-shadow.webp",
+        "back": null,
+        "alt": "Slub tee in sky mélange (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "SKY",
+          "name": "Sky mélange",
+          "hex": "#9fb4cc"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-melange-tee-s",
+          "sku": "DEMO-MELANGE-TEE-S",
+          "size": "S",
+          "colour": "SKY",
+          "price": "1700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-melange-tee-m",
+          "sku": "DEMO-MELANGE-TEE-M",
+          "size": "M",
+          "colour": "SKY",
+          "price": "1700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-melange-tee-l",
+          "sku": "DEMO-MELANGE-TEE-L",
+          "size": "L",
+          "colour": "SKY",
+          "price": "1700.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Soft slub jersey with turned sleeves.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Slub cotton jersey",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-soft-v-neck-tee",
+      "slug": "soft-v-neck-tee",
+      "name": "V-neck tee",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "1600.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/soft-v-neck-tee.webp",
+          "alt": "V-neck tee in white (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: mediamodifier / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/soft-v-neck-tee.webp",
+        "small": "/assets/samples/hang/soft-v-neck-tee-600.webp",
+        "shadow": "/assets/samples/hang/soft-v-neck-tee-shadow.webp",
+        "back": null,
+        "alt": "V-neck tee in white (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "WHT",
+          "name": "White",
+          "hex": "#f4f4f4"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-soft-v-neck-tee-xs",
+          "sku": "DEMO-SOFT-V-NECK-TEE-XS",
+          "size": "XS",
+          "colour": "WHT",
+          "price": "1600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-soft-v-neck-tee-s",
+          "sku": "DEMO-SOFT-V-NECK-TEE-S",
+          "size": "S",
+          "colour": "WHT",
+          "price": "1600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-soft-v-neck-tee-m",
+          "sku": "DEMO-SOFT-V-NECK-TEE-M",
+          "size": "M",
+          "colour": "WHT",
+          "price": "1600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-soft-v-neck-tee-l",
+          "sku": "DEMO-SOFT-V-NECK-TEE-L",
+          "size": "L",
+          "colour": "WHT",
+          "price": "1600.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A light V-neck with a dark neck tape.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton jersey",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "fitted",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-light-oxford-shirt",
+      "slug": "light-oxford-shirt",
+      "name": "Linen band-collar shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/light-oxford-shirt.webp",
+          "alt": "Linen band-collar shirt in pale blue (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tonnnyj / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/light-oxford-shirt.webp",
+        "small": "/assets/samples/hang/light-oxford-shirt-600.webp",
+        "shadow": "/assets/samples/hang/light-oxford-shirt-shadow.webp",
+        "back": null,
+        "alt": "Linen band-collar shirt in pale blue (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLU",
+          "name": "Pale blue",
+          "hex": "#b9bfd0"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-light-oxford-shirt-s",
+          "sku": "DEMO-LIGHT-OXFORD-SHIRT-S",
+          "size": "S",
+          "colour": "BLU",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-light-oxford-shirt-m",
+          "sku": "DEMO-LIGHT-OXFORD-SHIRT-M",
+          "size": "M",
+          "colour": "BLU",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-light-oxford-shirt-l",
+          "sku": "DEMO-LIGHT-OXFORD-SHIRT-L",
+          "size": "L",
+          "colour": "BLU",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-light-oxford-shirt-xl",
+          "sku": "DEMO-LIGHT-OXFORD-SHIRT-XL",
+          "size": "XL",
+          "colour": "BLU",
+          "price": "3900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Short sleeves, a band collar and a full placket.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Linen",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-navy-linen-shirt",
+      "slug": "navy-linen-shirt",
+      "name": "Collarless linen shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/navy-linen-shirt.webp",
+          "alt": "Collarless linen shirt in ink navy (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tonnnyj / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/navy-linen-shirt.webp",
+        "small": "/assets/samples/hang/navy-linen-shirt-600.webp",
+        "shadow": "/assets/samples/hang/navy-linen-shirt-shadow.webp",
+        "back": null,
+        "alt": "Collarless linen shirt in ink navy (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "NVY",
+          "name": "Ink navy",
+          "hex": "#3b4a61"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-navy-linen-shirt-s",
+          "sku": "DEMO-NAVY-LINEN-SHIRT-S",
+          "size": "S",
+          "colour": "NVY",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-linen-shirt-m",
+          "sku": "DEMO-NAVY-LINEN-SHIRT-M",
+          "size": "M",
+          "colour": "NVY",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-linen-shirt-l",
+          "sku": "DEMO-NAVY-LINEN-SHIRT-L",
+          "size": "L",
+          "colour": "NVY",
+          "price": "3900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-linen-shirt-xl",
+          "sku": "DEMO-NAVY-LINEN-SHIRT-XL",
+          "size": "XL",
+          "colour": "NVY",
+          "price": "3900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Washed linen with a hidden placket and side vents.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Linen",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-ash-linen-henley",
+      "slug": "ash-linen-henley",
+      "name": "Notch-neck linen shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3700.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/ash-linen-henley.webp",
+          "alt": "Notch-neck linen shirt in ash (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tonnnyj / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/ash-linen-henley.webp",
+        "small": "/assets/samples/hang/ash-linen-henley-600.webp",
+        "shadow": "/assets/samples/hang/ash-linen-henley-shadow.webp",
+        "back": null,
+        "alt": "Notch-neck linen shirt in ash (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "ASH",
+          "name": "Ash",
+          "hex": "#8f8c8a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-ash-linen-henley-s",
+          "sku": "DEMO-ASH-LINEN-HENLEY-S",
+          "size": "S",
+          "colour": "ASH",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-ash-linen-henley-m",
+          "sku": "DEMO-ASH-LINEN-HENLEY-M",
+          "size": "M",
+          "colour": "ASH",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-ash-linen-henley-l",
+          "sku": "DEMO-ASH-LINEN-HENLEY-L",
+          "size": "L",
+          "colour": "ASH",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-ash-linen-henley-xl",
+          "sku": "DEMO-ASH-LINEN-HENLEY-XL",
+          "size": "XL",
+          "colour": "ASH",
+          "price": "3700.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A notched neck and an easy, boxy body.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Linen",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-cream-linen-henley",
+      "slug": "cream-linen-henley",
+      "name": "Linen henley shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3700.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/cream-linen-henley.webp",
+          "alt": "Linen henley shirt in cream (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tonnnyj / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/cream-linen-henley.webp",
+        "small": "/assets/samples/hang/cream-linen-henley-600.webp",
+        "shadow": "/assets/samples/hang/cream-linen-henley-shadow.webp",
+        "back": null,
+        "alt": "Linen henley shirt in cream (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CRM",
+          "name": "Cream",
+          "hex": "#ded5ca"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-cream-linen-henley-s",
+          "sku": "DEMO-CREAM-LINEN-HENLEY-S",
+          "size": "S",
+          "colour": "CRM",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-cream-linen-henley-m",
+          "sku": "DEMO-CREAM-LINEN-HENLEY-M",
+          "size": "M",
+          "colour": "CRM",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-cream-linen-henley-l",
+          "sku": "DEMO-CREAM-LINEN-HENLEY-L",
+          "size": "L",
+          "colour": "CRM",
+          "price": "3700.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-cream-linen-henley-xl",
+          "sku": "DEMO-CREAM-LINEN-HENLEY-XL",
+          "size": "XL",
+          "colour": "CRM",
+          "price": "3700.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Three buttons, a stand collar, and linen left undyed.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Linen",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-open-camp-shirt",
+      "slug": "open-camp-shirt",
+      "name": "Short-sleeve shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "2900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/open-camp-shirt.webp",
+          "alt": "Short-sleeve shirt in stone (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: lisanto_ / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/open-camp-shirt.webp",
+        "small": "/assets/samples/hang/open-camp-shirt-600.webp",
+        "shadow": "/assets/samples/hang/open-camp-shirt-shadow.webp",
+        "back": null,
+        "alt": "Short-sleeve shirt in stone (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "STN",
+          "name": "Stone",
+          "hex": "#bcb4b1"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-open-camp-shirt-s",
+          "sku": "DEMO-OPEN-CAMP-SHIRT-S",
+          "size": "S",
+          "colour": "STN",
+          "price": "2900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-open-camp-shirt-m",
+          "sku": "DEMO-OPEN-CAMP-SHIRT-M",
+          "size": "M",
+          "colour": "STN",
+          "price": "2900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-open-camp-shirt-l",
+          "sku": "DEMO-OPEN-CAMP-SHIRT-L",
+          "size": "L",
+          "colour": "STN",
+          "price": "2900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-open-camp-shirt-xl",
+          "sku": "DEMO-OPEN-CAMP-SHIRT-XL",
+          "size": "XL",
+          "colour": "STN",
+          "price": "2900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A plain poplin shirt for the hot months.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton poplin",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-gathered-linen-shirt",
+      "slug": "gathered-linen-shirt",
+      "name": "Gathered linen shirt",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "3800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/gathered-linen-shirt.webp",
+          "alt": "Gathered linen shirt in cream (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: tonnnyj / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/gathered-linen-shirt.webp",
+        "small": "/assets/samples/hang/gathered-linen-shirt-600.webp",
+        "shadow": "/assets/samples/hang/gathered-linen-shirt-shadow.webp",
+        "back": null,
+        "alt": "Gathered linen shirt in cream (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CRM",
+          "name": "Cream",
+          "hex": "#dcd2c5"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-gathered-linen-shirt-s",
+          "sku": "DEMO-GATHERED-LINEN-SHIRT-S",
+          "size": "S",
+          "colour": "CRM",
+          "price": "3800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-gathered-linen-shirt-m",
+          "sku": "DEMO-GATHERED-LINEN-SHIRT-M",
+          "size": "M",
+          "colour": "CRM",
+          "price": "3800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-gathered-linen-shirt-l",
+          "sku": "DEMO-GATHERED-LINEN-SHIRT-L",
+          "size": "L",
+          "colour": "CRM",
+          "price": "3800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A gathered hem that sits at the waist.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Linen",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-straight-jeans",
+      "slug": "straight-jeans",
+      "name": "Straight jeans",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/straight-jeans.webp",
+          "alt": "Straight jeans in washed blue (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Marlon_Delibasic / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/straight-jeans.webp",
+        "small": "/assets/samples/hang/straight-jeans-600.webp",
+        "shadow": "/assets/samples/hang/straight-jeans-shadow.webp",
+        "back": null,
+        "alt": "Straight jeans in washed blue (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "28",
+          "label": "28"
+        },
+        {
+          "code": "30",
+          "label": "30"
+        },
+        {
+          "code": "32",
+          "label": "32"
+        },
+        {
+          "code": "34",
+          "label": "34"
+        }
+      ],
+      "colours": [
+        {
+          "code": "IND",
+          "name": "Washed blue",
+          "hex": "#4a7390"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-straight-jeans-28",
+          "sku": "DEMO-STRAIGHT-JEANS-28",
+          "size": "28",
+          "colour": "IND",
+          "price": "4500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-straight-jeans-30",
+          "sku": "DEMO-STRAIGHT-JEANS-30",
+          "size": "30",
+          "colour": "IND",
+          "price": "4500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-straight-jeans-32",
+          "sku": "DEMO-STRAIGHT-JEANS-32",
+          "size": "32",
+          "colour": "IND",
+          "price": "4500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-straight-jeans-34",
+          "sku": "DEMO-STRAIGHT-JEANS-34",
+          "size": "34",
+          "colour": "IND",
+          "price": "4500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Washed blue denim with whiskers at the hip.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton denim",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-slim-indigo-jeans",
+      "slug": "slim-indigo-jeans",
+      "name": "Slim jeans",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4300.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/slim-indigo-jeans.webp",
+          "alt": "Slim jeans in deep indigo (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Marlon_Delibasic / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/slim-indigo-jeans.webp",
+        "small": "/assets/samples/hang/slim-indigo-jeans-600.webp",
+        "shadow": "/assets/samples/hang/slim-indigo-jeans-shadow.webp",
+        "back": null,
+        "alt": "Slim jeans in deep indigo (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "28",
+          "label": "28"
+        },
+        {
+          "code": "30",
+          "label": "30"
+        },
+        {
+          "code": "32",
+          "label": "32"
+        },
+        {
+          "code": "34",
+          "label": "34"
+        }
+      ],
+      "colours": [
+        {
+          "code": "IDG",
+          "name": "Deep indigo",
+          "hex": "#24486b"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-slim-indigo-jeans-28",
+          "sku": "DEMO-SLIM-INDIGO-JEANS-28",
+          "size": "28",
+          "colour": "IDG",
+          "price": "4300.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-slim-indigo-jeans-30",
+          "sku": "DEMO-SLIM-INDIGO-JEANS-30",
+          "size": "30",
+          "colour": "IDG",
+          "price": "4300.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-slim-indigo-jeans-32",
+          "sku": "DEMO-SLIM-INDIGO-JEANS-32",
+          "size": "32",
+          "colour": "IDG",
+          "price": "4300.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-slim-indigo-jeans-34",
+          "sku": "DEMO-SLIM-INDIGO-JEANS-34",
+          "size": "34",
+          "colour": "IDG",
+          "price": "4300.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Deep indigo, slim to the ankle.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Stretch denim",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "slim",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-navy-trousers",
+      "slug": "navy-trousers",
+      "name": "Pressed trousers",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "4900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/navy-trousers.webp",
+          "alt": "Pressed trousers in navy (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: clangs / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/navy-trousers.webp",
+        "small": "/assets/samples/hang/navy-trousers-600.webp",
+        "shadow": "/assets/samples/hang/navy-trousers-shadow.webp",
+        "back": null,
+        "alt": "Pressed trousers in navy (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "30",
+          "label": "30"
+        },
+        {
+          "code": "32",
+          "label": "32"
+        },
+        {
+          "code": "34",
+          "label": "34"
+        },
+        {
+          "code": "36",
+          "label": "36"
+        }
+      ],
+      "colours": [
+        {
+          "code": "NVY",
+          "name": "Navy",
+          "hex": "#1d2248"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-navy-trousers-30",
+          "sku": "DEMO-NAVY-TROUSERS-30",
+          "size": "30",
+          "colour": "NVY",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-trousers-32",
+          "sku": "DEMO-NAVY-TROUSERS-32",
+          "size": "32",
+          "colour": "NVY",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-trousers-34",
+          "sku": "DEMO-NAVY-TROUSERS-34",
+          "size": "34",
+          "colour": "NVY",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-navy-trousers-36",
+          "sku": "DEMO-NAVY-TROUSERS-36",
+          "size": "36",
+          "colour": "NVY",
+          "price": "4900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A clean front, a pressed line and a straight leg.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Suiting cloth",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-shearling-coat",
+      "slug": "shearling-coat",
+      "name": "Hooded shearling coat",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "24500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/shearling-coat.webp",
+          "alt": "Hooded shearling coat in tan (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Cici water / Wikimedia Commons"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/shearling-coat.webp",
+        "small": "/assets/samples/hang/shearling-coat-600.webp",
+        "shadow": "/assets/samples/hang/shearling-coat-shadow.webp",
+        "back": "/assets/samples/hang/shearling-coat-back.webp",
+        "alt": "Hooded shearling coat in tan (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "TAN",
+          "name": "Tan",
+          "hex": "#b07a35"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-shearling-coat-s",
+          "sku": "DEMO-SHEARLING-COAT-S",
+          "size": "S",
+          "colour": "TAN",
+          "price": "24500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-shearling-coat-m",
+          "sku": "DEMO-SHEARLING-COAT-M",
+          "size": "M",
+          "colour": "TAN",
+          "price": "24500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-shearling-coat-l",
+          "sku": "DEMO-SHEARLING-COAT-L",
+          "size": "L",
+          "colour": "TAN",
+          "price": "24500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-shearling-coat-xl",
+          "sku": "DEMO-SHEARLING-COAT-XL",
+          "size": "XL",
+          "colour": "TAN",
+          "price": "24500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Wool to the skin, suede to the weather. Turn it round for the hood.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Sheepskin, wool inside",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-oxblood-leather-coat",
+      "slug": "oxblood-leather-coat",
+      "name": "Oxblood leather coat",
+      "nameNe": null,
+      "collection": {
+        "slug": "street-rail",
+        "name": "Street rail"
+      },
+      "price": "21500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/oxblood-leather-coat.webp",
+          "alt": "Oxblood leather coat in oxblood (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Cici water / Wikimedia Commons"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/oxblood-leather-coat.webp",
+        "small": "/assets/samples/hang/oxblood-leather-coat-600.webp",
+        "shadow": "/assets/samples/hang/oxblood-leather-coat-shadow.webp",
+        "back": "/assets/samples/hang/oxblood-leather-coat-back.webp",
+        "alt": "Oxblood leather coat in oxblood (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "OXB",
+          "name": "Oxblood",
+          "hex": "#4f2320"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-oxblood-leather-coat-m",
+          "sku": "DEMO-OXBLOOD-LEATHER-COAT-M",
+          "size": "M",
+          "colour": "OXB",
+          "price": "21500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-oxblood-leather-coat-l",
+          "sku": "DEMO-OXBLOOD-LEATHER-COAT-L",
+          "size": "L",
+          "colour": "OXB",
+          "price": "21500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-oxblood-leather-coat-xl",
+          "sku": "DEMO-OXBLOOD-LEATHER-COAT-XL",
+          "size": "XL",
+          "colour": "OXB",
+          "price": "21500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "One seam across the shoulders, one down the back, and a collar for January.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather, shearling collar",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-satin-lapel-blazer",
+      "slug": "satin-lapel-blazer",
+      "name": "Satin-lapel blazer",
+      "nameNe": null,
+      "collection": {
+        "slug": "tailoring",
+        "name": "Tailoring"
+      },
+      "price": "13500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/satin-lapel-blazer.webp",
+          "alt": "Satin-lapel blazer in midnight (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: vetrivikashviswanathar / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/satin-lapel-blazer.webp",
+        "small": "/assets/samples/hang/satin-lapel-blazer-600.webp",
+        "shadow": "/assets/samples/hang/satin-lapel-blazer-shadow.webp",
+        "back": null,
+        "alt": "Satin-lapel blazer in midnight (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "MID",
+          "name": "Midnight",
+          "hex": "#1f3454"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-satin-lapel-blazer-s",
+          "sku": "DEMO-SATIN-LAPEL-BLAZER-S",
+          "size": "S",
+          "colour": "MID",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-lapel-blazer-m",
+          "sku": "DEMO-SATIN-LAPEL-BLAZER-M",
+          "size": "M",
+          "colour": "MID",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-lapel-blazer-l",
+          "sku": "DEMO-SATIN-LAPEL-BLAZER-L",
+          "size": "L",
+          "colour": "MID",
+          "price": "13500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-satin-lapel-blazer-xl",
+          "sku": "DEMO-SATIN-LAPEL-BLAZER-XL",
+          "size": "XL",
+          "colour": "MID",
+          "price": "13500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "One button, a shawl lapel in satin, made for the evening.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Suiting cloth, satin lapel",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "slim",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-camel-overcoat",
+      "slug": "camel-overcoat",
+      "name": "Camel overcoat",
+      "nameNe": null,
+      "collection": {
+        "slug": "tailoring",
+        "name": "Tailoring"
+      },
+      "price": "12500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/coat-walk.webp",
+          "alt": "Camel overcoat in camel (still from a sample film)",
+          "w": 720,
+          "h": 1080,
+          "role": "front",
+          "caption": "Sample film: AubreyKhokid / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CML",
+          "name": "Camel",
+          "hex": "#b07f4f"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-camel-overcoat-s",
+          "sku": "DEMO-CAMEL-OVERCOAT-S",
+          "size": "S",
+          "colour": "CML",
+          "price": "12500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-camel-overcoat-m",
+          "sku": "DEMO-CAMEL-OVERCOAT-M",
+          "size": "M",
+          "colour": "CML",
+          "price": "12500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-camel-overcoat-l",
+          "sku": "DEMO-CAMEL-OVERCOAT-L",
+          "size": "L",
+          "colour": "CML",
+          "price": "12500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Single-breasted with a stand collar, knee length.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Wool blend",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": "/assets/samples/coat-walk.mp4"
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-unstructured-blazer",
+      "slug": "unstructured-blazer",
+      "name": "Unstructured blazer",
+      "nameNe": null,
+      "collection": {
+        "slug": "tailoring",
+        "name": "Tailoring"
+      },
+      "price": "11800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/unstructured-blazer.webp",
+          "alt": "Unstructured blazer in camel (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: alexandermassph / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/unstructured-blazer.webp",
+        "small": "/assets/samples/hang/unstructured-blazer-600.webp",
+        "shadow": "/assets/samples/hang/unstructured-blazer-shadow.webp",
+        "back": null,
+        "alt": "Unstructured blazer in camel (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CML",
+          "name": "Camel",
+          "hex": "#b99270"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-unstructured-blazer-s",
+          "sku": "DEMO-UNSTRUCTURED-BLAZER-S",
+          "size": "S",
+          "colour": "CML",
+          "price": "11800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-unstructured-blazer-m",
+          "sku": "DEMO-UNSTRUCTURED-BLAZER-M",
+          "size": "M",
+          "colour": "CML",
+          "price": "11800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-unstructured-blazer-l",
+          "sku": "DEMO-UNSTRUCTURED-BLAZER-L",
+          "size": "L",
+          "colour": "CML",
+          "price": "11800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-unstructured-blazer-xl",
+          "sku": "DEMO-UNSTRUCTURED-BLAZER-XL",
+          "size": "XL",
+          "colour": "CML",
+          "price": "11800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Camel cloth with a soft shoulder and notched lapel.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Suiting cloth",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-pale-grey-blazer",
+      "slug": "pale-grey-blazer",
+      "name": "Summer blazer",
+      "nameNe": null,
+      "collection": {
+        "slug": "tailoring",
+        "name": "Tailoring"
+      },
+      "price": "10900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/pale-grey-blazer.webp",
+          "alt": "Summer blazer in pale grey (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: wolfart32 / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/pale-grey-blazer.webp",
+        "small": "/assets/samples/hang/pale-grey-blazer-600.webp",
+        "shadow": "/assets/samples/hang/pale-grey-blazer-shadow.webp",
+        "back": null,
+        "alt": "Summer blazer in pale grey (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "PLG",
+          "name": "Pale grey",
+          "hex": "#b9b7ad"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-pale-grey-blazer-s",
+          "sku": "DEMO-PALE-GREY-BLAZER-S",
+          "size": "S",
+          "colour": "PLG",
+          "price": "10900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-pale-grey-blazer-m",
+          "sku": "DEMO-PALE-GREY-BLAZER-M",
+          "size": "M",
+          "colour": "PLG",
+          "price": "10900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-pale-grey-blazer-l",
+          "sku": "DEMO-PALE-GREY-BLAZER-L",
+          "size": "L",
+          "colour": "PLG",
+          "price": "10900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-pale-grey-blazer-xl",
+          "sku": "DEMO-PALE-GREY-BLAZER-XL",
+          "size": "XL",
+          "colour": "PLG",
+          "price": "10900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A light, pale jacket for day weddings.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Lightweight suiting",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-black-blazer",
+      "slug": "black-blazer",
+      "name": "Two-button blazer",
+      "nameNe": null,
+      "collection": {
+        "slug": "tailoring",
+        "name": "Tailoring"
+      },
+      "price": "11200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/black-blazer.webp",
+          "alt": "Two-button blazer in black (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: victoriapriessnitz / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/black-blazer.webp",
+        "small": "/assets/samples/hang/black-blazer-600.webp",
+        "shadow": "/assets/samples/hang/black-blazer-shadow.webp",
+        "back": null,
+        "alt": "Two-button blazer in black (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLK",
+          "name": "Black",
+          "hex": "#1d1b1a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-black-blazer-s",
+          "sku": "DEMO-BLACK-BLAZER-S",
+          "size": "S",
+          "colour": "BLK",
+          "price": "11200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-blazer-m",
+          "sku": "DEMO-BLACK-BLAZER-M",
+          "size": "M",
+          "colour": "BLK",
+          "price": "11200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-blazer-l",
+          "sku": "DEMO-BLACK-BLAZER-L",
+          "size": "L",
+          "colour": "BLK",
+          "price": "11200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-blazer-xl",
+          "sku": "DEMO-BLACK-BLAZER-XL",
+          "size": "XL",
+          "colour": "BLK",
+          "price": "11200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Black, two buttons, slanted pockets.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Suiting cloth",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-tiered-maxi-dress",
+      "slug": "tiered-maxi-dress",
+      "name": "Tiered maxi dress",
+      "nameNe": null,
+      "collection": {
+        "slug": "her-edit",
+        "name": "Her edit"
+      },
+      "price": "5600.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/dress-turn.webp",
+          "alt": "Tiered maxi dress in royal blue (still from a sample film)",
+          "w": 720,
+          "h": 1080,
+          "role": "front",
+          "caption": "Sample film: SyedRasool / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RBL",
+          "name": "Royal blue",
+          "hex": "#1f3f9a"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-tiered-maxi-dress-s",
+          "sku": "DEMO-TIERED-MAXI-DRESS-S",
+          "size": "S",
+          "colour": "RBL",
+          "price": "5600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-tiered-maxi-dress-m",
+          "sku": "DEMO-TIERED-MAXI-DRESS-M",
+          "size": "M",
+          "colour": "RBL",
+          "price": "5600.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-tiered-maxi-dress-l",
+          "sku": "DEMO-TIERED-MAXI-DRESS-L",
+          "size": "L",
+          "colour": "RBL",
+          "price": "5600.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Long sleeves, a gathered waist and a tiered hem that swings when you turn.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Light woven fabric",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": "/assets/samples/dress-turn.mp4"
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-black-shift-dress",
+      "slug": "black-shift-dress",
+      "name": "Shift dress",
+      "nameNe": null,
+      "collection": {
+        "slug": "her-edit",
+        "name": "Her edit"
+      },
+      "price": "4900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/black-shift-dress.webp",
+          "alt": "Shift dress in black (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: Engin_Akyurt / Pixabay"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/black-shift-dress.webp",
+        "small": "/assets/samples/hang/black-shift-dress-600.webp",
+        "shadow": "/assets/samples/hang/black-shift-dress-shadow.webp",
+        "back": null,
+        "alt": "Shift dress in black (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "BLK",
+          "name": "Black",
+          "hex": "#1a1d22"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-black-shift-dress-xs",
+          "sku": "DEMO-BLACK-SHIFT-DRESS-XS",
+          "size": "XS",
+          "colour": "BLK",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-shift-dress-s",
+          "sku": "DEMO-BLACK-SHIFT-DRESS-S",
+          "size": "S",
+          "colour": "BLK",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-shift-dress-m",
+          "sku": "DEMO-BLACK-SHIFT-DRESS-M",
+          "size": "M",
+          "colour": "BLK",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-black-shift-dress-l",
+          "sku": "DEMO-BLACK-SHIFT-DRESS-L",
+          "size": "L",
+          "colour": "BLK",
+          "price": "4900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A straight black shift with beaded shoulders.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Crêpe",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-long-linen-dress",
+      "slug": "long-linen-dress",
+      "name": "Long column dress",
+      "nameNe": null,
+      "collection": {
+        "slug": "her-edit",
+        "name": "Her edit"
+      },
+      "price": "6200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/long-linen-dress.webp",
+          "alt": "Long column dress in ash grey (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: nguyentrungnguyen / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/long-linen-dress.webp",
+        "small": "/assets/samples/hang/long-linen-dress-600.webp",
+        "shadow": "/assets/samples/hang/long-linen-dress-shadow.webp",
+        "back": null,
+        "alt": "Long column dress in ash grey (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "ASH",
+          "name": "Ash grey",
+          "hex": "#8e908c"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-long-linen-dress-s",
+          "sku": "DEMO-LONG-LINEN-DRESS-S",
+          "size": "S",
+          "colour": "ASH",
+          "price": "6200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-long-linen-dress-m",
+          "sku": "DEMO-LONG-LINEN-DRESS-M",
+          "size": "M",
+          "colour": "ASH",
+          "price": "6200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-long-linen-dress-l",
+          "sku": "DEMO-LONG-LINEN-DRESS-L",
+          "size": "L",
+          "colour": "ASH",
+          "price": "6200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Sleeveless, floor-length, with one pleat down the front.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Woven cloth",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-terry-playsuit",
+      "slug": "terry-playsuit",
+      "name": "Terry playsuit",
+      "nameNe": null,
+      "collection": {
+        "slug": "her-edit",
+        "name": "Her edit"
+      },
+      "price": "3200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/hang/terry-playsuit.webp",
+          "alt": "Terry playsuit in leaf green (sample photo)",
+          "w": 1200,
+          "h": 1500,
+          "role": "front",
+          "caption": "Sample photo: nellie_adamyan / Unsplash"
+        }
+      ],
+      "cutout": {
+        "url": "/assets/samples/hang/terry-playsuit.webp",
+        "small": "/assets/samples/hang/terry-playsuit-600.webp",
+        "shadow": "/assets/samples/hang/terry-playsuit-shadow.webp",
+        "back": null,
+        "alt": "Terry playsuit in leaf green (sample photo)",
+        "w": 1200,
+        "h": 1500,
+        "role": "cutout",
+        "lightSide": null,
+        "hookTipY": 0.05,
+        "aspect": 0.8
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        }
+      ],
+      "colours": [
+        {
+          "code": "GRN",
+          "name": "Leaf green",
+          "hex": "#5aa374"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-terry-playsuit-xs",
+          "sku": "DEMO-TERRY-PLAYSUIT-XS",
+          "size": "XS",
+          "colour": "GRN",
+          "price": "3200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-terry-playsuit-s",
+          "sku": "DEMO-TERRY-PLAYSUIT-S",
+          "size": "S",
+          "colour": "GRN",
+          "price": "3200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-terry-playsuit-m",
+          "sku": "DEMO-TERRY-PLAYSUIT-M",
+          "size": "M",
+          "colour": "GRN",
+          "price": "3200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Soft terry with contrast binding and an elastic waist.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Cotton terry",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "relaxed",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    }
+  ],
+  "stock": {
+    "kd-v-001-s": 6,
+    "kd-v-001-m": 0,
+    "kd-v-001-l": 25,
+    "kd-v-001-xl": 2,
+    "kd-v-002-rst-m": 3,
+    "kd-v-002-rst-l": 1,
+    "kd-v-002-ind-m": 0,
+    "kd-v-002-ind-l": 8,
+    "kd-v-003-30": 4,
+    "kd-v-003-32": 11,
+    "kd-v-003-34": 0,
+    "demo-leather-biker-jacket-xs": 3,
+    "demo-leather-biker-jacket-s": 7,
+    "demo-leather-biker-jacket-m": 5,
+    "demo-leather-biker-jacket-l": 0,
+    "demo-satin-bomber-s": 7,
+    "demo-satin-bomber-m": 3,
+    "demo-satin-bomber-l": 12,
+    "demo-satin-bomber-xl": 0,
+    "demo-trucker-denim-jacket-s": 5,
+    "demo-trucker-denim-jacket-m": 1,
+    "demo-trucker-denim-jacket-l": 9,
+    "demo-trucker-denim-jacket-xl": 4,
+    "demo-flannel-check-jacket-s": 7,
+    "demo-flannel-check-jacket-m": 3,
+    "demo-flannel-check-jacket-l": 12,
+    "demo-flannel-check-jacket-xl": 0,
+    "demo-wool-work-jacket-m": 5,
+    "demo-wool-work-jacket-l": 1,
+    "demo-wool-work-jacket-xl": 9,
+    "demo-loopback-hoodie-s": 4,
+    "demo-loopback-hoodie-m": 7,
+    "demo-loopback-hoodie-l": 3,
+    "demo-loopback-hoodie-xl": 12,
+    "demo-navy-ribbed-jumper-s": 0,
+    "demo-navy-ribbed-jumper-m": 5,
+    "demo-navy-ribbed-jumper-l": 1,
+    "demo-navy-ribbed-jumper-xl": 9,
+    "demo-crewneck-sweatshirt-s": 4,
+    "demo-crewneck-sweatshirt-m": 7,
+    "demo-crewneck-sweatshirt-l": 3,
+    "demo-crewneck-sweatshirt-xl": 12,
+    "demo-chunky-knit-sweater-s": 0,
+    "demo-chunky-knit-sweater-m": 5,
+    "demo-chunky-knit-sweater-l": 1,
+    "demo-fringed-poncho-one": 9,
+    "demo-oxblood-crewneck-s": 4,
+    "demo-oxblood-crewneck-m": 7,
+    "demo-oxblood-crewneck-l": 3,
+    "demo-oxblood-crewneck-xl": 12,
+    "demo-heavy-white-tee-s": 0,
+    "demo-heavy-white-tee-m": 5,
+    "demo-heavy-white-tee-l": 1,
+    "demo-heavy-white-tee-xl": 9,
+    "demo-melange-tee-s": 4,
+    "demo-melange-tee-m": 7,
+    "demo-melange-tee-l": 3,
+    "demo-soft-v-neck-tee-xs": 12,
+    "demo-soft-v-neck-tee-s": 0,
+    "demo-soft-v-neck-tee-m": 5,
+    "demo-soft-v-neck-tee-l": 1,
+    "demo-light-oxford-shirt-s": 9,
+    "demo-light-oxford-shirt-m": 4,
+    "demo-light-oxford-shirt-l": 7,
+    "demo-light-oxford-shirt-xl": 3,
+    "demo-navy-linen-shirt-s": 12,
+    "demo-navy-linen-shirt-m": 0,
+    "demo-navy-linen-shirt-l": 5,
+    "demo-navy-linen-shirt-xl": 1,
+    "demo-ash-linen-henley-s": 9,
+    "demo-ash-linen-henley-m": 4,
+    "demo-ash-linen-henley-l": 7,
+    "demo-ash-linen-henley-xl": 3,
+    "demo-cream-linen-henley-s": 12,
+    "demo-cream-linen-henley-m": 0,
+    "demo-cream-linen-henley-l": 5,
+    "demo-cream-linen-henley-xl": 1,
+    "demo-open-camp-shirt-s": 9,
+    "demo-open-camp-shirt-m": 4,
+    "demo-open-camp-shirt-l": 7,
+    "demo-open-camp-shirt-xl": 3,
+    "demo-gathered-linen-shirt-s": 12,
+    "demo-gathered-linen-shirt-m": 0,
+    "demo-gathered-linen-shirt-l": 5,
+    "demo-straight-jeans-28": 1,
+    "demo-straight-jeans-30": 9,
+    "demo-straight-jeans-32": 4,
+    "demo-straight-jeans-34": 7,
+    "demo-slim-indigo-jeans-28": 3,
+    "demo-slim-indigo-jeans-30": 12,
+    "demo-slim-indigo-jeans-32": 0,
+    "demo-slim-indigo-jeans-34": 5,
+    "demo-navy-trousers-30": 1,
+    "demo-navy-trousers-32": 9,
+    "demo-navy-trousers-34": 4,
+    "demo-navy-trousers-36": 7,
+    "demo-shearling-coat-s": 4,
+    "demo-shearling-coat-m": 6,
+    "demo-shearling-coat-l": 2,
+    "demo-shearling-coat-xl": 1,
+    "demo-oxblood-leather-coat-m": 5,
+    "demo-oxblood-leather-coat-l": 3,
+    "demo-oxblood-leather-coat-xl": 0,
+    "demo-satin-lapel-blazer-s": 3,
+    "demo-satin-lapel-blazer-m": 12,
+    "demo-satin-lapel-blazer-l": 0,
+    "demo-satin-lapel-blazer-xl": 5,
+    "demo-camel-overcoat-s": 1,
+    "demo-camel-overcoat-m": 9,
+    "demo-camel-overcoat-l": 4,
+    "demo-unstructured-blazer-s": 7,
+    "demo-unstructured-blazer-m": 3,
+    "demo-unstructured-blazer-l": 12,
+    "demo-unstructured-blazer-xl": 0,
+    "demo-pale-grey-blazer-s": 5,
+    "demo-pale-grey-blazer-m": 1,
+    "demo-pale-grey-blazer-l": 9,
+    "demo-pale-grey-blazer-xl": 4,
+    "demo-black-blazer-s": 7,
+    "demo-black-blazer-m": 3,
+    "demo-black-blazer-l": 12,
+    "demo-black-blazer-xl": 0,
+    "demo-tiered-maxi-dress-s": 5,
+    "demo-tiered-maxi-dress-m": 1,
+    "demo-tiered-maxi-dress-l": 9,
+    "demo-black-shift-dress-xs": 4,
+    "demo-black-shift-dress-s": 7,
+    "demo-black-shift-dress-m": 3,
+    "demo-black-shift-dress-l": 12,
+    "demo-long-linen-dress-s": 0,
+    "demo-long-linen-dress-m": 5,
+    "demo-long-linen-dress-l": 1,
+    "demo-terry-playsuit-xs": 9,
+    "demo-terry-playsuit-s": 4,
+    "demo-terry-playsuit-m": 7
+  }
+}

@@ -1,0 +1,263 @@
+/*
+ * Phone dock: exactly 182 px (DESIGN_SYSTEM §4). Rows: info 61 (+1 hairline)
+ * · price 24 · select 44 · act 44 · pad 8. Desktop: a side column.
+ */
+.dock {
+  display: grid;
+  grid-template-rows: var(--dock-rows, 61px 24px 44px 44px);
+  height: 182px;
+  padding: 0 var(--gutter) 8px;
+  border-top: 1px solid var(--hairline);
+  background: var(--dock-bg, var(--ground));
+  min-width: 0;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: 0.75rem;
+  min-width: 0;
+}
+
+.name {
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.name a {
+  text-decoration: none;
+}
+
+.name a:hover {
+  text-decoration: underline;
+}
+
+.value {
+  grid-column: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+}
+
+.index {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  padding-top: 2px;
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.note {
+  flex-shrink: 0;
+}
+
+/* the price never wraps or gives way; on a phone a message borrows the COD note's place */
+.priceRow > :first-child {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 63.99rem) {
+  .priceRow:has([data-stock-note]:not(:empty)) [data-price-note] {
+    display: none;
+  }
+}
+
+.select {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+
+.colours,
+.sizes {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.colours {
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--hairline);
+}
+
+/* With :has(), only the chosen colour's sizes show; without it, all groups show and still work. */
+.dock:has([data-ci="0"]:checked) .sizes:not([data-gi="0"]),
+.dock:has([data-ci="1"]:checked) .sizes:not([data-gi="1"]),
+.dock:has([data-ci="2"]:checked) .sizes:not([data-gi="2"]),
+.dock:has([data-ci="3"]:checked) .sizes:not([data-gi="3"]),
+.dock:has([data-ci="4"]:checked) .sizes:not([data-gi="4"]),
+.dock:has([data-ci="5"]:checked) .sizes:not([data-gi="5"]) {
+  display: none;
+}
+
+.pill,
+.swatch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  flex-shrink: 0;
+}
+
+.pill input,
+.swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pill > span {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding-inline: 0.5rem;
+  border: 1px solid var(--hairline-strong);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  transition: background-color var(--t-quick) var(--ease), color var(--t-quick) var(--ease);
+}
+
+.pill input:checked + span {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
+.pill input:focus-visible + span,
+.swatch input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pill[data-status="out_of_stock"] input:disabled + span {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.pill input:disabled {
+  cursor: not-allowed;
+}
+
+.swatch > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--swatch, var(--ground));
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.swatch input:checked + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.act {
+  display: grid;
+  grid-template-columns: var(--dock-act, 1fr 1.5fr); /* "Order on WhatsApp" stays on one line */
+  gap: 8px;
+}
+
+.act > :only-child,
+.act > [hidden] + * {
+  grid-column: 1 / -1;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding-inline: var(--dock-btn, 0.75rem);
+  border: 1px solid var(--ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity var(--t-quick) var(--ease);
+}
+
+.primary {
+  background: var(--cta, var(--ink));
+  color: var(--on-cta, var(--ground));
+}
+
+.secondary {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.primary:hover,
+.secondary:hover {
+  opacity: 0.86;
+}
+
+.primary:active,
+.secondary:active {
+  transform: translateY(1px);
+}
+
+@media (min-width: 64rem) {
+  .dock {
+    grid-template-rows: none;
+    height: auto;
+    row-gap: var(--dock-gap, 1.25rem);
+    padding: var(--dock-pad, 2rem 0);
+    border-top: 0;
+    align-content: center;
+  }
+
+  .name {
+    font-family: var(--font-display);
+    font-size: var(--dock-name, var(--fs-title));
+    line-height: 1.05;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .value {
+    white-space: normal;
+  }
+
+  .priceRow {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
+  .select {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}

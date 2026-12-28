@@ -1,0 +1,10 @@
+.legal {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 44rem;
+  font-size: var(--fs-small);
+}
+
+.legal h2 {
+  font-weight: 400;
+}

@@ -1,0 +1,25 @@
+/* Anek, self-hosted (research/fonts/anek.md). A cut downloads only where text
+   uses it. 600 is the wide cut: names, prices, headings. */
+@font-face {
+  font-family: "Anek";
+  font-weight: 300;
+  font-display: swap;
+  src: url("/assets/fonts/anek-latin-300.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2013-201D, U+2026, U+20B9;
+}
+
+@font-face {
+  font-family: "Anek";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/anek-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2013-201D, U+2026, U+20B9;
+}
+
+@font-face {
+  font-family: "Anek";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/anek-latin-600-wide.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2013-201D, U+2026, U+20B9;
+}

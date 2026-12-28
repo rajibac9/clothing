@@ -1,0 +1,216 @@
+[
+  {
+    "slug": "t-shirt",
+    "label": "T-shirt",
+    "store": "streetwear",
+    "query": "man wearing plain t-shirt studio",
+    "videoQuery": "man t-shirt fashion model"
+  },
+  {
+    "slug": "shirt",
+    "label": "Shirt",
+    "store": "streetwear",
+    "query": "man wearing button up shirt fashion",
+    "videoQuery": "man shirt fashion model"
+  },
+  {
+    "slug": "polo",
+    "label": "Polo",
+    "store": "streetwear",
+    "query": "man wearing polo shirt"
+  },
+  {
+    "slug": "hoodie",
+    "label": "Hoodie",
+    "store": "streetwear",
+    "query": "person wearing hoodie streetwear",
+    "videoQuery": "hoodie streetwear model"
+  },
+  {
+    "slug": "sweatshirt",
+    "label": "Sweatshirt",
+    "store": "streetwear",
+    "query": "crewneck sweatshirt fashion"
+  },
+  {
+    "slug": "sweater",
+    "label": "Knit sweater",
+    "store": "streetwear",
+    "query": "knit sweater fashion portrait"
+  },
+  {
+    "slug": "denim-jacket",
+    "label": "Denim jacket",
+    "store": "streetwear",
+    "query": "denim jacket fashion model",
+    "videoQuery": "denim jacket model"
+  },
+  {
+    "slug": "leather-jacket",
+    "label": "Leather jacket",
+    "store": "streetwear",
+    "query": "leather jacket fashion model"
+  },
+  {
+    "slug": "bomber",
+    "label": "Bomber jacket",
+    "store": "streetwear",
+    "query": "bomber jacket street style"
+  },
+  {
+    "slug": "puffer",
+    "label": "Puffer jacket",
+    "store": "streetwear",
+    "query": "puffer jacket winter fashion"
+  },
+  {
+    "slug": "coat",
+    "label": "Overcoat",
+    "store": "formal",
+    "query": "long wool coat fashion",
+    "videoQuery": "coat fashion model walking"
+  },
+  {
+    "slug": "blazer",
+    "label": "Blazer",
+    "store": "formal",
+    "query": "blazer fashion portrait"
+  },
+  {
+    "slug": "suit",
+    "label": "Suit",
+    "store": "formal",
+    "query": "man wearing suit fashion",
+    "videoQuery": "man suit fashion model"
+  },
+  {
+    "slug": "jeans",
+    "label": "Jeans",
+    "store": "streetwear",
+    "query": "jeans fashion full body"
+  },
+  {
+    "slug": "trousers",
+    "label": "Trousers",
+    "store": "formal",
+    "query": "wide leg trousers fashion"
+  },
+  {
+    "slug": "cargo",
+    "label": "Cargo pants",
+    "store": "streetwear",
+    "query": "cargo pants street style"
+  },
+  {
+    "slug": "shorts",
+    "label": "Shorts",
+    "store": "streetwear",
+    "query": "shorts summer fashion full body"
+  },
+  {
+    "slug": "tracksuit",
+    "label": "Tracksuit",
+    "store": "streetwear",
+    "query": "tracksuit fashion"
+  },
+  {
+    "slug": "activewear",
+    "label": "Activewear",
+    "store": "streetwear",
+    "query": "activewear sportswear model"
+  },
+  {
+    "slug": "dress",
+    "label": "Dress",
+    "store": "womenswear",
+    "query": "woman dress fashion full body",
+    "videoQuery": "woman dress fashion model"
+  },
+  {
+    "slug": "skirt",
+    "label": "Skirt",
+    "store": "womenswear",
+    "query": "skirt fashion street style"
+  },
+  {
+    "slug": "blouse",
+    "label": "Blouse",
+    "store": "womenswear",
+    "query": "woman blouse fashion"
+  },
+  {
+    "slug": "jumpsuit",
+    "label": "Jumpsuit",
+    "store": "womenswear",
+    "query": "jumpsuit fashion woman"
+  },
+  {
+    "slug": "kidswear",
+    "label": "Kids' wear",
+    "store": "womenswear",
+    "query": "kids clothing fashion"
+  },
+  {
+    "slug": "daura-suruwal",
+    "label": "Daura suruwal",
+    "store": "traditional",
+    "query": "nepal man topi",
+    "videoQuery": "nepali traditional dress"
+  },
+  {
+    "slug": "dhaka-topi",
+    "label": "Dhaka topi",
+    "store": "traditional",
+    "query": "nepali topi hat man"
+  },
+  {
+    "slug": "kurta",
+    "label": "Kurta",
+    "store": "traditional",
+    "query": "man wearing kurta",
+    "videoQuery": "kurta fashion"
+  },
+  {
+    "slug": "kurta-salwar",
+    "label": "Kurta salwar",
+    "store": "traditional",
+    "query": "woman salwar kameez"
+  },
+  {
+    "slug": "sari",
+    "label": "Sari",
+    "store": "traditional",
+    "query": "woman wearing saree",
+    "videoQuery": "saree fashion"
+  },
+  {
+    "slug": "lehenga",
+    "label": "Lehenga",
+    "store": "traditional",
+    "query": "lehenga bridal"
+  },
+  {
+    "slug": "shawl",
+    "label": "Pashmina shawl",
+    "store": "traditional",
+    "query": "woman wearing shawl"
+  },
+  {
+    "slug": "gunyu-cholo",
+    "label": "Gunyu cholo",
+    "store": "traditional",
+    "query": "nepal woman traditional"
+  },
+  {
+    "slug": "haku-patasi",
+    "label": "Haku patasi",
+    "store": "traditional",
+    "query": "newari woman"
+  },
+  {
+    "slug": "sherwani",
+    "label": "Sherwani",
+    "store": "traditional",
+    "query": "sherwani groom"
+  }
+]

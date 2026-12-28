@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "host": "tana-bana.test",
+  "tokens": {
+    "ground": "#efe9dc",
+    "ink": "#1a1410",
+    "stone": "#73685b",
+    "earth": "#7b2d26"
+  },
+  "baked": "2026-12-22",
+  "variants": {
+    "phone": {
+      "w": 900,
+      "h": 1500
+    },
+    "desk": {
+      "w": 1760,
+      "h": 1600
+    }
+  },
+  "stills": {
+    "0.750": {
+      "phone": {
+        "avif": "/assets/gallery/tana-bana.test/s0750-phone.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0750-phone.webp",
+        "frame": {
+          "x": 0.299,
+          "y": 0.32,
+          "w": 0.402,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 13869,
+          "webp": 22186
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/tana-bana.test/s0750-desk.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0750-desk.webp",
+        "frame": {
+          "x": 0.3773,
+          "y": 0.32,
+          "w": 0.2455,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 29329,
+          "webp": 47444
+        }
+      }
+    },
+    "0.667": {
+      "phone": {
+        "avif": "/assets/gallery/tana-bana.test/s0667-phone.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0667-phone.webp",
+        "frame": {
+          "x": 0.2999,
+          "y": 0.32,
+          "w": 0.4002,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 13987,
+          "webp": 22676
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/tana-bana.test/s0667-desk.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0667-desk.webp",
+        "frame": {
+          "x": 0.3908,
+          "y": 0.32,
+          "w": 0.2183,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 30030,
+          "webp": 47680
+        }
+      }
+    },
+    "0.666": {
+      "phone": {
+        "avif": "/assets/gallery/tana-bana.test/s0666-phone.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0666-phone.webp",
+        "frame": {
+          "x": 0.3002,
+          "y": 0.32,
+          "w": 0.3996,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 13876,
+          "webp": 22574
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/tana-bana.test/s0666-desk.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0666-desk.webp",
+        "frame": {
+          "x": 0.391,
+          "y": 0.32,
+          "w": 0.218,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 29917,
+          "webp": 48190
+        }
+      }
+    },
+    "0.628": {
+      "phone": {
+        "avif": "/assets/gallery/tana-bana.test/s0628-phone.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0628-phone.webp",
+        "frame": {
+          "x": 0.3116,
+          "y": 0.32,
+          "w": 0.3768,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 14469,
+          "webp": 22792
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/tana-bana.test/s0628-desk.avif",
+        "webp": "/assets/gallery/tana-bana.test/s0628-desk.webp",
+        "frame": {
+          "x": 0.3972,
+          "y": 0.32,
+          "w": 0.2055,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 30421,
+          "webp": 47260
+        }
+      }
+    }
+  },
+  "bays": [
+    {
+      "slug": "silk-sari",
+      "still": "0.750"
+    },
+    {
+      "slug": "pastel-lehenga",
+      "still": "0.667"
+    },
+    {
+      "slug": "embroidered-kurta-salwar",
+      "still": "0.667"
+    },
+    {
+      "slug": "cotton-kurta-pyjama",
+      "still": "0.750"
+    },
+    {
+      "slug": "wedding-sherwani",
+      "still": "0.666"
+    },
+    {
+      "slug": "embroidered-shawl",
+      "still": "0.628"
+    }
+  ]
+}

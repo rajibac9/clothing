@@ -1,0 +1,38 @@
+/**
+ * One rail per kind of garment (ADR 0023): jackets hang with jackets, hoodies
+ * with hoodies. The kind is the owner's own word, else the piece's name, else
+ * its category (src/lib/garment-kind.js). Kinds are told apart by the clothes
+ * and their name, never by a colour (ADR 0024).
+ */
+
+import { garmentShape } from "@/lib/garment-kind.js";
+
+/** @typedef {{ id: string, name: string, shapes: import("@/lib/garment-kind.js").Shape[] }} Department */
+
+/** In the order the rails follow each other. @type {readonly Department[]} */
+export const DEPARTMENTS = Object.freeze([
+  { id: "jackets", name: "Jackets", shapes: ["jacket", "trucker", "biker", "puffer"] },
+  { id: "hoodies", name: "Hoodies & knits", shapes: ["hoodie", "knit"] },
+  { id: "tees", name: "Tees & polos", shapes: ["tee", "polo"] },
+  { id: "shirts", name: "Shirts", shapes: ["shirt"] },
+  { id: "kurtas", name: "Kurtas", shapes: ["kurta"] },
+  { id: "drapes", name: "Saris & shawls", shapes: ["drape"] },
+  { id: "trousers", name: "Trousers", shapes: ["trousers", "shorts"] },
+  { id: "tailoring", name: "Coats & tailoring", shapes: ["blazer", "coat"] },
+  { id: "dresses", name: "Dresses & skirts", shapes: ["dress", "jumpsuit", "skirt"] },
+  { id: "sets", name: "Sets", shapes: [] },
+  { id: "accessories", name: "Shoes & accessories", shapes: ["accessory"] },
+]);
+
+const SET = /tracksuit|co-?ord|\bset\b/i;
+
+/**
+ * @param {string} name piece name
+ * @param {{ kind?: string | null, category?: string | null }} [more]
+ * @returns {Department}
+ */
+export function departmentOf(name, more = {}) {
+  const shape = garmentShape(name, more);
+  const id = !more.kind && SET.test(name) && shape !== "kurta" ? "sets" : null;
+  return /** @type {Department} */ (DEPARTMENTS.find((d) => (id ? d.id === id : d.shapes.includes(shape))));
+}

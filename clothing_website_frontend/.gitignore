@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+.next-shutter/
+out/
+next-env.d.ts
+
+# env and secrets: never commit
+.env
+.env.*
+!.env.example
+
+# test and report output
+/test-results/
+/playwright-report/
+/blob-report/
+/coverage/
+/reports/raw/
+
+# the store's own photos and what is made from them (docs/PHOTO_GUIDE.md): they go into the ERP, not into git
+/photos/
+
+# tooling
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json
+/reports/screens/
+/reports/composite/
+
+# the throwaway backend (scripts/sandbox)
+/.sandbox/
+/.next-sandbox/

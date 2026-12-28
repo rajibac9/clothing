@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "host": "kalo-dhaago.test",
+  "tokens": {
+    "ground": "#e2e3de",
+    "ink": "#161d1a",
+    "stone": "#1f4d3d",
+    "earth": "#c8452b"
+  },
+  "baked": "2026-12-27",
+  "variants": {
+    "phone": {
+      "w": 900,
+      "h": 1500
+    },
+    "desk": {
+      "w": 1760,
+      "h": 1600
+    }
+  },
+  "stills": {
+    "0.800": {
+      "phone": {
+        "avif": "/assets/gallery/kalo-dhaago.test/s0800-phone.avif",
+        "webp": "/assets/gallery/kalo-dhaago.test/s0800-phone.webp",
+        "frame": {
+          "x": 0.2888,
+          "y": 0.32,
+          "w": 0.4224,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 14719,
+          "webp": 21456
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/kalo-dhaago.test/s0800-desk.avif",
+        "webp": "/assets/gallery/kalo-dhaago.test/s0800-desk.webp",
+        "frame": {
+          "x": 0.3691,
+          "y": 0.32,
+          "w": 0.2618,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 29538,
+          "webp": 44832
+        }
+      }
+    },
+    "0.667": {
+      "phone": {
+        "avif": "/assets/gallery/kalo-dhaago.test/s0667-phone.avif",
+        "webp": "/assets/gallery/kalo-dhaago.test/s0667-phone.webp",
+        "frame": {
+          "x": 0.2999,
+          "y": 0.32,
+          "w": 0.4002,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 14477,
+          "webp": 21308
+        }
+      },
+      "desk": {
+        "avif": "/assets/gallery/kalo-dhaago.test/s0667-desk.avif",
+        "webp": "/assets/gallery/kalo-dhaago.test/s0667-desk.webp",
+        "frame": {
+          "x": 0.3908,
+          "y": 0.32,
+          "w": 0.2183,
+          "h": 0.36
+        },
+        "bytes": {
+          "avif": 30338,
+          "webp": 47374
+        }
+      }
+    }
+  },
+  "bays": [
+    {
+      "slug": "satin-bomber",
+      "still": "0.800"
+    },
+    {
+      "slug": "satin-lapel-blazer",
+      "still": "0.800"
+    },
+    {
+      "slug": "tiered-maxi-dress",
+      "still": "0.667"
+    },
+    {
+      "slug": "boxy-tee",
+      "still": "0.800"
+    },
+    {
+      "slug": "trucker-denim-jacket",
+      "still": "0.800"
+    },
+    {
+      "slug": "camel-overcoat",
+      "still": "0.667"
+    },
+    {
+      "slug": "black-shift-dress",
+      "still": "0.800"
+    }
+  ]
+}

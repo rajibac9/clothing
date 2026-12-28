@@ -1,0 +1,123 @@
+.footer {
+  row-gap: 2rem;
+  padding-block: 3rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.rooms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  text-decoration: none;
+}
+
+.rooms a:hover {
+  text-decoration: underline;
+}
+
+/* Traditional / womenswear footer (BIBLE §10): colophon, then every shop */
+.colophon {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.branches ul {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branches li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.branchName {
+  font-weight: 600;
+}
+
+.branchLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  justify-self: start;
+}
+
+@media (min-width: 64rem) {
+  .branches ul {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+}
+
+/* ADR 0018: a demo store says so, last, on every page */
+.demo {
+  color: var(--ink); /* small mono text: --stone is under 4.5:1 on some grounds */
+}
+
+.demoLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* The Rack's footer (ADR 0023): the name writ large, then shop, branches, legal */
+.wordmark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35em;
+  font-size: clamp(2.75rem, 10.5vw, 10rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.wordmark span {
+  font-size: 0.42em;
+}
+
+.departments h2,
+.footer[data-rack-footer] h2 {
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.departments ul {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  columns: 2;
+  list-style: none;
+}
+
+.departments a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  text-decoration: none;
+}
+
+.departments a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 64rem) {
+  .footer[data-rack-footer] {
+    padding-block: 4rem 2rem;
+  }
+
+  .footer[data-rack-footer] > nav,
+  .footer[data-rack-footer] > section {
+    grid-column: span 4;
+  }
+}

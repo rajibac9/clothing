@@ -1,0 +1,204 @@
+/* Home walk DOM (STORYBOARD §1). Plates and timing: src/scenes/walk.module.css. */
+
+/* B0 signboard: her name, her colours, real text, never tinted. The board
+   face is DOM too, so at night it stays the brightest thing up top. */
+.board {
+  padding-inline: 4%;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.boardName {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, min(4.4svh, 6.6vw), 3.4rem);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+html[data-dressing="concrete"] .boardName:not(:lang(ne)) {
+  text-transform: lowercase;
+}
+
+/* B2 caption, inside the opening once the shutter is up */
+.caption {
+  align-items: start;
+  padding-top: 6%;
+}
+
+.caption span {
+  background: var(--veil);
+  padding: 0.35rem 0.6rem;
+  max-width: 90%;
+  text-align: center;
+}
+
+/* B0 band, y 470–780 at 390×780, on a flat veil so text holds 7:1 */
+.band {
+  row-gap: 0.7rem;
+  padding-block: 1rem;
+  background: var(--veil);
+  border-top: 1px solid var(--hairline);
+}
+
+.cover {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 7vw, 3.6rem);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+  max-width: 16ch;
+}
+
+html[data-dressing="concrete"] .cover:not(:lang(ne)) {
+  text-transform: lowercase;
+}
+
+.door {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+  min-height: 72px;
+  text-decoration: none;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding-block: 4px;
+}
+
+.thumb {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hairline);
+}
+
+.thumb img {
+  max-height: 64px;
+  width: auto;
+}
+
+.doorText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.doorName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.door:hover .doorName {
+  text-decoration: underline;
+}
+
+.straight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  background: var(--ink);
+  color: var(--ground);
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity var(--t-quick) var(--ease);
+}
+
+.straight:hover {
+  opacity: 0.86;
+}
+
+.cue {
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* held --ground cuts: B5b up close, B6 index */
+.cutBody {
+  row-gap: 1rem;
+  padding-block: 2rem;
+  align-content: center;
+}
+
+.cutTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  line-height: 1.05;
+}
+
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 70vw;
+  gap: var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.strip figure {
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.strip img {
+  height: 340px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* B7 visit card on the veil, lower part of the screen */
+.visit {
+  padding: 1.25rem var(--gutter) 1.5rem;
+  background: var(--veil);
+  border-top: 1px solid var(--hairline);
+}
+
+/* B8 */
+.loopBody {
+  padding-block: 1.25rem;
+  row-gap: 0.5rem;
+  background: var(--veil);
+  border-top: 1px solid var(--hairline);
+}
+
+.loopLine {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  line-height: 1.1;
+  max-width: 22ch;
+}
+
+@media (min-width: 64rem) {
+  /* desktop: the band is a panel bottom-left, so the doorway stays in view */
+  .band {
+    align-self: flex-start;
+    width: min(34rem, 38vw);
+    margin: 0 0 4svh var(--gutter);
+    padding-inline: 1.5rem;
+    border: 1px solid var(--hairline);
+  }
+
+  .visit {
+    align-self: flex-start;
+    width: min(36rem, 44vw);
+    margin: 0 0 4svh var(--gutter);
+    border: 1px solid var(--hairline);
+  }
+
+  .cutBody > * {
+    grid-column: 4 / span 6;
+  }
+}

@@ -1,0 +1,170 @@
+.card {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 34rem;
+}
+
+.figure {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.compact {
+  gap: 0.6rem;
+}
+
+.compact .photo {
+  aspect-ratio: 358 / 160;
+}
+
+.compact .title {
+  font-size: clamp(1.5rem, 6.4vw, 2.4rem);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  line-height: 1.05;
+}
+
+.landmark {
+  color: var(--ink-soft);
+}
+
+.hours {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.hours th,
+.hours td {
+  text-align: left;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--hairline);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.hours th {
+  width: 4.5rem;
+  font-weight: 400;
+}
+
+.actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  border: 1px solid var(--ink);
+  text-decoration: none;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  transition: opacity var(--t-quick) var(--ease);
+}
+
+.actions a:hover {
+  opacity: 0.86;
+}
+
+/* today, by the clock script (html[data-day], 0 = Sunday) */
+:is(
+  html[data-day="0"] .hours tr:nth-child(1),
+  html[data-day="1"] .hours tr:nth-child(2),
+  html[data-day="2"] .hours tr:nth-child(3),
+  html[data-day="3"] .hours tr:nth-child(4),
+  html[data-day="4"] .hours tr:nth-child(5),
+  html[data-day="5"] .hours tr:nth-child(6),
+  html[data-day="6"] .hours tr:nth-child(7)
+) {
+  --bar: var(--earth);
+  font-weight: 600;
+}
+
+:is(
+    html[data-day="0"] .hours tr:nth-child(1),
+    html[data-day="1"] .hours tr:nth-child(2),
+    html[data-day="2"] .hours tr:nth-child(3),
+    html[data-day="3"] .hours tr:nth-child(4),
+    html[data-day="4"] .hours tr:nth-child(5),
+    html[data-day="5"] .hours tr:nth-child(6),
+    html[data-day="6"] .hours tr:nth-child(7)
+  )
+  th {
+  font-weight: 700;
+}
+
+/* the visit page */
+.wide {
+  max-width: none;
+}
+
+/* on a phone the ways to get there come before the week */
+.wide .hours {
+  order: 1;
+}
+
+.wide .hours td:last-child {
+  width: 7.5rem;
+  text-align: right;
+}
+
+.wide .hours td {
+  padding-block: 0.8rem;
+}
+
+.wide .week {
+  position: relative;
+}
+
+.week span {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  translate: 0 -50%;
+  background: var(--bar, var(--ink));
+}
+
+@media (min-width: 64rem) {
+  .wide {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: clamp(3rem, 8vw, 9rem);
+  }
+
+  .wide > * {
+    grid-column: 1;
+  }
+
+  .wide .hours {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  /* with a picture of the shop, the picture takes the wide side and the hours go under the address */
+  .wide .figure {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  .wide .figure ~ .hours {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

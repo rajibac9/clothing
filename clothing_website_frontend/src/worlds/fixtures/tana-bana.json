@@ -1,0 +1,184 @@
+{
+  "host": "tana-bana.test",
+  "brand": {
+    "name": "Tana Bana",
+    "nameNe": "तानाबाना"
+  },
+  "archetype": "traditional",
+  "tokens": {
+    "ground": "#efe9dc",
+    "ink": "#1a1410",
+    "stone": "#73685b",
+    "earth": "#7b2d26"
+  },
+  "story": "b-shutter",
+  "demo": true,
+  "scene": {
+    "dressing": "textile"
+  },
+  "since": null,
+  "coverLine": null,
+  "colophon": "Woven in Tehrathum, sewn in Kathmandu.",
+  "contact": {
+    "whatsapp": "9800000002",
+    "orderChannel": "whatsapp",
+    "email": null,
+    "viber": "9800000003"
+  },
+  "heroPiece": null,
+  "delivery": {
+    "zones": [
+      {
+        "code": "valley",
+        "label": "Kathmandu Valley",
+        "labelNe": "काठमाडौं उपत्यका",
+        "short": "Valley",
+        "fee": "150.00",
+        "eta": "2 days",
+        "cod": true
+      },
+      {
+        "code": "outside",
+        "label": "Rest of Nepal",
+        "labelNe": "नेपालका अरू ठाउँ",
+        "short": "Nepal",
+        "fee": "250.00",
+        "eta": "4–6 days",
+        "cod": true
+      }
+    ]
+  },
+  "policy": {
+    "returnDays": 7,
+    "complaintsPhone": "9800000002"
+  },
+  "locations": [
+    {
+      "code": "ASN",
+      "name": "Asan shop",
+      "street": "Asan Tole",
+      "city": "Kathmandu",
+      "frontage": "shutter",
+      "landmark": null,
+      "shopFrontPhoto": null,
+      "mapUrl": null,
+      "phone": null
+    },
+    {
+      "code": "CVM",
+      "name": "Civil Mall counter",
+      "street": "Sundhara",
+      "city": "Kathmandu",
+      "frontage": "mall",
+      "landmark": "Level 2, Civil Mall",
+      "shopFrontPhoto": null,
+      "mapUrl": null,
+      "phone": null
+    }
+  ],
+  "hours": {
+    "ASN": {
+      "sun": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "mon": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "tue": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "wed": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "thu": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "fri": [
+        [
+          "10:00",
+          "13:00"
+        ],
+        [
+          "14:00",
+          "19:00"
+        ]
+      ],
+      "sat": []
+    },
+    "CVM": {
+      "sun": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "mon": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "tue": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "wed": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "thu": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "fri": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ],
+      "sat": [
+        [
+          "11:00",
+          "20:00"
+        ]
+      ]
+    }
+  },
+  "rooms": {
+    "atelier": {
+      "enabled": true
+    }
+  },
+  "secrets": {
+    "enabled": false
+  },
+  "commerce": {
+    "enabled": true
+  },
+  "legal": {
+    "name": "Tana Bana Textiles (fixture)",
+    "pan": "000000000",
+    "docscpNo": null
+  }
+}

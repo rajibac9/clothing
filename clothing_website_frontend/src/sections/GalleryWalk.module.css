@@ -1,0 +1,633 @@
+/*
+ * The Gallery demo (ADR 0019). Two layouts from one DOM:
+ *
+ * 1. Stacked (default; no-JS, no WebGL, Save-Data): hero, then one bay per
+ *    piece (label + photo), then the closing line. Fully shoppable.
+ * 2. Live ([data-live], set by GalleryEngine): a 100svh stage pinned while
+ *    the walk scrolls by; the room is drawn behind; each print <img> is pinned
+ *    to its frame by an inline matrix3d; the active bay's label shows.
+ *
+ * Phone (narrow or portrait): print on top, the 182 px dock under it (the
+ * plinth face). Desktop: the wall label in the left third, print right.
+ * Type is never laid over the room or a print (law 4): the room is seen
+ * through an arch-shaped window (clip-path set by the engine) beside the
+ * opening type, and closes back into an arch above the closing line.
+ */
+
+/* Newsreader 400, Latin, self-hosted (research/fonts/newsreader.md). An
+   @font-face downloads only when text uses it, so pages that share this CSS
+   chunk but not the Gallery fetch nothing; the preload is emitted by
+   GalleryWalk itself, only where it renders. */
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/newsreader-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* metric-matched to Newsreader, so the swap does not shift layout */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Times New Roman");
+  ascent-override: 69.68%;
+  descent-override: 25.12%;
+  line-gap-override: 0%;
+  size-adjust: 105.48%;
+}
+
+.gallery {
+  /* Newsreader for Latin (one weight, so no faux bold); Nepali falls to the
+     installed serif Devanagari (research/fonts/) */
+  --font-display-serif: "Newsreader", "Newsreader Fallback", "Noto Serif Devanagari", "Kokila", "Devanagari Sangam MN", ui-serif, Georgia, serif;
+  font-synthesis-weight: none;
+  --font-display: var(--font-display-serif);
+  position: relative;
+}
+
+.stage {
+  position: relative;
+  background: var(--ground);
+}
+
+.canvas,
+.rail,
+.snap {
+  display: none;
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  display: grid;
+  align-content: end;
+  min-height: calc(100svh - var(--bar-h));
+  padding: var(--gutter);
+  padding-bottom: 12svh;
+}
+
+.kicker {
+  margin: 0 0 1rem;
+}
+
+.cover {
+  font-family: var(--font-display-serif);
+  font-size: clamp(3rem, 1rem + 6vw, 7.5rem);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.025em;
+}
+
+.coverNe {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display-serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-ne);
+}
+
+.lede {
+  max-width: 24ch;
+  margin: 1.25rem 0 0;
+  font-family: var(--font-display-serif);
+  font-size: var(--fs-lede);
+  line-height: 1.35;
+}
+
+.cue {
+  margin: 2.5rem 0 0;
+}
+
+/* ---------- bays (stacked) ---------- */
+
+.bays {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bay {
+  display: grid;
+  gap: 1.5rem;
+  padding: 8svh 0 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.print {
+  margin: 0 var(--gutter);
+}
+
+.printLink {
+  display: block;
+}
+
+.print img {
+  width: 100%;
+  height: auto;
+}
+
+/* a bay's film plays only in the live walk */
+.clip {
+  display: none;
+}
+
+.label {
+  min-width: 0;
+}
+
+.no,
+.credit {
+  margin: 0;
+  padding: 0 var(--gutter);
+}
+
+.credit {
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+  text-transform: none;
+}
+
+@media (min-width: 64rem) {
+  .bay {
+    grid-template-columns: minmax(18rem, 4fr) 7fr;
+    align-items: center;
+    padding: 8svh var(--gutter);
+  }
+
+  .print {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    margin: 0;
+  }
+
+  .print img {
+    width: auto;
+    max-height: 82svh;
+  }
+
+  .label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .no,
+  .credit {
+    padding: 0;
+  }
+}
+
+/* ---------- outro ---------- */
+
+.outro {
+  padding: 16svh var(--gutter);
+  text-align: center;
+}
+
+.outroLine {
+  margin: 0;
+  font-family: var(--font-display-serif);
+  font-size: var(--fs-title);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.outroLinks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 1.5rem 0 0;
+}
+
+.outroLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* ---------- T0: the baked room, no JS (ADR 0020) ----------
+ * A bay with a still is one screen: the still behind, scaled so its empty
+ * mount is exactly the photo box (--ph × --pw at --px, --py). Still size from
+ * the manifest's frame fractions: height = print height / frame.h. The hero
+ * looks at the first niche through an arch. Nothing covers a print (law 4):
+ * the dock / wall label sits on the room, beside or below the photo.
+ */
+
+.still,
+.t0Window {
+  display: none;
+}
+
+.gallery:not([data-live]) .bay[data-still],
+.gallery:not([data-live]) .t0Window {
+  --fx: var(--fx-phone);
+  --fy: var(--fy-phone);
+  --fw: var(--fw-phone);
+  --fh: var(--fh-phone);
+  --sa: var(--sa-phone);
+}
+
+:global(html):has(.gallery:not([data-live]) .bay[data-still]) {
+  scroll-snap-type: y proximity;
+}
+
+.gallery:not([data-live]) .bay[data-still] {
+  /* phone: the print on top (≥ 546 px on 390×780), the 182 px dock under it.
+     --pa / --pcap: the print's phone shape (path.js phonePrint): a photo wider
+     than 0.67 is cropped, centred, ≤ 6% a side (DESIGN_SYSTEM §4) */
+  --ph: min(70svh, var(--pcap) / var(--pa), 100svh - 182px - 4svh);
+  --pw: calc(var(--ph) * var(--pa));
+  --px: 50%;
+  --py: 2svh;
+  --sh: calc(var(--ph) / var(--fh));
+  position: relative;
+  display: block;
+  height: 100svh;
+  padding: 0;
+  overflow: hidden;
+  border-top: 0;
+  scroll-snap-align: start;
+}
+
+.gallery:not([data-live]) .bay[data-still] .still {
+  display: block;
+  position: absolute;
+  left: calc(var(--px) - var(--pw) / 2 - var(--fx) * var(--sh) * var(--sa));
+  top: calc(var(--py) - var(--fy) * var(--sh));
+  width: calc(var(--sh) * var(--sa));
+  height: var(--sh);
+}
+
+.still img,
+.t0Still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gallery:not([data-live]) .bay[data-still] .print {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--px) - var(--pw) / 2);
+  top: var(--py);
+  width: var(--pw);
+  height: var(--ph);
+  margin: 0;
+}
+
+.gallery:not([data-live]) .bay[data-still] .printLink,
+.gallery:not([data-live]) .bay[data-still] .print img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.gallery:not([data-live]) .bay[data-still] .print img {
+  object-fit: cover;
+}
+
+.gallery:not([data-live]) .bay[data-still] .label {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--ground);
+}
+
+.gallery:not([data-live]) .bay[data-still] .label .no,
+.gallery:not([data-live]) .bay[data-still] .label .credit {
+  display: none;
+}
+
+.gallery[data-t0]:not([data-live]) .hero {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 5svh;
+}
+
+.gallery[data-t0]:not([data-live]) .cue {
+  margin-top: 1.25rem;
+}
+
+.gallery[data-t0]:not([data-live]) .t0Window {
+  display: block;
+  position: absolute;
+  --ww: 84vw;
+  --wh: 40svh;
+  top: 4svh;
+  left: 8vw;
+  width: var(--ww);
+  height: var(--wh);
+  overflow: hidden;
+  /* the arch: a half circle on top, as the live walk's window. (No container
+     query here: Chrome paints nothing inside clip-path + container-type: size.) */
+  clip-path: inset(0 round calc(var(--ww) / 2) calc(var(--ww) / 2) 0 0);
+}
+
+.t0Frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* cover the window with the still, centred */
+  width: max(var(--ww), var(--wh) * var(--sa));
+  height: max(var(--wh), var(--ww) / var(--sa));
+  translate: -50% -50%;
+}
+
+.t0Still {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.t0Print {
+  position: absolute;
+  left: calc(var(--fx) * 100%);
+  top: calc(var(--fy) * 100%);
+  width: calc(var(--fw) * 100%);
+  height: calc(var(--fh) * 100%);
+  object-fit: cover;
+}
+
+/* desktop: the wall label in the left column, the print right of centre */
+@media (min-width: 640px) and (min-aspect-ratio: 4/5) {
+  .gallery:not([data-live]) .bay[data-still],
+  .gallery:not([data-live]) .t0Window {
+    --fx: var(--fx-desk);
+    --fy: var(--fy-desk);
+    --fw: var(--fw-desk);
+    --fh: var(--fh-desk);
+    --sa: var(--sa-desk);
+  }
+
+  .gallery:not([data-live]) .bay[data-still] {
+    --ph: min(72svh, 40vw / var(--a));
+    --pw: calc(var(--ph) * var(--a));
+    --px: 66%;
+    --py: calc(47svh - var(--ph) / 2);
+  }
+
+  .gallery:not([data-live]) .bay[data-still] .label {
+    right: auto;
+    bottom: auto;
+    left: var(--gutter);
+    top: 50%;
+    width: clamp(16rem, 27vw, 25rem);
+    padding: 1.75rem 1.75rem 0;
+    translate: 0 -50%;
+  }
+
+  .gallery:not([data-live]) .bay[data-still] .label .no,
+  .gallery:not([data-live]) .bay[data-still] .label .credit {
+    display: block;
+    padding: 0;
+  }
+
+  .gallery[data-t0]:not([data-live]) .hero {
+    max-width: none;
+    padding-right: 52%;
+    padding-bottom: 12svh;
+  }
+
+  .gallery[data-t0]:not([data-live]) .t0Window {
+    --ww: 41vw;
+    --wh: calc(84svh - var(--bar-h));
+    top: 9svh;
+    left: 52vw;
+  }
+}
+
+/* ---------- live: the 3D walk ---------- */
+
+.gallery[data-live] .still,
+.gallery[data-live] .t0Window {
+  display: none;
+}
+
+.gallery[data-live] .room {
+  position: absolute;
+  inset: 0;
+}
+
+.gallery[data-live] .rail {
+  opacity: calc(1 - var(--hero, 1) - var(--outro, 0));
+}
+
+.gallery[data-live] {
+  height: calc((var(--units) + 1) * 100svh);
+}
+
+:global(html):has(.gallery[data-live]) {
+  scroll-snap-type: y proximity;
+}
+
+.gallery[data-live] .snap {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: calc(var(--at) * 100svh);
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.gallery[data-live] .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.gallery[data-live] .canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--t-slow) var(--ease);
+}
+
+.gallery[data-live][data-ready] .canvas {
+  opacity: 1;
+}
+
+.gallery[data-live] .hero {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  max-width: 46vw;
+  opacity: var(--hero, 1);
+  pointer-events: none;
+}
+
+.gallery[data-live][data-past] .hero {
+  visibility: hidden;
+}
+
+.gallery[data-live] .bays {
+  position: absolute;
+  inset: 0;
+}
+
+.gallery[data-live] .bay {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.gallery[data-live] .print {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(900px * var(--a));
+  height: 900px;
+  margin: 0;
+  transform-origin: 0 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.gallery[data-live] .printLink,
+.gallery[data-live] .print img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.gallery[data-live] .printLink {
+  position: relative;
+}
+
+.gallery[data-live] .print img {
+  object-fit: cover;
+}
+
+/* the film sits exactly on its still and fades in once it is really playing */
+.gallery[data-live] .clip {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+.gallery[data-live] .clip[data-playing] {
+  opacity: 1;
+}
+
+.gallery[data-live] .label {
+  position: absolute;
+  left: var(--gutter);
+  top: 50%;
+  width: clamp(18rem, 27vw, 25rem);
+  padding: 1.75rem 1.75rem 0;
+  background: var(--ground);
+  translate: 0 -50%;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path var(--t-quick) var(--ease),
+    visibility 0s linear var(--t-quick);
+}
+
+.gallery[data-live] .bay[data-on] .label,
+.gallery[data-live] .bay:focus-within .label {
+  clip-path: inset(-8px);
+  visibility: visible;
+  transition:
+    clip-path var(--t-slow) var(--ease),
+    visibility 0s;
+}
+
+.gallery[data-live] .label .no,
+.gallery[data-live] .label .credit {
+  padding: 0;
+}
+
+.gallery[data-live] .outro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9svh;
+  padding: 0 var(--gutter);
+  opacity: var(--outro, 0);
+  visibility: hidden;
+}
+
+.gallery[data-live][data-end] .outro {
+  visibility: visible;
+}
+
+.gallery[data-live] .rail {
+  display: block;
+  position: absolute;
+  right: calc(var(--gutter) / 2);
+  top: 22svh;
+  bottom: 22svh;
+  width: 1px;
+  background: var(--hairline-strong);
+}
+
+.railFill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: top;
+  transform: scaleY(var(--progress, 0));
+}
+
+/* phone: print on top, the dock is the plinth face (STORYBOARD A, phone) */
+@media (max-width: 639px), (max-aspect-ratio: 4/5) {
+  /* the print element takes its phone shape; the room's frame matches it */
+  .gallery[data-live] .print {
+    width: calc(900px * var(--pa));
+  }
+
+  .gallery[data-live] .hero {
+    max-width: none;
+    padding-bottom: 6svh;
+  }
+
+  .gallery[data-live] .cue {
+    margin-top: 1.25rem;
+  }
+
+  .gallery[data-live] .outro {
+    bottom: 12svh;
+  }
+
+  .gallery[data-live] .label {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    padding: 0;
+    translate: none;
+  }
+
+  .gallery[data-live] .label .no,
+  .gallery[data-live] .label .credit {
+    display: none;
+  }
+
+  .gallery[data-live] .rail {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 2px;
+  }
+
+  .gallery[data-live] .railFill {
+    transform-origin: left;
+    transform: scaleX(var(--progress, 0));
+  }
+}

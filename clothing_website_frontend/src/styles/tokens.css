@@ -1,0 +1,102 @@
+/*
+ * Design tokens. The four colours (--ground --ink --stone --earth) are
+ * injected per store by src/app/[site]/layout.jsx from the validated world.
+ * Nothing here may introduce a fifth colour: only color-mix() derivatives.
+ * Reference: docs/DESIGN_SYSTEM.md.
+ */
+:root {
+  /* the store's own four, kept reachable inside a tone (below) */
+  --c-ground: var(--ground);
+  --c-ink: var(--ink);
+  --c-stone: var(--stone);
+  --c-earth: var(--earth);
+
+  /* type */
+  --font-text: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display-condensed: "Arial Narrow", "Roboto Condensed", var(--font-text);
+  --font-display-serif: ui-serif, Georgia, "Noto Serif", "Noto Serif Devanagari", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-display: var(--font-display-condensed);
+
+  --fs-micro: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
+  --fs-small: clamp(0.8125rem, 0.78rem + 0.15vw, 0.9rem);
+  --fs-body: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  --fs-lede: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+  --fs-title: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  --fs-cover: clamp(3rem, 1rem + 9vw, 11rem);
+
+  --lh-tight: 0.92;
+  --lh-text: 1.5;
+  --lh-ne: 1.7;
+
+  /* space and frame */
+  --gutter: clamp(1rem, 3.2vw, 3.75rem);
+  --bar-h: 44px;
+  --tap: 44px;
+  --radius: 0;
+
+  /* motion: 140 / 280 / 900 ms, +1600 ms for thresholds. No bounce. */
+  --t-quick: 140ms;
+  --t-base: 280ms;
+  --t-slow: 900ms;
+  --t-threshold: 1600ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root,
+[data-tone] {
+  /* derived colours: the only others that may exist */
+  --hairline: color-mix(in srgb, var(--ink) 12%, transparent);
+  --hairline-strong: color-mix(in srgb, var(--ink) 28%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 68%, var(--ground));
+  --ink-faint: color-mix(in srgb, var(--ink) 42%, var(--ground));
+  --veil: color-mix(in srgb, var(--ground) 92%, transparent); /* flat, never blurred */
+  --contact-shadow: 0 1px 0 var(--hairline), 0 8px 24px -12px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+/*
+ * The one tone (ADR 0023, 0024): the same page turned over, --ground on --ink,
+ * for the footer (and the bar, outside the Rack). A tone re-points --ground / --ink for
+ * everything inside it, so any component works on it.
+ */
+[data-tone="ink"] {
+  --ground: var(--c-ink);
+  --ink: var(--c-ground);
+  --ink-soft: color-mix(in srgb, var(--ink) 82%, var(--ground));
+  background-color: var(--ground);
+  color: var(--ink);
+}
+
+html[data-dressing="textile"] {
+  --font-display: var(--font-display-serif);
+}
+
+/* The Rack's stores (ADR 0023, 0024): one family everywhere; the one filled colour is the button */
+html[data-story="c-rack"] {
+  --font-text: "Anek", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display: var(--font-text);
+  --font-mono: var(--font-text);
+  --cta: var(--c-stone);
+  --on-cta: var(--c-ground);
+}
+
+/* and the one coloured surface is the footer */
+html[data-story="c-rack"] [data-tone="ink"] {
+  --ground: var(--c-stone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-quick: 0ms;
+    --t-base: 0ms;
+    --t-slow: 0ms;
+    --t-threshold: 0ms;
+  }
+}
+
+/* The bar is a masthead on wide screens (src/sections/SiteBar.module.css). */
+@media (min-width: 52rem) {
+  :root {
+    --bar-h: 60px;
+  }
+}

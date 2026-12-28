@@ -1,0 +1,363 @@
+/*
+ * The walk (STORYBOARD §1, BIBLE §2/§4/§8). Two layouts from one DOM:
+ *
+ * 1. Stacked (default): every block is a section with its plates behind it.
+ *    No-JS without scroll timelines, short screens, older browsers. The
+ *    shutter rests where the clock says (15% open / 0% closed / 0% unknown).
+ *
+ * 2. Story (scroll timelines supported, screen ≥ 560 px tall): every block
+ *    is a pinned 100svh frame held for `--len` screens. The next block
+ *    overlaps the last screen of the one before and stays hidden until its
+ *    top reaches the top of the screen: a hard cut. Snap points fall on
+ *    block starts, so beats land where the storyboard says. `--p` (0–1) is
+ *    the block's pinned progress, driven by its own view timeline. No JS.
+ *
+ * Reduced motion keeps the cuts (not motion) but no plate moves: the shutter
+ * cross-fades open in 200 ms once the engine island marks the block open,
+ * the roof is shown at its final framing, and each cut fades in 200 ms.
+ */
+
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ---------- shared, stacked by default ---------- */
+
+.walk {
+  position: relative;
+}
+
+.block {
+  position: relative;
+  /* blocks overlap in story mode: only a visible frame may take taps */
+  pointer-events: none;
+  --rest: 0;
+  --rise: var(--rest);
+  --q: 1;
+}
+
+.frame {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--ground);
+}
+
+.frame > :not(.stage) {
+  position: relative;
+}
+
+.plate {
+  position: absolute;
+  left: var(--pl);
+  top: var(--pt);
+  width: var(--pw);
+  height: var(--ph);
+  max-width: none;
+}
+
+.plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+/* Real plates (ADR 0016): the picture fills its export window. */
+.fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* The real shutter (P2) stays inside the opening; --clip-h is the opening's
+   height as a share of the frame, so the rise matches the placeholder's. */
+.plateClip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(var(--ci-p));
+  --clip-h: var(--clip-h-p);
+  --clip-w: var(--clip-w-p);
+}
+
+@media (min-width: 64rem) {
+  .plateClip {
+    clip-path: inset(var(--ci-d));
+    --clip-h: var(--clip-h-d);
+    --clip-w: var(--clip-w-d);
+  }
+}
+
+.rib {
+  fill: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.mover {
+  transform: translateY(calc(var(--rise) * -1 * var(--clip-h, 0px)));
+}
+
+/* The fold threshold (BIBLE §10): the same --rise, read as how far each leaf
+   has folded aside from the centre seam (share of its half's width). */
+.mover.foldL {
+  transform: translateX(calc(var(--rise) * -1 * var(--clip-w, 0px)));
+}
+
+.mover.foldR {
+  transform: translateX(calc(var(--rise) * var(--clip-w, 0px)));
+}
+
+.plate[data-motion="push"] {
+  transform: translateY(calc((var(--q) - 1) * var(--push, 0svh)));
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ink) var(--tint, 0%), transparent);
+}
+
+html[data-sky="predawn"] .tint {
+  --tint: var(--tint-predawn);
+}
+
+html[data-sky="evening"] .tint {
+  --tint: var(--tint-evening);
+}
+
+html[data-sky="night"] .tint {
+  --tint: var(--tint-night);
+}
+
+.anchored {
+  position: absolute;
+  left: var(--pl);
+  top: var(--pt);
+  width: var(--pw);
+  height: var(--ph);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* the shutter rests 15% up while the real shop is open */
+html[data-shop="open"] .street,
+html[data-shop="open"] .loop {
+  --rest: 0.15;
+}
+
+.street .frame,
+.roof .frame {
+  min-height: calc(100svh - var(--bar-h));
+  justify-content: flex-end;
+}
+
+.loop .frame {
+  min-height: 60svh;
+  justify-content: flex-end;
+}
+
+.stationBlock .frame {
+  min-height: calc(100svh - var(--bar-h));
+}
+
+.cut .frame {
+  background: var(--ground);
+  justify-content: center;
+}
+
+@media (min-width: 64rem) {
+  .plate,
+  .anchored {
+    left: var(--dl);
+    top: var(--dt);
+    width: var(--dw);
+    height: var(--dh);
+  }
+}
+
+/* ---------- story mode ---------- */
+
+@keyframes fsPin {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+
+/* "on" = unclipped. Hidden blocks are clipped, not visibility:hidden, so
+   their controls stay in the tab order and the accessibility tree, and a
+   clipped box takes no taps. */
+@keyframes fsOn {
+  from,
+  to {
+    clip-path: none;
+  }
+}
+
+@keyframes fsFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-height: 560px) {
+    /* snap only where the walk is (a piece page must not snap its bar away) */
+    html:has(.walk) {
+      scroll-snap-type: y proximity;
+    }
+
+    .walk {
+      margin-top: calc(-1 * var(--bar-h));
+    }
+
+    .block {
+      height: calc((1 + var(--len)) * 100svh);
+      z-index: var(--z);
+      view-timeline: --block block;
+      scroll-snap-align: start;
+    }
+
+    .block + .block {
+      margin-top: -100svh;
+    }
+
+    .frame,
+    .street .frame,
+    .roof .frame,
+    .loop .frame,
+    .stationBlock .frame {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+      clip-path: inset(0 0 100% 0);
+      animation:
+        fsPin linear both,
+        fsOn linear forwards;
+      animation-timeline: --block, --block;
+      animation-range:
+        contain 0% contain 100%,
+        contain -2px cover 100%;
+    }
+
+    .block:first-child .frame,
+    .frame:focus-within {
+      clip-path: none;
+    }
+
+    /* a focused block comes to the front, wherever the scroll is */
+    .block:focus-within {
+      z-index: 100;
+    }
+
+    .frame section {
+      scroll-snap-align: none;
+    }
+
+    /* The cut starts 2 px before the block's top meets the screen's top, so
+       a snap that lands exactly on the boundary never shows a clipped frame. */
+
+    /* B1: 15→100% (open) or 0→100% (closed) over the first part of the block */
+    .street .frame {
+      --span: var(--span-closed);
+      --rise: calc(var(--rest) + (1 - var(--rest)) * min(1, var(--p) / var(--span)));
+    }
+
+    html[data-shop="open"] .street .frame {
+      --span: var(--span-open);
+    }
+
+    /* B8: back down to rest, so the loop closes on the clock */
+    .loop .frame {
+      --rise: calc(1 - (1 - var(--rest)) * var(--p));
+    }
+
+    /* B7: P6 down 39% vh, P5 1.9% vh over the rise, then hold */
+    .roof .frame {
+      --q: min(1, var(--p) / var(--span));
+    }
+
+    /* DOM that waits for the move to finish (B2 caption, B7 visit card) */
+    .after {
+      clip-path: inset(0 0 100% 0);
+      animation: fsOn linear forwards;
+      animation-timeline: --block;
+      animation-range: contain calc(var(--span) * 100%) cover 100%;
+    }
+
+    .street .after {
+      --span: var(--span-closed);
+    }
+
+    html[data-shop="open"] .street .after {
+      --span: var(--span-open);
+    }
+
+    .after:focus-within {
+      clip-path: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .street .frame,
+      .loop .frame {
+        --rise: var(--rest);
+      }
+
+      .roof .frame {
+        --q: 1;
+      }
+
+      .mover {
+        transition: opacity 200ms linear;
+      }
+
+      .street[data-open] .mover {
+        opacity: 0;
+      }
+
+      html[data-engine] .block[data-on]:not(:first-child) .frame {
+        animation:
+          fsPin linear both,
+          fsOn linear forwards,
+          fsFade 200ms linear;
+        animation-timeline: --block, --block, auto;
+        animation-range:
+          contain 0% contain 100%,
+          contain -2px cover 100%,
+          normal;
+      }
+    }
+  }
+}
+
+/* Station bar / rail placeholder: lower edge on railY, centred on the anchor. */
+.bar {
+  position: absolute;
+  left: calc(var(--bx) - var(--bw) / 2);
+  width: var(--bw);
+  top: calc(var(--by) - var(--bh));
+  height: var(--bh);
+  background: color-mix(in srgb, var(--ink) 72%, var(--stone));
+}
+
+@media (min-width: 64rem) {
+  .bar {
+    left: calc(var(--bxd) - var(--bwd) / 2);
+    width: var(--bwd);
+    top: calc(var(--byd) - var(--bhd));
+    height: var(--bhd);
+  }
+}

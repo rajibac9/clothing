@@ -1,0 +1,49 @@
+/* Front | Back (ADR 0029): one box, two halves, the ink slides to the side you see. */
+
+.sides {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+}
+
+.sides[hidden] {
+  display: none;
+}
+
+.sides::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--ink);
+  transition: translate var(--t-base) var(--ease);
+}
+
+.sides:has([data-side-button="back"][aria-pressed="true"])::before {
+  translate: 100%;
+}
+
+.sides button {
+  position: relative;
+  min-width: 4.25rem;
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: color var(--t-base) var(--ease);
+}
+
+.sides button[aria-pressed="true"] {
+  color: var(--ground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sides::before,
+  .sides button {
+    transition: none;
+  }
+}

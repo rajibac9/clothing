@@ -1,0 +1,1367 @@
+{
+ "$comment": "Garment cut-outs for the rail (ADR 0024). Read by scripts/samples/hang.py. `file` is the original in the raw folder; the rest says how to cut it: `w` = width on the 1200x1500 frame, `rot` degrees, `keep`/`erase`/`fill` polygons and `neck` (where the hook meets the hanger) as fractions of the tight crop; `hang` puts a photographed wooden hanger behind it, `clip` a clip hanger above it. `label` rects blur a readable brand; `hole` polygons clear background seen through the hanger (frame px; `dark` = only what is darker). `back` is the same garment photographed from behind, cut the same way (ADR 0029): only ever a real photo of that very piece.",
+ "downloaded": "2026-12-27",
+ "pieces": {
+  "satin-bomber": {
+   "file": "u_Fg15LdqpWrs",
+   "category": "Satin bomber",
+   "w": 930,
+   "erase": [
+    [
+     [
+      0.56,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      0.45
+     ],
+     [
+      0.82,
+      0.33
+     ],
+     [
+      0.745,
+      0.25
+     ],
+     [
+      0.62,
+      0.19
+     ]
+    ]
+   ],
+   "neck": [
+    0.478,
+    0.2
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "Fg15LdqpWrs",
+    "page": "https://unsplash.com/photos/brown-bomber-jacket-on-hanger-Fg15LdqpWrs",
+    "author": "tobiastu",
+    "authorUrl": "https://unsplash.com/@tobiastu",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea"
+   },
+   "label": [
+    [
+     573,
+     389,
+     639,
+     412
+    ]
+   ]
+  },
+  "trucker-denim-jacket": {
+   "file": "u_QRN47la37gw",
+   "category": "Trucker denim jacket",
+   "w": 960,
+   "rot": -5,
+   "neck": [
+    0.55,
+    0.15
+   ],
+   "erase": [
+    [
+     [
+      0.56,
+      0.05
+     ],
+     [
+      1,
+      0.05
+     ],
+     [
+      1,
+      0.3
+     ],
+     [
+      0.75,
+      0.2
+     ],
+     [
+      0.6,
+      0.16
+     ]
+    ]
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "QRN47la37gw",
+    "page": "https://unsplash.com/photos/blue-denim-button-up-jacket-QRN47la37gw",
+    "author": "smokthebikini",
+    "authorUrl": "https://unsplash.com/@smokthebikini",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1611312449408-fcece27cdbb7"
+   },
+   "label": [
+    [
+     501,
+     365,
+     627,
+     451,
+     0.22
+    ]
+   ],
+   "hole": [
+    {
+     "poly": [
+      [
+       605,
+       208
+      ],
+      [
+       658,
+       208
+      ],
+      [
+       658,
+       235
+      ],
+      [
+       615,
+       232
+      ]
+     ],
+     "dark": 0.45
+    }
+   ]
+  },
+  "wool-work-jacket": {
+   "file": "u_gJtwWqMiyUw",
+   "category": "Wool work jacket",
+   "w": 960,
+   "credit": {
+    "source": "Unsplash",
+    "id": "gJtwWqMiyUw",
+    "page": "https://unsplash.com/photos/a-brown-jacket-hanging-on-a-wooden-wall-gJtwWqMiyUw",
+    "author": "tasae34",
+    "authorUrl": "https://unsplash.com/@tasae34",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1649937408746-4d2f603f91c8"
+   }
+  },
+  "navy-linen-shirt": {
+   "file": "u_8UsQoiJLNNQ",
+   "category": "Collarless linen shirt",
+   "w": 880,
+   "credit": {
+    "source": "Unsplash",
+    "id": "8UsQoiJLNNQ",
+    "page": "https://unsplash.com/photos/8UsQoiJLNNQ",
+    "author": "tonnnyj",
+    "authorUrl": "https://unsplash.com/@tonnnyj",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1713881649391-a1c8ddaf83cd"
+   }
+  },
+  "ash-linen-henley": {
+   "file": "u_maHb1ki_X3o",
+   "category": "Notch-neck linen shirt",
+   "w": 880,
+   "credit": {
+    "source": "Unsplash",
+    "id": "maHb1ki_X3o",
+    "page": "https://unsplash.com/photos/maHb1ki_X3o",
+    "author": "tonnnyj",
+    "authorUrl": "https://unsplash.com/@tonnnyj",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1693443688057-85f57b872a3c"
+   }
+  },
+  "cream-linen-henley": {
+   "file": "u_S4f4apZd-hA",
+   "category": "Linen henley shirt",
+   "w": 880,
+   "credit": {
+    "source": "Unsplash",
+    "id": "S4f4apZd-hA",
+    "page": "https://unsplash.com/photos/S4f4apZd-hA",
+    "author": "tonnnyj",
+    "authorUrl": "https://unsplash.com/@tonnnyj",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1713881587420-113c1c43e28a"
+   }
+  },
+  "light-oxford-shirt": {
+   "file": "u_SI7Hmk8MXQU",
+   "category": "Linen band-collar shirt",
+   "w": 880,
+   "credit": {
+    "source": "Unsplash",
+    "id": "SI7Hmk8MXQU",
+    "page": "https://unsplash.com/photos/SI7Hmk8MXQU",
+    "author": "tonnnyj",
+    "authorUrl": "https://unsplash.com/@tonnnyj",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1713881842156-3d9ef36418cc"
+   }
+  },
+  "gathered-linen-shirt": {
+   "file": "u_lziP7ZPtghg",
+   "category": "Gathered linen shirt",
+   "w": 880,
+   "credit": {
+    "source": "Unsplash",
+    "id": "lziP7ZPtghg",
+    "page": "https://unsplash.com/photos/lziP7ZPtghg",
+    "author": "tonnnyj",
+    "authorUrl": "https://unsplash.com/@tonnnyj",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1713881676551-b16f22ce4719"
+   }
+  },
+  "open-camp-shirt": {
+   "file": "u_ve2dwNxZ5Rg",
+   "category": "Short-sleeve shirt",
+   "w": 820,
+   "neck": [
+    0.49,
+    0.192
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "ve2dwNxZ5Rg",
+    "page": "https://unsplash.com/photos/white-polo-shirt-hanged-on-brown-wooden-cabinet-ve2dwNxZ5Rg",
+    "author": "lisanto_",
+    "authorUrl": "https://unsplash.com/@lisanto_",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1621773881532-fe65715b5137"
+   },
+   "label": [
+    [
+     578,
+     294,
+     670,
+     349
+    ]
+   ]
+  },
+  "loopback-hoodie": {
+   "file": "u_kJXGTOY1wLQ",
+   "category": "Loopback hoodie",
+   "w": 930,
+   "keep": [
+    [
+     0.52,
+     0.19
+    ],
+    [
+     0.62,
+     0.19
+    ],
+    [
+     0.68,
+     0.24
+    ],
+    [
+     0.74,
+     0.33
+    ],
+    [
+     0.748,
+     0.5
+    ],
+    [
+     0.764,
+     0.7
+    ],
+    [
+     0.758,
+     0.912
+    ],
+    [
+     0.724,
+     0.915
+    ],
+    [
+     0.717,
+     0.83
+    ],
+    [
+     0.686,
+     0.78
+    ],
+    [
+     0.68,
+     0.88
+    ],
+    [
+     0.44,
+     0.9
+    ],
+    [
+     0.4,
+     0.93
+    ],
+    [
+     0.345,
+     0.93
+    ],
+    [
+     0.352,
+     0.7
+    ],
+    [
+     0.37,
+     0.5
+    ],
+    [
+     0.385,
+     0.32
+    ],
+    [
+     0.46,
+     0.24
+    ]
+   ],
+   "neck": [
+    0.572,
+    0.197
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "kJXGTOY1wLQ",
+    "page": "https://unsplash.com/photos/white-hoodie-and-distressed-jeans-kJXGTOY1wLQ",
+    "author": "mediamodifier",
+    "authorUrl": "https://unsplash.com/@mediamodifier",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1620799140188-3b2a02fd9a77"
+   }
+  },
+  "crewneck-sweatshirt": {
+   "file": "p_1852114",
+   "category": "Crewneck sweatshirt",
+   "w": 800,
+   "hang": 1,
+   "credit": {
+    "source": "Pixabay",
+    "id": 1852114,
+    "page": "https://pixabay.com/photos/isolated-t-shirt-tshirt-t-shirt-1852114/",
+    "author": "sumoncps",
+    "authorUrl": "https://pixabay.com/users/sumoncps-473277/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "oxblood-crewneck": {
+   "file": "p_1852115",
+   "category": "Fine knit crewneck",
+   "w": 800,
+   "hang": 1,
+   "credit": {
+    "source": "Pixabay",
+    "id": 1852115,
+    "page": "https://pixabay.com/photos/isolated-t-shirt-tshirt-t-shirt-1852115/",
+    "author": "sumoncps",
+    "authorUrl": "https://pixabay.com/users/sumoncps-473277/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "navy-ribbed-jumper": {
+   "file": "u_NA9dtyWAFV4",
+   "category": "Ribbed jumper",
+   "w": 900,
+   "rot": -12,
+   "neck": [
+    0.48,
+    0.16
+   ],
+   "erase": [
+    [
+     [
+      0.5,
+      0.0
+     ],
+     [
+      1,
+      0.0
+     ],
+     [
+      1,
+      0.36
+     ],
+     [
+      0.72,
+      0.235
+     ],
+     [
+      0.6,
+      0.18
+     ],
+     [
+      0.52,
+      0.15
+     ]
+    ]
+   ],
+   "fill": [
+    [
+     0.235,
+     0.27
+    ],
+    [
+     0.2,
+     0.34
+    ],
+    [
+     0.168,
+     0.5
+    ],
+    [
+     0.165,
+     0.68
+    ],
+    [
+     0.195,
+     0.8
+    ],
+    [
+     0.212,
+     0.868
+    ],
+    [
+     0.232,
+     0.85
+    ],
+    [
+     0.25,
+     0.7
+    ],
+    [
+     0.28,
+     0.5
+    ],
+    [
+     0.28,
+     0.29
+    ]
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "NA9dtyWAFV4",
+    "page": "https://unsplash.com/photos/black-sweater-on-white-clothes-hanger-NA9dtyWAFV4",
+    "author": "smokthebikini",
+    "authorUrl": "https://unsplash.com/@smokthebikini",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1611312449297-a69dc9c3987b"
+   },
+   "label": [
+    [
+     552,
+     229,
+     638,
+     266
+    ]
+   ]
+  },
+  "chunky-knit-sweater": {
+   "file": "u_nU5cyclcWuA",
+   "category": "Airy knit sweater",
+   "w": 780,
+   "erase": [
+    [
+     [
+      0.6,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      0.27
+     ],
+     [
+      0.74,
+      0.27
+     ],
+     [
+      0.64,
+      0.245
+     ]
+    ],
+    [
+     [
+      0.635,
+      0.24
+     ],
+     [
+      0.7,
+      0.24
+     ],
+     [
+      0.7,
+      0.27
+     ],
+     [
+      0.645,
+      0.268
+     ]
+    ],
+    [
+     [
+      0.42,
+      0.2
+     ],
+     [
+      0.455,
+      0.2
+     ],
+     [
+      0.455,
+      0.235
+     ],
+     [
+      0.42,
+      0.25
+     ]
+    ]
+   ],
+   "neck": [
+    0.515,
+    0.205
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "nU5cyclcWuA",
+    "page": "https://unsplash.com/photos/a-cream-colored-fuzzy-sweater-hanging-on-a-hanger-nU5cyclcWuA",
+    "author": "yuliia_pak",
+    "authorUrl": "https://unsplash.com/@yuliia_pak",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1773747310674-b42a55d72003"
+   },
+   "hole": [
+    {
+     "poly": [
+      [
+       522,
+       291
+      ],
+      [
+       581,
+       275
+      ],
+      [
+       658,
+       291
+      ],
+      [
+       732,
+       352
+      ],
+      [
+       727,
+       391
+      ],
+      [
+       519,
+       391
+      ]
+     ],
+     "dark": 0.52
+    },
+    {
+     "poly": [
+      [
+       581,
+       211
+      ],
+      [
+       604,
+       211
+      ],
+      [
+       604,
+       226
+      ],
+      [
+       581,
+       226
+      ]
+     ]
+    }
+   ]
+  },
+  "fringed-poncho": {
+   "file": "p_2619832",
+   "category": "Fringed knit poncho",
+   "w": 860,
+   "credit": {
+    "source": "Pixabay",
+    "id": 2619832,
+    "page": "https://pixabay.com/photos/clothes-fashion-poncho-hanger-2619832/",
+    "author": "StockSnap",
+    "authorUrl": "https://pixabay.com/users/StockSnap-894430/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "heavy-white-tee": {
+   "file": "u_acn5ERAeSb4",
+   "category": "Heavy white tee",
+   "w": 820,
+   "credit": {
+    "source": "Unsplash",
+    "id": "acn5ERAeSb4",
+    "page": "https://unsplash.com/photos/white-crew-neck-t-shirt-acn5ERAeSb4",
+    "author": "uyk",
+    "authorUrl": "https://unsplash.com/@uyk",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1581655353564-df123a1eb820"
+   },
+   "label": [
+    [
+     575,
+     400,
+     630,
+     437
+    ]
+   ],
+   "hole": [
+    {
+     "poly": [
+      [
+       601,
+       278
+      ],
+      [
+       707,
+       343
+      ],
+      [
+       713,
+       352
+      ],
+      [
+       596,
+       368
+      ],
+      [
+       498,
+       352
+      ],
+      [
+       504,
+       340
+      ]
+     ],
+     "dark": 0.5
+    }
+   ]
+  },
+  "melange-tee": {
+   "file": "u_AqLIkOzWDAk",
+   "category": "Slub tee",
+   "w": 860,
+   "credit": {
+    "source": "Unsplash",
+    "id": "AqLIkOzWDAk",
+    "page": "https://unsplash.com/photos/hanged-grey-shirt-on-white-wall-AqLIkOzWDAk",
+    "author": "cristofer",
+    "authorUrl": "https://unsplash.com/@cristofer",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1564584217132-2271feaeb3c5"
+   },
+   "label": [
+    [
+     573,
+     371,
+     630,
+     403
+    ]
+   ]
+  },
+  "boxy-tee": {
+   "file": "u_iiqg2xbmvk0",
+   "category": "Boxy tee",
+   "w": 900,
+   "neck": [
+    0.323,
+    0.15
+   ],
+   "keep": [
+    [
+     0.2,
+     0.14
+    ],
+    [
+     0.45,
+     0.14
+    ],
+    [
+     0.505,
+     0.235
+    ],
+    [
+     0.53,
+     0.29
+    ],
+    [
+     0.55,
+     0.37
+    ],
+    [
+     0.595,
+     0.487
+    ],
+    [
+     0.53,
+     0.543
+    ],
+    [
+     0.505,
+     0.515
+    ],
+    [
+     0.513,
+     0.55
+    ],
+    [
+     0.513,
+     0.6
+    ],
+    [
+     0.502,
+     0.66
+    ],
+    [
+     0.497,
+     0.75
+    ],
+    [
+     0.494,
+     0.925
+    ],
+    [
+     0.47,
+     0.95
+    ],
+    [
+     0.02,
+     0.95
+    ],
+    [
+     0.02,
+     0.2
+    ]
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "iiqg2xbmvk0",
+    "page": "https://unsplash.com/photos/two-black-crew-neck-shirt-iiqg2xbmvk0",
+    "author": "mohammadsalman",
+    "authorUrl": "https://unsplash.com/@mohammadsalman",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1562135291-7728cc647783"
+   }
+  },
+  "soft-v-neck-tee": {
+   "file": "u_TvL5vIgwiwo",
+   "category": "V-neck tee",
+   "w": 820,
+   "neck": [
+    0.51,
+    0.215
+   ],
+   "erase": [
+    [
+     [
+      0.47,
+      0.876
+     ],
+     [
+      0.57,
+      0.876
+     ],
+     [
+      0.57,
+      1
+     ],
+     [
+      0.47,
+      1
+     ]
+    ],
+    [
+     [
+      0.486,
+      0.262
+     ],
+     [
+      0.534,
+      0.262
+     ],
+     [
+      0.534,
+      0.308
+     ],
+     [
+      0.486,
+      0.308
+     ]
+    ]
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "TvL5vIgwiwo",
+    "page": "https://unsplash.com/photos/white-crew-neck-t-shirt-hanged-on-black-clothes-hanger-TvL5vIgwiwo",
+    "author": "mediamodifier",
+    "authorUrl": "https://unsplash.com/@mediamodifier",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1620799139652-715e4d5b232d"
+   },
+   "label": [
+    [
+     550,
+     386,
+     639,
+     415
+    ]
+   ],
+   "hole": [
+    {
+     "poly": [
+      [
+       573,
+       346
+      ],
+      [
+       625,
+       346
+      ],
+      [
+       625,
+       375
+      ],
+      [
+       573,
+       375
+      ]
+     ],
+     "dark": 0.6
+    }
+   ]
+  },
+  "satin-lapel-blazer": {
+   "file": "u_LkR6zTayf-o",
+   "category": "Satin-lapel blazer",
+   "w": 830,
+   "credit": {
+    "source": "Unsplash",
+    "id": "LkR6zTayf-o",
+    "page": "https://unsplash.com/photos/a-suit-on-a-swinger-LkR6zTayf-o",
+    "author": "vetrivikashviswanathar",
+    "authorUrl": "https://unsplash.com/@vetrivikashviswanathar",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1667283831517-5b747b3c17c8"
+   },
+   "label": [
+    [
+     570,
+     217,
+     645,
+     249
+    ]
+   ]
+  },
+  "unstructured-blazer": {
+   "file": "u__20qvDauzcc",
+   "category": "Unstructured blazer",
+   "w": 830,
+   "credit": {
+    "source": "Unsplash",
+    "id": "_20qvDauzcc",
+    "page": "https://unsplash.com/photos/a-beige-suit-hung-on-a-black-staircase-_20qvDauzcc",
+    "author": "alexandermassph",
+    "authorUrl": "https://unsplash.com/@alexandermassph",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1749096291416-2c5e0f19a815"
+   }
+  },
+  "black-blazer": {
+   "file": "u_VsCBt8j-qg4",
+   "category": "Two-button blazer",
+   "w": 850,
+   "credit": {
+    "source": "Unsplash",
+    "id": "VsCBt8j-qg4",
+    "page": "https://unsplash.com/photos/black-suit-jacket-on-white-plastic-clothes-hanger-VsCBt8j-qg4",
+    "author": "victoriapriessnitz",
+    "authorUrl": "https://unsplash.com/@victoriapriessnitz",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1592343516109-362f7bd871aa"
+   },
+   "label": [
+    [
+     550,
+     220,
+     647,
+     282
+    ],
+    [
+     575,
+     280,
+     633,
+     302
+    ]
+   ]
+  },
+  "pale-grey-blazer": {
+   "file": "u_Hz4u7Hd_VPE",
+   "category": "Summer blazer",
+   "w": 820,
+   "neck": [
+    0.525,
+    0.205
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "Hz4u7Hd_VPE",
+    "page": "https://unsplash.com/photos/a-light-colored-suit-jacket-with-tie-hanging-outdoors-Hz4u7Hd_VPE",
+    "author": "wolfart32",
+    "authorUrl": "https://unsplash.com/@wolfart32",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1761499101317-e32c4ed50b2f"
+   }
+  },
+  "black-shift-dress": {
+   "file": "p_4792212",
+   "category": "Shift dress",
+   "w": 620,
+   "credit": {
+    "source": "Pixabay",
+    "id": 4792212,
+    "page": "https://pixabay.com/photos/dress-black-clothes-fashion-design-4792212/",
+    "author": "Engin_Akyurt",
+    "authorUrl": "https://pixabay.com/users/Engin_Akyurt-3656355/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "long-linen-dress": {
+   "file": "u_P7PTwHhtfsw",
+   "category": "Long column dress",
+   "w": 560,
+   "credit": {
+    "source": "Unsplash",
+    "id": "P7PTwHhtfsw",
+    "page": "https://unsplash.com/photos/a-white-dress-hanging-on-a-clothes-rack-P7PTwHhtfsw",
+    "author": "nguyentrungnguyen",
+    "authorUrl": "https://unsplash.com/@nguyentrungnguyen",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1687226426419-8b06d1cb8f41"
+   },
+   "hole": [
+    {
+     "poly": [
+      [
+       538,
+       298
+      ],
+      [
+       565,
+       269
+      ],
+      [
+       601,
+       254
+      ],
+      [
+       639,
+       266
+      ],
+      [
+       668,
+       294
+      ],
+      [
+       642,
+       322
+      ],
+      [
+       601,
+       332
+      ],
+      [
+       562,
+       323
+      ]
+     ]
+    }
+   ]
+  },
+  "terry-playsuit": {
+   "file": "u_7tDTX5PU5mw",
+   "category": "Terry playsuit",
+   "w": 660,
+   "erase": [
+    [
+     [
+      0,
+      0.905
+     ],
+     [
+      1,
+      0.905
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   ],
+   "neck": [
+    0.53,
+    0.105
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "7tDTX5PU5mw",
+    "page": "https://unsplash.com/photos/a-green-dress-hanging-on-a-clothes-rack-7tDTX5PU5mw",
+    "author": "nellie_adamyan",
+    "authorUrl": "https://unsplash.com/@nellie_adamyan",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1724891793770-49b41a5c9731"
+   },
+   "hole": [
+    {
+     "poly": [
+      [
+       608,
+       211
+      ],
+      [
+       661,
+       211
+      ],
+      [
+       661,
+       229
+      ],
+      [
+       621,
+       232
+      ]
+     ],
+     "dark": 0.45
+    }
+   ]
+  },
+  "straight-jeans": {
+   "file": "p_2799490",
+   "category": "Straight jeans",
+   "w": 520,
+   "credit": {
+    "source": "Pixabay",
+    "id": 2799490,
+    "page": "https://pixabay.com/photos/woman-jeans-fashion-clothing-2799490/",
+    "author": "Marlon_Delibasic",
+    "authorUrl": "https://pixabay.com/users/Marlon_Delibasic-2105117/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   },
+   "label": [
+    [
+     590,
+     285,
+     661,
+     318
+    ]
+   ]
+  },
+  "slim-indigo-jeans": {
+   "file": "p_2799489",
+   "category": "Slim jeans",
+   "w": 480,
+   "credit": {
+    "source": "Pixabay",
+    "id": 2799489,
+    "page": "https://pixabay.com/photos/woman-jeans-fashion-clothing-2799489/",
+    "author": "Marlon_Delibasic",
+    "authorUrl": "https://pixabay.com/users/Marlon_Delibasic-2105117/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   },
+   "label": [
+    [
+     570,
+     288,
+     648,
+     320
+    ]
+   ]
+  },
+  "navy-trousers": {
+   "file": "p_2685231",
+   "category": "Pressed trousers",
+   "w": 480,
+   "clip": 1,
+   "credit": {
+    "source": "Pixabay",
+    "id": 2685231,
+    "page": "https://pixabay.com/photos/trousers-clothing-mens-pants-2685231/",
+    "author": "clangs",
+    "authorUrl": "https://pixabay.com/users/clangs-825633/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "flannel-check-jacket": {
+   "file": "u_-M_hSW-KnWY",
+   "category": "Flannel check jacket",
+   "w": 860,
+   "neck": [
+    0.545,
+    0.05
+   ],
+   "erase": [
+    [
+     [
+      0.36,
+      0.9
+     ],
+     [
+      0.44,
+      0.893
+     ],
+     [
+      0.5,
+      0.877
+     ],
+     [
+      0.56,
+      0.877
+     ],
+     [
+      0.64,
+      0.892
+     ],
+     [
+      0.64,
+      1
+     ],
+     [
+      0.36,
+      1
+     ]
+    ]
+   ],
+   "credit": {
+    "source": "Unsplash",
+    "id": "-M_hSW-KnWY",
+    "page": "https://unsplash.com/photos/-M_hSW-KnWY",
+    "author": "rapitaihor",
+    "authorUrl": "https://unsplash.com/@rapitaihor",
+    "licence": "Unsplash License",
+    "licenceUrl": "https://unsplash.com/license",
+    "image": "https://images.unsplash.com/photo-1687275160744-ef140bf5529c"
+   },
+   "label": [
+    [
+     593,
+     318,
+     661,
+     349
+    ]
+   ]
+  },
+  "leather-biker-jacket": {
+   "file": "w_biker_front",
+   "category": "Leather biker jacket",
+   "w": 900,
+   "credit": {
+    "source": "Wikimedia Commons",
+    "id": "Women_Bomber_Jacket_Front.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Women_Bomber_Jacket_Front.jpg",
+    "author": "Cici water",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Cici_water",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "backPage": "https://commons.wikimedia.org/wiki/File:Women_Bomber_Jacket_Back.jpg"
+   },
+   "back": {
+    "file": "w_biker_back",
+    "w": 900
+   },
+   "label": [
+    [
+     532,
+     374,
+     640,
+     440
+    ]
+   ]
+  },
+  "shearling-coat": {
+   "file": "w_shear_front",
+   "category": "Shearling coat",
+   "w": 860,
+   "credit": {
+    "source": "Wikimedia Commons",
+    "id": "Shearling_Coat_for_Men_Front2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Shearling_Coat_for_Men_Front2.jpg",
+    "author": "Cici water",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Cici_water",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "backPage": "https://commons.wikimedia.org/wiki/File:Shearling_Coat_for_Men_Back.jpg"
+   },
+   "back": {
+    "file": "w_shear_back",
+    "w": 860,
+    "fill": [
+     [
+      0.17,
+      0.85
+     ],
+     [
+      0.165,
+      0.89
+     ],
+     [
+      0.158,
+      0.94
+     ],
+     [
+      0.156,
+      0.972
+     ],
+     [
+      0.16,
+      1
+     ],
+     [
+      0.318,
+      1
+     ],
+     [
+      0.35,
+      0.958
+     ],
+     [
+      0.415,
+      0.932
+     ],
+     [
+      0.478,
+      0.958
+     ],
+     [
+      0.5,
+      1
+     ],
+     [
+      0.752,
+      1
+     ],
+     [
+      0.756,
+      0.95
+     ],
+     [
+      0.74,
+      0.85
+     ]
+    ]
+   }
+  },
+  "oxblood-leather-coat": {
+   "file": "w_coat_front",
+   "category": "Leather coat",
+   "w": 860,
+   "credit": {
+    "source": "Wikimedia Commons",
+    "id": "Shearling_Leather_Coat_Front2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Shearling_Leather_Coat_Front2.jpg",
+    "author": "Cici water",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Cici_water",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "backPage": "https://commons.wikimedia.org/wiki/File:Shearling_Leather_Coat_Back.jpg"
+   },
+   "back": {
+    "file": "w_coat_back",
+    "w": 815,
+    "neck": [
+     0.487,
+     0.052
+    ]
+   },
+   "neck": [
+    0.53,
+    0.055
+   ],
+   "hole": [
+    {
+     "poly": [
+      [
+       423,
+       351
+      ],
+      [
+       443,
+       336
+      ],
+      [
+       470,
+       318
+      ],
+      [
+       490,
+       318
+      ],
+      [
+       488,
+       330
+      ],
+      [
+       474,
+       342
+      ],
+      [
+       448,
+       352
+      ],
+      [
+       437,
+       357
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

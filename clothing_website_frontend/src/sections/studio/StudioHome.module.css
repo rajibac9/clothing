@@ -1,0 +1,592 @@
+/*
+ * The Studio (ADR 0021). Law 3 is relaxed here only: soft gradients, glass
+ * panels, rounded corners and soft shadows are allowed. Law 2 still holds
+ * (the four tokens and color-mix only) and law 4 still holds (photos are
+ * never tinted, filtered or covered: captions sit under them).
+ */
+
+.studio {
+  --serif: var(--studio-display), ui-serif, Georgia, "Noto Serif Devanagari", serif;
+  --sans: var(--studio-text), ui-sans-serif, system-ui, "Noto Sans Devanagari", sans-serif;
+  --r-lg: 28px;
+  --r-md: 18px;
+  --r-pill: 999px;
+  --lift: 0 40px 80px -40px color-mix(in srgb, var(--ink) 45%, transparent),
+    0 12px 24px -12px color-mix(in srgb, var(--ink) 25%, transparent);
+  --glass: color-mix(in srgb, var(--ground) 62%, transparent);
+  --glass-line: color-mix(in srgb, var(--ground) 70%, var(--ink) 8%);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-display: var(--serif);
+  position: relative;
+  overflow-x: clip;
+  font-family: var(--sans);
+}
+
+/* soft light on the paper, behind everything */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(60vw 50vh at 85% 0%, color-mix(in srgb, var(--earth) 16%, transparent), transparent 70%),
+    radial-gradient(50vw 60vh at 0% 60%, color-mix(in srgb, var(--stone) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--ground), color-mix(in srgb, var(--ground) 88%, var(--stone)));
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.canvas canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.studio section {
+  position: relative;
+  padding: clamp(5rem, 12vh, 9rem) var(--gutter);
+}
+
+/* ---------- shared pieces ---------- */
+
+.photo {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ground) 80%, var(--stone));
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--t-slow) var(--ease-out);
+}
+
+.studio a:hover > .photo img,
+.photo:hover img {
+  transform: scale(1.04);
+}
+
+.noPhoto {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+}
+
+.studio [data-tilt] {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform var(--t-base) var(--ease-out);
+  will-change: transform;
+}
+
+.kicker {
+  margin: 0 0 0.75rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--ink) 60%, var(--earth)); /* small text: readable whatever the accent (ADR 0023) */
+}
+
+.title {
+  max-width: 18ch;
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 1.2rem + 4.4vw, 5.5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.title em,
+.statement em,
+.italic {
+  font-style: italic;
+  color: color-mix(in oklch, var(--ink) 60%, var(--earth)); /* small text: readable whatever the accent (ADR 0023) */
+}
+
+.head {
+  margin-bottom: clamp(2rem, 5vh, 3.5rem);
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--glass-line);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  min-height: calc(100svh - var(--bar-h));
+}
+
+.heroText {
+  position: relative;
+  z-index: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-line);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--earth);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--earth) 22%, transparent);
+}
+
+.display {
+  font-family: var(--serif);
+  font-size: clamp(4rem, 1rem + 11vw, 12.5rem);
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+
+.word {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.word > span {
+  display: inline-block;
+}
+
+.ne {
+  margin: 1rem 0 0;
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-ne);
+}
+
+.lede {
+  max-width: 34ch;
+  margin: 1.25rem 0 0;
+  font-size: var(--fs-lede);
+  line-height: 1.45;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2.25rem 0 0;
+}
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0 1.6rem;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform var(--t-base) var(--ease-out),
+    background-color var(--t-base) var(--ease-out);
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: var(--lift);
+}
+
+.primary:hover {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--ink) 85%, var(--earth));
+}
+
+.ghost {
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ghost:hover {
+  transform: translateY(-2px);
+}
+
+.heroCard {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 30rem);
+  border-radius: var(--r-lg);
+  box-shadow: var(--lift);
+}
+
+.heroCard .photo {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.heroCard figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-top: 0;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+.cardName {
+  font-weight: 700;
+}
+
+/* ---------- the edit ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  grid-template-rows: auto auto;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile[data-size="big"] {
+  grid-row: 1 / 3;
+}
+
+.tile[data-size="big"] .photo {
+  aspect-ratio: 4 / 5;
+}
+
+.tile[data-size="small"] .photo {
+  aspect-ratio: 16 / 10;
+}
+
+.tileLink {
+  display: block;
+  padding: 0.6rem;
+  border-radius: calc(var(--r-md) + 0.6rem);
+  text-decoration: none;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--lift);
+}
+
+.tileCap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.9rem 0.5rem 0.4rem;
+}
+
+.tileName {
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 1rem + 1.4vw, 2.4rem);
+  line-height: 1;
+}
+
+.count {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- rail ---------- */
+
+.rail {
+  display: flex;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 1rem var(--gutter) 4rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+}
+
+.rail:focus-visible {
+  outline-offset: -4px;
+}
+
+.railItem {
+  flex: 0 0 clamp(14rem, 22vw, 19rem);
+  scroll-snap-align: start;
+}
+
+/* not an identical grid: the rail steps like clothes on hangers */
+.railItem[data-step="1"] {
+  margin-top: 2.5rem;
+}
+
+.railItem[data-step="2"] {
+  margin-top: 1.25rem;
+}
+
+.card {
+  display: block;
+  padding: 0.5rem;
+  border-radius: calc(var(--r-md) + 0.5rem);
+  text-decoration: none;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--lift);
+}
+
+.card .photo {
+  aspect-ratio: 3 / 4;
+}
+
+.cardCap {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem 0.5rem 0.4rem;
+}
+
+/* ---------- spotlight ---------- */
+
+.spot {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.spotPhoto {
+  margin: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--lift);
+}
+
+.spotPhoto .photo {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-lg);
+}
+
+.dockCard {
+  margin-top: 1.75rem;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--lift);
+}
+
+.dockCard form {
+  height: auto;
+  grid-template-rows: none;
+  row-gap: 1rem;
+  padding: 1.5rem;
+  border-top: 0;
+  background: transparent;
+}
+
+/* the title above already names the piece */
+.dockCard form > div:first-child {
+  display: none;
+}
+
+.dockCard button,
+.dockCard a {
+  border-radius: var(--r-pill);
+}
+
+.dockCard label > span {
+  border-radius: 12px;
+}
+
+.fabric {
+  margin: 0.75rem 0 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.glassPanel h2 {
+  font-family: var(--serif);
+  font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.glassPanel a {
+  border-radius: var(--r-pill);
+}
+
+/* ---------- story ---------- */
+
+.story {
+  text-align: center;
+}
+
+.statement {
+  max-width: 16ch;
+  margin: 0 auto;
+  font-family: var(--serif);
+  font-size: clamp(3rem, 1rem + 7vw, 8.5rem);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 12rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-line);
+}
+
+.stats strong {
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
+  font-weight: 400;
+  line-height: 1;
+  color: color-mix(in oklch, var(--ink) 60%, var(--earth)); /* small text: readable whatever the accent (ADR 0023) */
+}
+
+/* ---------- visit ---------- */
+
+.visit {
+  display: grid;
+  place-items: center;
+}
+
+.glassPanel {
+  width: min(100%, 44rem);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--lift);
+}
+
+/* ---------- motion (JS on, motion allowed) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio[data-js] [data-reveal] {
+    opacity: 0;
+    translate: 0 48px;
+    transition:
+      opacity var(--t-slow) var(--ease-out),
+      translate 1.2s var(--ease-out);
+  }
+
+  .studio[data-js] [data-reveal][data-in] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .studio[data-js] .word > span {
+    translate: 0 110%;
+    animation: rise 1.2s var(--ease-out) forwards;
+    animation-delay: calc(120ms + var(--i) * 140ms);
+  }
+
+  .railItem[data-reveal]:nth-child(n) {
+    transition-delay: calc(var(--d, 0) * 1ms);
+  }
+}
+
+@keyframes rise {
+  to {
+    translate: 0 0;
+  }
+}
+
+/* ---------- phone ---------- */
+
+@media (max-width: 52rem) {
+  .hero,
+  .spot {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding-top: 3rem;
+  }
+
+  .heroCard {
+    width: min(100%, 24rem);
+  }
+
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .tile[data-size="big"] {
+    grid-row: auto;
+  }
+
+  .tile[data-size] .photo {
+    aspect-ratio: 4 / 5;
+  }
+
+  .railItem {
+    flex-basis: 72vw;
+  }
+
+  .dockCard form {
+    padding: 1.25rem;
+  }
+}

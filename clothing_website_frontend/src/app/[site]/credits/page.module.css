@@ -1,0 +1,35 @@
+.credits {
+  row-gap: 1.25rem;
+  padding-block: 2rem 3rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  line-height: 1.05;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media (min-width: 64rem) {
+  .credits > * {
+    grid-column: 3 / span 8;
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "host": "kalo-dhaago.test",
+  "brand": {
+    "name": "Kalo Dhaago",
+    "nameNe": "कालो धागो"
+  },
+  "archetype": "streetwear",
+  "tokens": {
+    "ground": "#e2e3de",
+    "ink": "#161d1a",
+    "stone": "#1f4d3d",
+    "earth": "#c8452b"
+  },
+  "story": "c-rack",
+  "demo": true,
+  "scene": {
+    "dressing": "concrete",
+    "shutterPaint": "bare"
+  },
+  "since": {
+    "ad": 2019,
+    "bs": 2076
+  },
+  "coverLine": null,
+  "contact": {
+    "whatsapp": "+977 980-0000001",
+    "orderChannel": "whatsapp",
+    "email": "hello@kalo-dhaago.test",
+    "viber": null
+  },
+  "heroPiece": "leather-biker-jacket",
+  "delivery": {
+    "zones": [
+      {
+        "code": "valley",
+        "label": "Kathmandu Valley",
+        "labelNe": "काठमाडौं उपत्यका",
+        "short": "Valley",
+        "fee": "100.00",
+        "eta": "1–2 days",
+        "cod": true
+      },
+      {
+        "code": "outside",
+        "label": "Outside the Valley",
+        "labelNe": "उपत्यका बाहिर",
+        "short": "Outside",
+        "fee": "200.00",
+        "eta": "3–5 days",
+        "cod": false
+      }
+    ]
+  },
+  "policy": {
+    "returnDays": 7,
+    "complaintsPhone": "+977 980-0000001"
+  },
+  "locations": [
+    {
+      "code": "JHM",
+      "name": "Jhamsikhel shop",
+      "street": "Jhamsikhel Road",
+      "city": "Lalitpur",
+      "frontage": "shutter",
+      "landmark": "Opposite the bakery",
+      "shopFrontPhoto": null,
+      "mapUrl": null,
+      "phone": null
+    }
+  ],
+  "hours": {
+    "JHM": {
+      "sun": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "mon": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "tue": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "wed": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "thu": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "fri": [
+        [
+          "10:00",
+          "19:30"
+        ]
+      ],
+      "sat": [
+        [
+          "11:00",
+          "18:00"
+        ]
+      ]
+    }
+  },
+  "rooms": {
+    "atelier": {
+      "enabled": false
+    }
+  },
+  "secrets": {
+    "enabled": false
+  },
+  "commerce": {
+    "enabled": true
+  },
+  "legal": {
+    "name": "Kalo Dhaago Pvt. Ltd. (fixture)",
+    "pan": "000000000",
+    "docscpNo": null
+  }
+}

@@ -1,0 +1,109 @@
+/* The Rack as home (ADR 0023, 0024): the list of kinds and the closing band. */
+
+/* stays at the top as you walk; the rails stop just under it */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  height: calc(var(--tap) + 1px); /* a full target above its hairline */
+  border-bottom: 1px solid var(--hairline);
+  background: var(--ground);
+}
+
+.row {
+  position: relative;
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline: calc(var(--gutter) - 1.1rem);
+}
+
+.tab {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding-inline: 1.1rem;
+  font-size: var(--fs-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* the rail you are at; inside the row, which clips what hangs below it */
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 0;
+  height: 2px;
+  background: var(--earth);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.tab[aria-current]::after {
+  transform: none;
+}
+
+/* the bag, once the shop's bar is out of sight */
+.carried {
+  display: none;
+}
+
+.tabs[data-stuck] .carried {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: var(--tap);
+  padding-inline: 0.75rem var(--gutter);
+  border-left: 1px solid var(--hairline);
+  text-decoration: none;
+}
+
+.count {
+  min-width: 1.1rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.tab:hover {
+  text-decoration: underline;
+}
+
+.tab:focus-visible {
+  outline-offset: -5px;
+}
+
+.end {
+  display: grid;
+  gap: 3.5rem;
+  padding: clamp(3rem, 9vh, 6rem) var(--gutter);
+  border-top: 1px solid var(--hairline);
+}
+
+.delivery {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+  max-width: 44rem;
+  overflow-x: auto;
+}
+
+.title {
+  font-size: var(--fs-title);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 64rem) {
+  .end {
+    grid-template-columns: 7fr 5fr;
+    gap: 6vw;
+  }
+}

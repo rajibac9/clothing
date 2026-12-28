@@ -1,0 +1,643 @@
+/*
+ * A rail of the Rack (ADR 0022–0024). One perspective: every hook sits on the line
+ * from the front hook (--xa, --ya) to the vanishing point --run away, at the
+ * garment's own scale (--s, from src/scenes/rack/path.js). The engine writes
+ * --s, --turn, --sway and --part; everything about layout lives here, so the
+ * server's first frame and the moving rail are the same picture. The engine
+ * works in "rail space"; --dir mirrors it for a rail that runs to the left.
+ * cloth.js reads the same numbers, so its 3D rail lands on this one.
+ *
+ * Law 3 exceptions, both light rather than decoration: the wall's one soft pool
+ * of daylight, and the round of the steel bar.
+ */
+
+/* not inherited: moving a garment restyles that garment only, not its drawing */
+@property --s {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --turn {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --sway {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --pitch {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --part {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.rack {
+  --font-rack: "Anek", var(--font-text);
+  /* desktop: the front garment in the left third, the tag right (mirrored by data-side) */
+  --dir: 1;
+  --lead: 30; /* front hook, from the rail's near edge (cqw) */
+  --run: 54; /* from there to the vanishing point (cqw) */
+  --xa: var(--lead);
+  --slope: 7deg;
+  --gh: min(92cqh, 60cqw);
+  --gw: calc(var(--gh) * 0.8);
+  --ya: calc(3cqh + var(--gh) * 0.06);
+  --rod: calc(var(--gh) * 0.0145);
+  --tag-w: clamp(19.5rem, 24cqw, 24rem);
+  --tag-at: min(71cqw, calc(100cqw - var(--gutter) - var(--tag-w)));
+  position: relative;
+  container-type: size;
+  height: calc(100svh - var(--bar-h) - var(--tap) - 1px);
+  min-height: 34rem;
+  overflow: clip;
+  scroll-margin-top: calc(var(--tap) + 1px); /* under the kinds, which stay on top */
+  content-visibility: auto; /* rails you haven't reached cost nothing */
+  touch-action: pan-y; /* sideways is the rail's, vertical is always the page's */
+  font-family: var(--font-rack);
+  /* one wall: every edge is the same tone, so two rails meet without a seam */
+  background-image: radial-gradient(
+    78cqw 50cqh at calc(var(--xa) * 1cqw) 50%,
+    var(--ground) 20%,
+    color-mix(in oklab, var(--ground) 95%, var(--ink)) 100%
+  );
+}
+
+.rack[data-side="right"] {
+  --dir: -1;
+  --xa: calc(100 - var(--lead));
+}
+
+.rack[data-live] {
+  cursor: grab;
+}
+
+.rack[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- the kind of clothes, by name, over the shop ---------- */
+
+.lettering,
+.also {
+  position: absolute;
+  z-index: 150;
+  left: var(--tag-at);
+  margin: 0;
+}
+
+.lettering {
+  top: 5cqh;
+  font-size: clamp(1.5rem, 2cqw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* pieces of this kind with no cut-out photo yet */
+.also {
+  top: calc(5cqh + clamp(1.5rem, 2cqw, 2.1rem) * 1.1 + 0.35rem);
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+.rack[data-side="right"] .lettering,
+.rack[data-side="right"] .also {
+  left: auto;
+  right: var(--tag-at);
+  width: var(--tag-w);
+}
+
+.also a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+
+/* ---------- the rail ---------- */
+
+/* the rod runs along the line through every hook; it tapers with distance */
+.rod {
+  --before: calc(var(--lead) * 1cqw + 4cqw);
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--xa) * 1cqw);
+  top: var(--ya);
+  width: calc(var(--before) + var(--run) * 0.62cqw);
+  height: var(--rod);
+  margin: calc(var(--rod) * -0.5) 0 0 calc(var(--before) * -1);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--ink) 82%, var(--ground)),
+    color-mix(in srgb, var(--ink) 38%, var(--ground)) 28%,
+    var(--ink) 52%,
+    color-mix(in srgb, var(--ink) 92%, var(--ground)) 88%,
+    var(--ink)
+  );
+  clip-path: polygon(0 0, 100% 34%, 100% 66%, 0 100%);
+  transform: scaleX(var(--dir)) rotate(var(--slope));
+  transform-origin: var(--before) 50%;
+}
+
+.hang {
+  --away: calc((1 - var(--s)) * var(--run) * 1cqw); /* how far down the rail */
+  --x: calc(var(--xa) * 1cqw + var(--dir) * (var(--away) + var(--part) * 1cqw));
+  --y: calc(var(--ya) + var(--away) * tan(var(--slope)));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--gw);
+  height: var(--gh);
+  transform-origin: 50% 6%; /* the hook */
+  transform: translate3d(calc(var(--x) - 50%), calc(var(--y) - 6%), 0) scale(var(--s))
+    perspective(1500px) rotateZ(calc(var(--dir) * var(--sway) * 1deg)) rotateY(calc(var(--dir) * var(--turn) * 1deg))
+    rotateX(calc(var(--pitch) * -1deg));
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hang:focus-visible {
+  outline-offset: -4px;
+}
+
+.drop {
+  display: block;
+  height: 100%;
+  position: relative;
+}
+
+.cast {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+
+/* no shadow file with the cut-out: a tiny copy of it, whose own upscaling is the blur */
+.made {
+  background: color-mix(in srgb, var(--ink) 26%, transparent);
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  translate: 2.5% 1.5%;
+}
+
+.cut {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* the same rail in 3D (src/scenes/rack/cloth.js), laid exactly over this one */
+.rack > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rack:not([data-cloth]) > canvas {
+  display: none;
+}
+
+.rack[data-cloth] .cut,
+.rack[data-cloth] .cast,
+.rack[data-cloth] .rod {
+  opacity: 0;
+}
+
+/* a piece with no cut-out: its photo as a print, clipped to the bar */
+.print {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 9%;
+  height: 72%;
+  padding: 2.4% 2.4% 9%;
+  background: var(--ground);
+  box-shadow: var(--contact-shadow);
+}
+
+.print::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 7px);
+  top: -5%;
+  width: 14px;
+  height: 7.5%;
+  background: var(--ink);
+}
+
+.print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coming {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--ground);
+  font-size: var(--fs-lede);
+}
+
+/* the far end hangs from the ceiling on a wire */
+.stay {
+  --at: 0.6;
+  position: absolute;
+  z-index: 0;
+  left: calc((var(--xa) + var(--dir) * var(--run) * var(--at)) * 1cqw);
+  top: 0;
+  width: 1px;
+  height: calc(var(--ya) + var(--at) * var(--run) * 1cqw * tan(var(--slope)));
+  background: var(--ink);
+}
+
+/* ---------- the shop, on the wall beside the clothes ---------- */
+
+.tag {
+  position: absolute;
+  z-index: 200;
+  left: var(--tag-at);
+  top: 0;
+  bottom: 4rem;
+  width: var(--tag-w);
+  display: grid;
+  align-content: center;
+}
+
+.rack[data-side="right"] .tag {
+  left: auto;
+  right: var(--tag-at);
+}
+
+/* off the page until its garment is in front: no stock call or font before then */
+.piece:not([data-on]) .tag {
+  display: none;
+}
+
+.card {
+  --dock-bg: none;
+  --dock-pad: 0.75rem 0 0;
+  --dock-gap: 1.1rem;
+  --dock-act: auto 1fr;
+  --dock-btn: 0.9rem;
+  --dock-name: clamp(2rem, 3cqw, 3.1rem);
+}
+
+.index {
+  display: flex;
+  gap: 1rem;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* ---------- Front | Back, under the garment it turns ---------- */
+
+.sides {
+  position: absolute;
+  z-index: 210;
+  left: var(--gutter);
+  bottom: 2cqh;
+}
+
+.rack[data-side="right"] .sides {
+  left: auto;
+  right: var(--gutter);
+}
+
+.rack:not([data-live]) .sides,
+.piece:not([data-on]) .sides {
+  visibility: hidden;
+}
+
+/* ---------- stepping: a line with a mark per piece ---------- */
+
+.controls {
+  position: absolute;
+  z-index: 210;
+  left: var(--tag-at);
+  bottom: 2cqh;
+  width: var(--tag-w);
+  display: flex;
+  align-items: center;
+}
+
+.rack[data-side="right"] .controls {
+  left: auto;
+  right: var(--tag-at);
+}
+
+.rack:not([data-live]) .controls {
+  visibility: hidden;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.step:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.knots {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.knots::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--hairline-strong);
+}
+
+.knot {
+  position: relative;
+  flex: 1 1 44px;
+  min-width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.knot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  margin: -9px 0 0 -1px;
+  background: var(--ink);
+  transform: scaleY(0.4);
+  transition: transform var(--t-base) var(--ease);
+}
+
+.knot:hover::before {
+  transform: scaleY(0.8);
+}
+
+.knot[aria-current]::before {
+  background: var(--earth);
+  transform: scale(2, 1);
+}
+
+/* ---------- arriving: the rod slides in, garments drop onto it ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .rod {
+    animation: run 600ms var(--ease) backwards;
+  }
+
+  .drop {
+    animation: drop 620ms cubic-bezier(0.22, 0.8, 0.3, 1) calc(260ms + var(--n) * 60ms) backwards;
+  }
+
+  .piece[data-on] .card {
+    animation: arrive 700ms var(--ease) 520ms backwards;
+  }
+
+  .rack[data-live] .piece[data-on] .card {
+    animation: none;
+  }
+}
+
+@keyframes run {
+  from {
+    clip-path: polygon(0 0, 0 34%, 0 66%, 0 100%);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-7%);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- phone and portrait: name, rail, shop, stacked ---------- */
+
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .rack {
+    --head: 3rem;
+    --tag-h: 13.9rem;
+    --lead: 43;
+    --run: 85;
+    --slope: 8deg;
+    --gh: min(calc(100cqh - var(--head) - var(--tag-h) - 3.6rem), 118cqw);
+    --ya: calc(var(--head) + var(--gh) * 0.06);
+    min-height: 34rem;
+  }
+
+  .stay {
+    display: none;
+  }
+
+  .lettering {
+    top: 0.7rem;
+    left: var(--gutter);
+    font-size: 1.6rem;
+  }
+
+  .rack[data-side="right"] .lettering {
+    right: var(--gutter);
+    width: auto;
+  }
+
+  .also,
+  .rack[data-side="right"] .also {
+    top: 0.35rem;
+    left: auto;
+    right: var(--gutter);
+    width: auto;
+    max-width: 48cqw;
+  }
+
+  .rack[data-side="right"] .also {
+    left: var(--gutter);
+    right: auto;
+  }
+
+  .tag,
+  .rack[data-side="right"] .tag {
+    left: var(--gutter);
+    right: var(--gutter);
+    top: auto;
+    bottom: 3.1rem;
+    width: auto;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  .card {
+    --dock-rows: 50px 26px 52px 44px;
+    height: var(--tag-h);
+  }
+
+  .index {
+    padding-inline: var(--gutter);
+  }
+
+  /* standing on the line under "01 / 05": 36 px to look at, 44 px to touch */
+  .sides,
+  .rack[data-side="right"] .sides {
+    left: auto;
+    right: max(var(--gutter), calc((100cqw - 34rem) / 2));
+    bottom: calc(3.1rem + var(--tag-h) - 1.25rem);
+    height: 36px;
+  }
+
+  .sides button {
+    margin-block: -5px;
+  }
+
+  .controls,
+  .rack[data-side="right"] .controls {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 0.25rem;
+    width: auto;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+}
+
+/* a wide portrait screen gets the taller dock of the piece page */
+@media (min-width: 64rem) and (max-aspect-ratio: 1/1) {
+  .rack {
+    --tag-h: 19rem;
+  }
+
+  .card {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* ---------- no JS: a flat rail, scrolled sideways, every tag showing ---------- */
+
+@media (scripting: none) {
+  .rack {
+    --gh: min(56svh, 100vw);
+    --tag-h: auto;
+    container-type: normal;
+    content-visibility: visible;
+    height: auto;
+    min-height: 0;
+    padding-block: 1.25rem 2rem;
+    touch-action: auto;
+  }
+
+  .lettering,
+  .rack[data-side="right"] .lettering {
+    position: static;
+    width: auto;
+    margin: 0 var(--gutter) 1rem;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+  }
+
+  .rod {
+    position: relative;
+    inset: calc(var(--gh) * 0.06) 0 auto;
+    width: 100%;
+    height: 6px;
+    margin: 0 0 -6px;
+    clip-path: none;
+    transform: none;
+  }
+
+  .pieces {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 1rem;
+    padding: 0 var(--gutter) 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .piece {
+    flex: 0 0 min(82vw, 21.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    scroll-snap-align: center;
+  }
+
+  .hang {
+    position: static;
+    transform: none;
+  }
+
+  .tag,
+  .piece:not([data-on]) .tag,
+  .rack[data-side="right"] .tag {
+    position: static;
+    display: block;
+    flex: 1;
+    width: 100%;
+    margin: 0;
+    transform: none;
+  }
+
+  .also,
+  .rack[data-side="right"] .also {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0 var(--gutter);
+  }
+
+  .stay,
+  .sides,
+  .controls {
+    display: none;
+  }
+
+  .card {
+    height: 100%;
+  }
+}

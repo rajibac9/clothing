@@ -1,0 +1,317 @@
+/* The bag (ADR 0027): each piece hangs on its own length of the bar; the order beside it, or under it on a phone. */
+.bag {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.empty {
+  display: grid;
+  gap: 2.5rem;
+}
+
+/* the bar runs the width of the page */
+.empty > ul {
+  margin-inline: calc(-1 * var(--gutter));
+}
+
+.nothing {
+  font-size: var(--fs-lede);
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  --photo: clamp(6.5rem, 27vw, 13rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--photo) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "photo what what"
+    "photo qty total"
+    "photo . remove";
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding-block: 1.25rem 0.75rem;
+}
+
+.gone {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  grid-template-areas: none;
+  border-top: 1px solid var(--hairline);
+}
+
+.photo {
+  grid-area: photo;
+  position: relative;
+  align-self: start;
+  display: block;
+}
+
+.photo img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.photo[data-hung] img {
+  object-fit: contain;
+  object-position: center top;
+  transform-origin: 50% 6%;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+/* the bar comes in from the left of the page and ends just past the garment; 6% down, through the hook */
+.photo[data-hung]::before {
+  content: "";
+  position: absolute;
+  top: 6%;
+  left: calc(-1 * var(--gutter));
+  right: -0.5rem;
+  height: 3px;
+  translate: 0 -50%;
+  background: var(--ink);
+}
+
+.what {
+  grid-area: what;
+  align-self: end;
+  padding-top: 0.5rem;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .line:hover [data-hung] img {
+    transform: perspective(700px) rotateY(-14deg) rotateZ(-1deg);
+  }
+}
+
+.name {
+  font-size: var(--fs-lede);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.qty {
+  grid-area: qty;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--hairline-strong);
+}
+
+.qty button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 0;
+  background: var(--ground);
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.qty button:disabled {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.qty span {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines:focus {
+  outline: none;
+}
+
+/* being priced again: the last answer, quieter */
+.bag [data-pricing] {
+  color: var(--ink-soft);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline-strong);
+}
+
+.failed button {
+  min-height: var(--tap);
+  padding-inline: 1rem;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.total {
+  grid-area: total;
+  justify-self: end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.remove {
+  grid-area: remove;
+  align-self: start;
+  justify-self: end;
+  padding: 0;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-small);
+  min-height: var(--tap);
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.gone .remove {
+  grid-area: auto;
+}
+
+/* on a phone its parts sit in the page itself, so the button can stay at the thumb */
+.order {
+  display: contents;
+}
+
+.zones {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.zones legend {
+  padding: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.zone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  cursor: pointer;
+}
+
+.zone + .zone {
+  margin-top: -1px;
+}
+
+.zone:has(:checked) {
+  position: relative;
+  border-color: var(--ink);
+}
+
+.zone input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--cta, var(--ink));
+}
+
+.zone b {
+  display: block;
+  font-weight: 600;
+}
+
+.fee {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.sum {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--fs-lede);
+}
+
+.steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+/* in reach however long the bag is */
+.go {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 0.6rem var(--gutter);
+  border-top: 1px solid var(--hairline);
+  background: var(--ground);
+}
+
+.small {
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  background: var(--cta, var(--ink));
+  color: var(--on-cta, var(--ground));
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity var(--t-quick) var(--ease);
+}
+
+.send:hover {
+  opacity: 0.86;
+}
+
+@media (min-width: 64rem) {
+  .bag {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(20rem, 4fr);
+    column-gap: clamp(3rem, 7vw, 8rem);
+    align-items: start;
+  }
+
+  .failed {
+    grid-column: 1 / -1;
+  }
+
+  .order {
+    position: sticky;
+    top: calc(var(--bar-h) + 1.5rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .go {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

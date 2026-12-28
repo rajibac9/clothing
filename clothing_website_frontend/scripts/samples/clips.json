@@ -1,0 +1,7 @@
+{
+  "$comment": "Reviewed on-model films for the demo stores (ADR 0018, ADR 0019). Each was looked at frame by frame: start and cropX pick a 5 s stretch where the garment stays inside a 2:3 crop of the 1920x1080 source. The still (the piece's photo) is the clip's last frame, so the film comes to rest on it. crf is compression only; no filter touches the garment (law 4).",
+  "clips": [
+    { "slug": "coat-walk", "id": 140828, "category": "Overcoat (film)", "store": "formal", "start": 6.0, "cropX": 408, "crf": 26 },
+    { "slug": "dress-turn", "id": 146135, "category": "Dress (film)", "store": "womenswear", "start": 3.0, "cropX": 869, "crf": 30 }
+  ]
+}

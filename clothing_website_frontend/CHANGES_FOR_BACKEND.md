@@ -1,0 +1,109 @@
+# Changes for the backend: garment photos, front and back
+
+One standard for every garment photo, so that any product turns round on the site without anyone touching code. This file
+says **what must be kept**, **what to add**, and what is done. The site never changes the backend itself; the backend team
+works from here. Everything else the backend needs is in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md).
+
+Checked against the backend's code on 2026-12-28.
+
+## The standard
+
+Every product has up to five kinds of photo. The kind decides where the shopper sees it.
+
+| Kind | Needed? | Where the shopper sees it | Caption today (`alt_text`) | `role` once change 1 is in |
+|---|---|---|---|---|
+| **Front**, cut out | Yes, to hang on the rail | On the hanger | `cutout: Red jacket` | `front` |
+| **Back**, cut out | Wanted | On the hanger, with **Front \| Back** | `cutout-back: Red jacket` | `back` |
+| **Close-up** | Optional | Below the buy buttons | `detail: Collar` | `detail` |
+| **Ordinary photo** | Optional | Link previews; the piece itself only if there is no cut-out | anything else | `photo` |
+| **Shadow** | Optional: the site makes one | On the wall behind the garment | `cutout-shadow:` | `shadow` |
+
+A front and a back must match, or the garment jumps when it turns:
+
+- the same garment, hanger and distance; one front and one back for each product;
+- 1200 × 1500 px WebP with a transparent background;
+- the point where the hook meets the bar at x 600, y 90;
+- real photos only. A back is never mirrored, drawn or generated. No back photo means no switch, and nothing breaks.
+
+`npm run photos` makes both files to this standard, with their captions ([PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md)).
+
+## Keep: the site depends on these
+
+Changing any of these breaks photos on the live site. Tell the frontend first.
+
+- [x] `GET /api/v1/products/` and `/products/{id}/` return `images[]`, each with `image_url`, `alt_text`, `sort_order` and `is_primary`.
+- [x] `alt_text` comes back exactly as typed, at least 255 characters. The caption prefixes above are read from it.
+- [x] Uploaded files are public and served under `/media/…`.
+- [x] WebP uploads are accepted and **stored untouched**. Turning them into JPEG would put a black box round the garment.
+- [x] At least 5 MB a file (`MAX_PRODUCT_IMAGE_SIZE_MB`).
+- [x] One product can hold several images, and `is_primary` may be any of them. The site picks front and back by kind, not by order.
+
+## Add: in this order
+
+Nothing here blocks the site. Front and back work today with captions; these make it safe for staff to do by hand.
+
+### 1. A `role` on each product image
+
+- [ ] Backend
+
+Today the kind is a word typed into the caption, so one typing mistake hides a back.
+
+- `ProductImage.role`: a choice of `photo` (default), `front`, `back`, `detail`, `shadow`.
+- At most one `front`, one `back` and one `shadow` for each product (unique constraints, like `unique_primary_image_per_product`).
+- Accept `role` in `POST …/images/` and `POST …/images/upload/`, and return it in `ProductImageSerializer`.
+- Migration: set `role` from existing captions, and leave `alt_text` as it is.
+
+**The site already reads `role`** and falls back to the caption, so the two can go live in any order.
+
+### 2. Correct a photo without deleting it
+
+- [ ] Backend
+
+There is no way to edit an image: a wrong caption means deleting the photo and uploading it again.
+
+- `PATCH /api/v1/products/{id}/images/{image_id}/` for `role`, `alt_text` and `sort_order`, with `products.media.manage`.
+
+### 3. A Front / Back / Close-up choice in the admin app
+
+- [ ] `clothing_admin_frontend`, `ProductImagesManager.tsx`
+
+Files added together all get the same caption, so a front and a back uploaded at once become two fronts, and the back never shows.
+
+- A Front, Back, Close-up or Photo choice beside **each** file. Until change 1 is in, write the caption prefix for the staff member.
+- Show the front and the back side by side, and say when a product has no back yet.
+
+### 4. Refresh the site when photos change
+
+- [ ] Backend
+
+Part of the webhook in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.2: also call it when a product image is added, edited or removed. Until
+then a new photo shows once the site refreshes its own copy.
+
+### 5. Cut the garment out on upload
+
+- [ ] Backend, optional
+
+A worker that turns a phone photo into the files in the standard. [own.py](scripts/photos/own.py) is a working version to
+copy. A person must approve each result: the automatic cut sometimes keeps a hand or a stand.
+
+### 6. Front and back in the new storefront API
+
+- [ ] Backend, with [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.1
+
+Send them ready sorted, so the site no longer works them out:
+
+```json
+"cutout": { "url": "/media/…/front.webp", "back": "/media/…/back.webp", "shadow": null, "alt": "Red jacket", "w": 1200, "h": 1500 }
+```
+
+`back` is `null` when there is no photo of it.
+
+## Not covered yet
+
+- **A front and back for each colour.** The site shows one pair for each product, whichever colour is chosen. The backend can
+  already store photos for a variant (`ProductVariantImage`); if a shop needs this, the standard above applies to those too.
+
+## How to check a change
+
+`npm run sandbox`, then `npm run test:sandbox`: it runs the site against a throwaway copy of this backend and checks that
+every front and back comes through.

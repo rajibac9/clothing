@@ -1,0 +1,276 @@
+/*
+ * Station geometry from the manifest (BIBLE §3), via custom properties:
+ * --x / --rail-y (phone), --xd / --rail-yd / --max-h / --max-w (desktop),
+ * --sx / --sy, --sxd / --syd (derived shadow offsets), --shadow-o.
+ */
+.station {
+  display: grid;
+  grid-template-rows: minmax(546px, 1fr) auto;
+  min-height: calc(100svh - var(--bar-h));
+  scroll-snap-align: start;
+}
+
+.full {
+  min-height: 100svh;
+}
+
+/* Inside the walk: the frame is the whole screen and the bar has scrolled
+   away, so the garment box starts at the rail (44 px at 780) and the plate
+   shows through. */
+.inWalk {
+  min-height: 100svh;
+  height: 100svh;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-top: calc(var(--rail-y) * 100svh);
+  scroll-snap-align: none;
+}
+
+.garment {
+  position: relative;
+  margin: 0;
+  min-height: 546px;
+  background: var(--ground);
+}
+
+.inWalk .garment {
+  min-height: 0;
+  background: transparent;
+}
+
+.inWalk > form {
+  background: var(--veil);
+}
+
+.garmentLink,
+.garment > img,
+.placeholder,
+.shadow {
+  position: absolute;
+  inset: 0;
+}
+
+.garment img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+  translate: calc((var(--x, 0.5) - 0.5) * 100vw) 0;
+}
+
+.garmentLink img {
+  position: absolute;
+  inset: 0;
+}
+
+/* The wall shadow: the cut-out's alpha as a mask on a flat ink layer,
+   offset by the derived light. Behind the garment, never over it. */
+.shadow {
+  background: color-mix(in srgb, var(--ink) var(--shadow-o, 28%), transparent);
+  mask-size: contain;
+  mask-position: center top;
+  mask-repeat: no-repeat;
+  translate: calc((var(--x, 0.5) - 0.5) * 100vw + var(--sx, 0px)) var(--sy, 0px);
+  pointer-events: none;
+}
+
+/* the soft wall shadow of a cut-out that came without one (src/ui/img.js) */
+.softMade {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 26%, transparent);
+  mask-size: contain;
+  mask-position: center top;
+  mask-repeat: no-repeat;
+  translate: 2.5% 1.5%;
+  pointer-events: none;
+}
+
+/* At the Rack: the bar passes under the hook, 6% down the picture (the 4:5
+   frame every hung cut-out shares), and runs off the page on both sides. */
+.railed {
+  container-type: size;
+}
+
+.bar {
+  position: absolute;
+  top: calc(min(100cqh, 125cqw) * 0.06);
+  left: -100vw;
+  right: -100vw;
+  height: clamp(4px, 0.6vw, 8px);
+  translate: 0 -50%;
+  background: var(--ink);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 55%, var(--ground));
+}
+
+.station:has(.railed) {
+  position: relative;
+  overflow: clip;
+}
+
+.railed {
+  touch-action: pan-y; /* sideways turns the garment, vertical is always the page's */
+  user-select: none;
+}
+
+/* the same garment in 3D (src/scenes/rack/cloth.js), laid exactly over this one */
+.station > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.station[data-cloth] .railed img,
+.station[data-cloth] .softMade,
+.station[data-cloth] .bar {
+  opacity: 0;
+}
+
+.station:has(.railed) > form {
+  position: relative;
+  z-index: 2;
+}
+
+/* "Look closer": the fabric comes up to you. "See the back": it turns round. */
+.tools {
+  position: absolute;
+  z-index: 3;
+  left: var(--gutter);
+  top: calc(546px - var(--tap) - 0.5rem);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tools > button {
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  border: 1px solid var(--hairline-strong);
+  background: var(--ground);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.station[data-hung] .railed {
+  cursor: zoom-in;
+}
+
+.station[data-hung] .garmentLink {
+  cursor: pointer;
+}
+
+.station[data-closer] {
+  cursor: zoom-out;
+  touch-action: none; /* while close, a finger moves over the fabric */
+}
+
+.station[data-closer] .railed {
+  cursor: zoom-out;
+  touch-action: none;
+}
+
+.station[data-closer] > form {
+  background: var(--ground);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  margin: var(--gutter);
+  border: 1px solid var(--hairline);
+  color: var(--ink-soft);
+  background: var(--veil);
+  text-align: center;
+  padding: 1rem;
+}
+
+@media (min-width: 64rem) {
+  /* Desktop (BIBLE §3 rev 1.1): the garment hangs at --xd; the dock sits one
+     gutter from the edge on the far side; the garment is never wider than
+     --max-w, never runs under the dock, never off the open edge. */
+  .station {
+    --dock-w: clamp(18rem, 26vw, 24rem);
+    --dock-edge: calc(100% - var(--gutter) - var(--dock-w));
+    --open-half: calc(var(--xd) * 100% - var(--gutter));
+    --dock-half: calc(var(--dock-edge) - var(--xd) * 100% - var(--gutter));
+    position: relative;
+    display: block;
+    grid-template-rows: none;
+    min-height: max(calc(100svh - var(--bar-h)), 34rem);
+  }
+
+  .mirror {
+    --open-half: calc((1 - var(--xd)) * 100% - var(--gutter));
+    --dock-half: calc(var(--xd) * 100% - var(--dock-w) - 2 * var(--gutter));
+  }
+
+  .inWalk {
+    height: 100svh;
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .garment,
+  .inWalk .garment {
+    position: absolute;
+    top: calc(var(--rail-yd) * 100svh);
+    left: calc(var(--xd) * 100%);
+    width: min(var(--max-w), 2 * var(--dock-half), 2 * var(--open-half));
+    height: min(var(--max-h), 80svh);
+    min-height: 0;
+    translate: -50% 0;
+  }
+
+  .garment img {
+    translate: none;
+  }
+
+  .shadow {
+    translate: var(--sxd, 0px) var(--syd, 0px);
+  }
+
+  .station > form {
+    position: absolute;
+    top: 50%;
+    right: var(--gutter);
+    width: var(--dock-w);
+    translate: 0 -50%;
+  }
+
+  .inWalk > form {
+    padding-inline: 1.5rem;
+  }
+
+  .mirror > form {
+    right: auto;
+    left: var(--gutter);
+  }
+
+  /* the Rack: the garment is the room; the bar runs just under the top edge */
+  .station:has(.railed) > form {
+    position: absolute;
+  }
+
+  .garment.railed {
+    --tall: min(calc(100svh - var(--bar-h) - 6svh), 60rem);
+    top: 4svh;
+    left: 38%;
+    width: min(calc(var(--tall) * 0.8), 52vw);
+    height: var(--tall);
+  }
+
+  .mirror .garment.railed {
+    left: 62%;
+  }
+
+  .tools {
+    top: auto;
+    bottom: 1.5rem;
+  }
+
+  .station[data-closer] > form {
+    padding: 1.5rem;
+    margin: -1.5rem;
+  }
+}

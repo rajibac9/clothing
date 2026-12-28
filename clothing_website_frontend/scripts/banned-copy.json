@@ -1,0 +1,30 @@
+{
+  "$comment": "Banned shopper-facing phrases (DESIGN_SYSTEM §8, MASTER_PROMPT §6). Matched case-insensitively at word starts. NE entries are first drafts and need native-speaker review before they are treated as complete.",
+  "en": [
+    "discover",
+    "elevate",
+    "curated for you",
+    "unlock",
+    "premium experience",
+    "unleash",
+    "seamless",
+    "step into",
+    "timeless elegance",
+    "hurry",
+    "limited time only",
+    "inbox for price",
+    "dm for price",
+    "buy this look"
+  ],
+  "ne": {
+    "reviewed": false,
+    "phrases": [
+      "पत्ता लगाउनुहोस्",
+      "अनलक",
+      "प्रिमियम अनुभव",
+      "छिटो गर्नुहोस्",
+      "सीमित समय मात्र",
+      "मूल्यको लागि इनबक्स"
+    ]
+  }
+}

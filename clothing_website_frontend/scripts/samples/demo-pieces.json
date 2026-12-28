@@ -1,0 +1,657 @@
+{
+  "$comment": "Demo pieces for the fixture stores (ADR 0018). One per sample photo or film still in public/assets/samples/CREDITS.json; name and colour describe what the photo (or film) shows. Origins are null: never invented. `stock` is optional: pieces per size, else a cycle that shows in stock, low and gone.",
+  "kalo-dhaago.test": [
+    {
+      "slug": "street-rail",
+      "name": "Street rail",
+      "description": "Jackets, knits, tees and denim, one piece per hook.",
+      "pieces": [
+        {
+          "photo": "leather-biker-jacket",
+          "slug": "leather-biker-jacket",
+          "name": "Leather biker jacket",
+          "price": "16500.00",
+          "colour": [
+            "OXB",
+            "Oxblood",
+            "#7d2730"
+          ],
+          "sizes": "XS S M L",
+          "composition": "Leather, printed lining",
+          "fit": "slim",
+          "plinth": "Quilted at the shoulder, buckled at the back. Turn it round.",
+          "stock": [
+            3,
+            7,
+            5,
+            0
+          ]
+        },
+        {
+          "photo": "satin-bomber",
+          "slug": "satin-bomber",
+          "name": "Satin bomber",
+          "price": "6500.00",
+          "colour": [
+            "CPR",
+            "Copper",
+            "#b5654a"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Satin shell, ribbed trims",
+          "fit": "relaxed",
+          "plinth": "A satin shell that catches the light, ribbed at cuff and hem."
+        },
+        {
+          "photo": "trucker-denim-jacket",
+          "slug": "trucker-denim-jacket",
+          "name": "Trucker denim jacket",
+          "price": "7200.00",
+          "colour": [
+            "IND",
+            "Raw indigo",
+            "#1f2a44"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton denim, corduroy collar",
+          "fit": "regular",
+          "plinth": "Raw indigo denim with a corduroy collar and copper topstitching."
+        },
+        {
+          "photo": "flannel-check-jacket",
+          "slug": "flannel-check-jacket",
+          "name": "Flannel check jacket",
+          "price": "5400.00",
+          "colour": [
+            "RED",
+            "Red check",
+            "#b01f2e"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Brushed flannel",
+          "fit": "oversized",
+          "plinth": "Thick brushed flannel with two bias-cut pockets."
+        },
+        {
+          "photo": "wool-work-jacket",
+          "slug": "wool-work-jacket",
+          "name": "Wool work jacket",
+          "price": "8900.00",
+          "colour": [
+            "BRK",
+            "Bark",
+            "#5a4030"
+          ],
+          "sizes": "M L XL",
+          "composition": "Wool, cotton lining",
+          "fit": "relaxed",
+          "plinth": "Coarse brown wool, bound edges and a bright blue lining."
+        },
+        {
+          "photo": "loopback-hoodie",
+          "slug": "loopback-hoodie",
+          "name": "Loopback hoodie",
+          "price": "4200.00",
+          "colour": [
+            "WHT",
+            "White",
+            "#f1f0f4"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton loopback",
+          "fit": "relaxed",
+          "plinth": "Heavy white loopback, a deep pocket and capped cords."
+        },
+        {
+          "photo": "navy-ribbed-jumper",
+          "slug": "navy-ribbed-jumper",
+          "name": "Ribbed jumper",
+          "price": "4600.00",
+          "colour": [
+            "NVY",
+            "Night navy",
+            "#1a2036"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Knitted yarn",
+          "fit": "regular",
+          "plinth": "A close rib in night navy, with raglan sleeves."
+        },
+        {
+          "photo": "crewneck-sweatshirt",
+          "slug": "crewneck-sweatshirt",
+          "name": "Crewneck sweatshirt",
+          "price": "3400.00",
+          "colour": [
+            "SGE",
+            "Sea green",
+            "#4f7f74"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton blend",
+          "fit": "regular",
+          "plinth": "A plain crewneck in washed sea green."
+        },
+        {
+          "photo": "chunky-knit-sweater",
+          "slug": "chunky-knit-sweater",
+          "name": "Airy knit sweater",
+          "price": "5200.00",
+          "colour": [
+            "SND",
+            "Sand",
+            "#d3ab83"
+          ],
+          "sizes": "S M L",
+          "composition": "Brushed yarn",
+          "fit": "relaxed",
+          "plinth": "Light, brushed knit with full balloon sleeves."
+        },
+        {
+          "photo": "fringed-poncho",
+          "slug": "fringed-poncho",
+          "name": "Fringed knit poncho",
+          "price": "4800.00",
+          "colour": [
+            "CRM",
+            "Cream",
+            "#ddd0b8"
+          ],
+          "sizes": "ONE",
+          "composition": "Open knit yarn",
+          "fit": "relaxed",
+          "plinth": "Open knit, a wide V-neck and a long fringe."
+        },
+        {
+          "photo": "oxblood-crewneck",
+          "slug": "oxblood-crewneck",
+          "name": "Fine knit crewneck",
+          "price": "3600.00",
+          "colour": [
+            "OXB",
+            "Oxblood",
+            "#4c3237"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton blend",
+          "fit": "regular",
+          "plinth": "The everyday crewneck, in deep oxblood."
+        },
+        {
+          "photo": "heavy-white-tee",
+          "slug": "heavy-white-tee",
+          "name": "Heavy white tee",
+          "price": "1900.00",
+          "colour": [
+            "WHT",
+            "White",
+            "#eceaf0"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Heavyweight cotton jersey",
+          "fit": "regular",
+          "plinth": "Dense cotton that keeps its shape on the hanger and off it."
+        },
+        {
+          "photo": "melange-tee",
+          "slug": "melange-tee",
+          "name": "Slub tee",
+          "price": "1700.00",
+          "colour": [
+            "SKY",
+            "Sky mélange",
+            "#9fb4cc"
+          ],
+          "sizes": "S M L",
+          "composition": "Slub cotton jersey",
+          "fit": "relaxed",
+          "plinth": "Soft slub jersey with turned sleeves."
+        },
+        {
+          "photo": "soft-v-neck-tee",
+          "slug": "soft-v-neck-tee",
+          "name": "V-neck tee",
+          "price": "1600.00",
+          "colour": [
+            "WHT",
+            "White",
+            "#f4f4f4"
+          ],
+          "sizes": "XS S M L",
+          "composition": "Cotton jersey",
+          "fit": "fitted",
+          "plinth": "A light V-neck with a dark neck tape."
+        },
+        {
+          "photo": "light-oxford-shirt",
+          "slug": "light-oxford-shirt",
+          "name": "Linen band-collar shirt",
+          "price": "3900.00",
+          "colour": [
+            "BLU",
+            "Pale blue",
+            "#b9bfd0"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Linen",
+          "fit": "relaxed",
+          "plinth": "Short sleeves, a band collar and a full placket."
+        },
+        {
+          "photo": "navy-linen-shirt",
+          "slug": "navy-linen-shirt",
+          "name": "Collarless linen shirt",
+          "price": "3900.00",
+          "colour": [
+            "NVY",
+            "Ink navy",
+            "#3b4a61"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Linen",
+          "fit": "relaxed",
+          "plinth": "Washed linen with a hidden placket and side vents."
+        },
+        {
+          "photo": "ash-linen-henley",
+          "slug": "ash-linen-henley",
+          "name": "Notch-neck linen shirt",
+          "price": "3700.00",
+          "colour": [
+            "ASH",
+            "Ash",
+            "#8f8c8a"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Linen",
+          "fit": "relaxed",
+          "plinth": "A notched neck and an easy, boxy body."
+        },
+        {
+          "photo": "cream-linen-henley",
+          "slug": "cream-linen-henley",
+          "name": "Linen henley shirt",
+          "price": "3700.00",
+          "colour": [
+            "CRM",
+            "Cream",
+            "#ded5ca"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Linen",
+          "fit": "relaxed",
+          "plinth": "Three buttons, a stand collar, and linen left undyed."
+        },
+        {
+          "photo": "open-camp-shirt",
+          "slug": "open-camp-shirt",
+          "name": "Short-sleeve shirt",
+          "price": "2900.00",
+          "colour": [
+            "STN",
+            "Stone",
+            "#bcb4b1"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton poplin",
+          "fit": "regular",
+          "plinth": "A plain poplin shirt for the hot months."
+        },
+        {
+          "photo": "gathered-linen-shirt",
+          "slug": "gathered-linen-shirt",
+          "name": "Gathered linen shirt",
+          "price": "3800.00",
+          "colour": [
+            "CRM",
+            "Cream",
+            "#dcd2c5"
+          ],
+          "sizes": "S M L",
+          "composition": "Linen",
+          "fit": "relaxed",
+          "plinth": "A gathered hem that sits at the waist."
+        },
+        {
+          "photo": "straight-jeans",
+          "slug": "straight-jeans",
+          "name": "Straight jeans",
+          "price": "4500.00",
+          "colour": [
+            "IND",
+            "Washed blue",
+            "#4a7390"
+          ],
+          "sizes": "28 30 32 34",
+          "composition": "Cotton denim",
+          "fit": "regular",
+          "plinth": "Washed blue denim with whiskers at the hip."
+        },
+        {
+          "photo": "slim-indigo-jeans",
+          "slug": "slim-indigo-jeans",
+          "name": "Slim jeans",
+          "price": "4300.00",
+          "colour": [
+            "IDG",
+            "Deep indigo",
+            "#24486b"
+          ],
+          "sizes": "28 30 32 34",
+          "composition": "Stretch denim",
+          "fit": "slim",
+          "plinth": "Deep indigo, slim to the ankle."
+        },
+        {
+          "photo": "navy-trousers",
+          "slug": "navy-trousers",
+          "name": "Pressed trousers",
+          "price": "4900.00",
+          "colour": [
+            "NVY",
+            "Navy",
+            "#1d2248"
+          ],
+          "sizes": "30 32 34 36",
+          "composition": "Suiting cloth",
+          "fit": "regular",
+          "plinth": "A clean front, a pressed line and a straight leg."
+        },
+        {
+          "photo": "shearling-coat",
+          "slug": "shearling-coat",
+          "name": "Hooded shearling coat",
+          "price": "24500.00",
+          "colour": [
+            "TAN",
+            "Tan",
+            "#b07a35"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Sheepskin, wool inside",
+          "fit": "regular",
+          "plinth": "Wool to the skin, suede to the weather. Turn it round for the hood.",
+          "stock": [
+            4,
+            6,
+            2,
+            1
+          ]
+        },
+        {
+          "photo": "oxblood-leather-coat",
+          "slug": "oxblood-leather-coat",
+          "name": "Oxblood leather coat",
+          "price": "21500.00",
+          "colour": [
+            "OXB",
+            "Oxblood",
+            "#4f2320"
+          ],
+          "sizes": "M L XL",
+          "composition": "Leather, shearling collar",
+          "fit": "regular",
+          "plinth": "One seam across the shoulders, one down the back, and a collar for January.",
+          "stock": [
+            5,
+            3,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "tailoring",
+      "name": "Tailoring",
+      "description": "Blazers, coats and suits.",
+      "pieces": [
+        {
+          "photo": "satin-lapel-blazer",
+          "slug": "satin-lapel-blazer",
+          "name": "Satin-lapel blazer",
+          "price": "13500.00",
+          "colour": [
+            "MID",
+            "Midnight",
+            "#1f3454"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Suiting cloth, satin lapel",
+          "fit": "slim",
+          "plinth": "One button, a shawl lapel in satin, made for the evening."
+        },
+        {
+          "photo": "coat-walk",
+          "slug": "camel-overcoat",
+          "name": "Camel overcoat",
+          "price": "12500.00",
+          "colour": [
+            "CML",
+            "Camel",
+            "#b07f4f"
+          ],
+          "sizes": "S M L",
+          "composition": "Wool blend",
+          "fit": "regular",
+          "plinth": "Single-breasted with a stand collar, knee length."
+        },
+        {
+          "photo": "unstructured-blazer",
+          "slug": "unstructured-blazer",
+          "name": "Unstructured blazer",
+          "price": "11800.00",
+          "colour": [
+            "CML",
+            "Camel",
+            "#b99270"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Suiting cloth",
+          "fit": "regular",
+          "plinth": "Camel cloth with a soft shoulder and notched lapel."
+        },
+        {
+          "photo": "pale-grey-blazer",
+          "slug": "pale-grey-blazer",
+          "name": "Summer blazer",
+          "price": "10900.00",
+          "colour": [
+            "PLG",
+            "Pale grey",
+            "#b9b7ad"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Lightweight suiting",
+          "fit": "regular",
+          "plinth": "A light, pale jacket for day weddings."
+        },
+        {
+          "photo": "black-blazer",
+          "slug": "black-blazer",
+          "name": "Two-button blazer",
+          "price": "11200.00",
+          "colour": [
+            "BLK",
+            "Black",
+            "#1d1b1a"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Suiting cloth",
+          "fit": "regular",
+          "plinth": "Black, two buttons, slanted pockets."
+        }
+      ]
+    },
+    {
+      "slug": "her-edit",
+      "name": "Her edit",
+      "description": "Dresses and one-pieces.",
+      "pieces": [
+        {
+          "photo": "dress-turn",
+          "slug": "tiered-maxi-dress",
+          "name": "Tiered maxi dress",
+          "price": "5600.00",
+          "colour": [
+            "RBL",
+            "Royal blue",
+            "#1f3f9a"
+          ],
+          "sizes": "S M L",
+          "composition": "Light woven fabric",
+          "fit": "relaxed",
+          "plinth": "Long sleeves, a gathered waist and a tiered hem that swings when you turn."
+        },
+        {
+          "photo": "black-shift-dress",
+          "slug": "black-shift-dress",
+          "name": "Shift dress",
+          "price": "4900.00",
+          "colour": [
+            "BLK",
+            "Black",
+            "#1a1d22"
+          ],
+          "sizes": "XS S M L",
+          "composition": "Crêpe",
+          "fit": "regular",
+          "plinth": "A straight black shift with beaded shoulders."
+        },
+        {
+          "photo": "long-linen-dress",
+          "slug": "long-linen-dress",
+          "name": "Long column dress",
+          "price": "6200.00",
+          "colour": [
+            "ASH",
+            "Ash grey",
+            "#8e908c"
+          ],
+          "sizes": "S M L",
+          "composition": "Woven cloth",
+          "fit": "relaxed",
+          "plinth": "Sleeveless, floor-length, with one pleat down the front."
+        },
+        {
+          "photo": "terry-playsuit",
+          "slug": "terry-playsuit",
+          "name": "Terry playsuit",
+          "price": "3200.00",
+          "colour": [
+            "GRN",
+            "Leaf green",
+            "#5aa374"
+          ],
+          "sizes": "XS S M",
+          "composition": "Cotton terry",
+          "fit": "relaxed",
+          "plinth": "Soft terry with contrast binding and an elastic waist."
+        }
+      ]
+    }
+  ],
+  "tana-bana.test": [
+    {
+      "slug": "festive-edit",
+      "name": "Festive edit",
+      "description": "Saris, lehengas and kurtas for the season.",
+      "pieces": [
+        {
+          "photo": "sari",
+          "slug": "silk-sari",
+          "name": "Silk sari",
+          "price": "18500.00",
+          "colour": [
+            "GRN",
+            "Green",
+            "#1f7a3a"
+          ],
+          "sizes": "Free",
+          "composition": "Silk",
+          "fit": "draped",
+          "plinth": "Woven silk with a gold border."
+        },
+        {
+          "photo": "lehenga",
+          "slug": "pastel-lehenga",
+          "name": "Pastel lehenga",
+          "price": "48000.00",
+          "colour": [
+            "MNT",
+            "Pastel mint",
+            "#cfe0cf"
+          ],
+          "sizes": "S M L",
+          "composition": "Net and silk, embroidered",
+          "fit": "flared",
+          "plinth": "A full embroidered skirt with a matching choli and dupatta."
+        },
+        {
+          "photo": "kurta-salwar",
+          "slug": "embroidered-kurta-salwar",
+          "name": "Embroidered kurta salwar",
+          "price": "6800.00",
+          "colour": [
+            "MRN",
+            "Maroon",
+            "#7a1f2b"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton silk",
+          "fit": "regular",
+          "plinth": "A long kurta with dupatta and salwar."
+        },
+        {
+          "photo": "kurta",
+          "slug": "cotton-kurta-pyjama",
+          "name": "Cotton kurta pyjama",
+          "price": "3900.00",
+          "colour": [
+            "WHT",
+            "White",
+            "#f3f0e8"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Cotton",
+          "fit": "regular",
+          "plinth": "A plain white kurta with pyjama."
+        },
+        {
+          "photo": "sherwani",
+          "slug": "wedding-sherwani",
+          "name": "Wedding sherwani",
+          "price": "32000.00",
+          "colour": [
+            "IVY",
+            "Ivory",
+            "#efe6d2"
+          ],
+          "sizes": "38 40 42 44",
+          "composition": "Brocade",
+          "fit": "regular",
+          "plinth": "Embroidered brocade for the groom."
+        },
+        {
+          "photo": "shawl",
+          "slug": "embroidered-shawl",
+          "name": "Embroidered shawl",
+          "price": "7500.00",
+          "colour": [
+            "SLT",
+            "Slate blue",
+            "#6c7a9a"
+          ],
+          "sizes": "Free",
+          "composition": "Wool blend, embroidered",
+          "fit": "draped",
+          "plinth": "Flowers embroidered across a soft wrap."
+        }
+      ]
+    }
+  ],
+  "$hang": {
+    "kalo-dhaago.test": {
+      "boxy-tee": "boxy-tee"
+    }
+  }
+}

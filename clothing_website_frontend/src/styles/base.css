@@ -1,0 +1,153 @@
+/* Base element styles. Colours only from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+/* Devanagari: no tracking, no caps, no italics, generous leading. */
+:lang(ne) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-style: normal !important;
+  line-height: var(--lh-ne);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
+}
+
+.mono:not(:lang(ne)) {
+  text-transform: uppercase;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: var(--ground);
+  transform: translateY(-120%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Clock-gated copy (BIBLE B §4). Every variant is in the DOM; the pre-paint
+ * clock script sets html[data-shop]. Without JS, only the "nojs" variant shows
+ * (today's hours, never "open now").
+ */
+[data-when] {
+  display: none;
+}
+
+html:not([data-shop]) [data-when="nojs"],
+html[data-shop="open"] [data-when="open"],
+html[data-shop="closed"][data-opens] [data-when="closed-later"],
+html[data-shop="closed"]:not([data-opens]) [data-when="closed"] {
+  display: revert;
+}
+
+.clock-until::after {
+  content: var(--until, "");
+}
+
+.clock-opens::after {
+  content: var(--opens, "");
+}
+
+/* `hidden` must win over component display rules (e.g. the Add to Bag button before hydration). */
+[hidden] {
+  display: none !important;
+}
+
+/* Going from a rail to a piece, the garment comes along and the rest of the page fades (ADR 0026). */
+::view-transition-group(*) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

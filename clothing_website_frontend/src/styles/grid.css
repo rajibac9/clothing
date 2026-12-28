@@ -1,0 +1,38 @@
+/*
+ * 12-column fluid frame and the layout vocabulary (DESIGN_SYSTEM §3).
+ * There is no product-card grid. Recipes are filled in as milestones use them.
+ */
+.frame {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-inline: var(--gutter);
+}
+
+.frame > * {
+  grid-column: 1 / -1;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .offset-5-7 > :first-child {
+    grid-column: 1 / span 5;
+  }
+
+  .offset-5-7 > :last-child {
+    grid-column: 7 / -1;
+  }
+
+  .offset-3-9 > :first-child {
+    grid-column: 1 / span 3;
+  }
+
+  .offset-3-9 > :last-child {
+    grid-column: 4 / -1;
+  }
+}

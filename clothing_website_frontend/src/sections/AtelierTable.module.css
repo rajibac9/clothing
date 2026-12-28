@@ -1,0 +1,56 @@
+/* B4a / the atelier room (BIBLE §10). The phone band shows the 1:2 export
+   window centred on the table (master y 570 → 52.5% of the window). */
+.body {
+  row-gap: 1.25rem;
+  padding-block: 2rem;
+  align-content: center;
+  align-items: center;
+}
+
+.figure {
+  position: relative;
+  margin: 0;
+  height: 46svh;
+  overflow: clip;
+  container-type: size;
+  background: var(--ground);
+}
+
+.inner {
+  position: absolute;
+  left: 0;
+  width: 100cqw;
+  height: 200cqw;
+  top: calc(50cqh - 0.525 * 200cqw);
+}
+
+.text {
+  display: grid;
+  row-gap: 0.75rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  line-height: 1.05;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media (min-width: 64rem) {
+  .figure {
+    height: auto;
+    aspect-ratio: 1.6 / 1;
+    container-type: normal;
+  }
+
+  .inner {
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+}
