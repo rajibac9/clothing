@@ -29,7 +29,11 @@ from apps.products.services.category import CategoryService  # noqa: E402
 from apps.products.services.variant import ProductVariantService  # noqa: E402
 from apps.roles.models import STORE_OWNER_ROLE_CODE, Role, TenantMembershipRole  # noqa: E402
 from apps.roles.services import RoleService  # noqa: E402
-from apps.settings.services import update_business_profile, update_ecommerce_settings, update_tax_settings  # noqa: E402
+from apps.settings.services import (  # noqa: E402
+    create_store, create_store_credential, update_business_profile, update_ecommerce_settings, update_tax_settings,
+)
+from apps.storefront.models import SiteRefresh  # noqa: E402
+from apps.shipping.models import ShopCourier  # noqa: E402
 from apps.tenants.services import TenantService  # noqa: E402
 from apps.warehouses.services import WarehouseService  # noqa: E402
 
@@ -78,7 +82,8 @@ for loc in world["locations"]:
     shop = shop or WarehouseService.create_warehouse(business=business, name="Shop floor", branch=b, make_default=True)
 backroom = WarehouseService.create_warehouse(business=business, name="Back room")
 
-zones = [{"code": z["code"], "label": z["label"], "label_ne": z["labelNe"], "short": z["short"], "fee": z["fee"], "eta": z["eta"], "cod": z["cod"]}
+zones = [{"code": z["code"], "label": z["label"], "label_ne": z["labelNe"], "short": z["short"], "fee": z["fee"], "eta": z["eta"], "cod": z["cod"],
+          "by_area": z.get("byArea", False), "districts": z.get("districts", [])}
          for z in world["delivery"]["zones"]]
 tenant.settings = {**(tenant.settings or {}), "fashion_space": {
     "archetype": world["archetype"], "tokens": world["tokens"], "story": world["story"], "scene": {"dressing": world["scene"]["dressing"]},
@@ -197,5 +202,19 @@ for code, label in (("xl", "XL"), ("s", "S"), ("m", "M")):
     v = ProductVariantService.create_variant(product=rani, sku=f"RANI-{label}", status="active", attribute_pairs=[(size, option(size, code, label))])
     create_opening_stock(warehouse=shop, variant=v, quantity=Decimal(5), performed_by=owner)
 
-print("SANDBOX " + json.dumps({"tenant": str(tenant.public_id), "email": bot.email, "products": len(cat["pieces"]) + 4}))
+credential, secret = create_store_credential(store=create_store(business=business, name=world["brand"]["name"], domain=world["host"]))
+
+ShopCourier.objects.create(tenant=tenant, courier="pickndrop", is_active=True, pickup_address="Kalo Dhaago, Jhamsikhel Road")
+
+# whoever runs the platform, and a second, empty shop for them to tell apart from the first
+User.objects.filter(pk=user("platform@sandbox.test", os.environ["SANDBOX_OWNER_PASSWORD"]).pk).update(is_superuser=True)
+other = TenantService.create_tenant(name="Empty Shop", owner=user("owner@empty.test", os.environ["SANDBOX_OWNER_PASSWORD"]), currency="NPR", country="NP", timezone="Asia/Kathmandu")
+BusinessProfileService.create_profile(tenant=other)
+
+SiteRefresh.objects.all().delete()  # nobody has seen a page yet
+
+print("SANDBOX " + json.dumps({
+    "tenant": str(tenant.public_id), "email": bot.email, "products": len(cat["pieces"]) + 4,
+    "host": world["host"], "key": f"{credential.key_id}:{secret}",
+}))
 sys.exit(0)

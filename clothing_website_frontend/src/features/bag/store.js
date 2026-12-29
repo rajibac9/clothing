@@ -8,6 +8,10 @@
 const KEY = "fs:bag:v1";
 /** The bag's order reference, kept beside it. */
 const REF_KEY = "fs:bag:ref";
+/** Where it should go: the delivery zone's code, for a bag sent on WhatsApp. */
+const ZONE_KEY = "fs:bag:zone";
+/** The courier's area chosen at checkout, "branch\narea"; kept for next time. */
+const AREA_KEY = "fs:bag:area";
 const MAX_LINES = 20;
 const MAX_QTY = 5;
 
@@ -50,7 +54,7 @@ export function getServerBag() {
  */
 export function subscribe(listener) {
   listeners.add(listener);
-  const onStorage = (/** @type {StorageEvent} */ e) => e.key === KEY && listener();
+  const onStorage = (/** @type {StorageEvent} */ e) => (e.key === KEY || e.key === ZONE_KEY || e.key === AREA_KEY) && listener();
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
@@ -89,6 +93,27 @@ export function bagReference() {
     return null;
   }
 }
+
+/** @param {string} key @returns {[() => string | null, (value: string) => void]} */
+const kept = (key) => [
+  () => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  (value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      return; // private mode: the bag could not be kept either
+    }
+    listeners.forEach((l) => l());
+  },
+];
+export const [getZone, setZone] = kept(ZONE_KEY);
+export const [getArea, setArea] = kept(AREA_KEY);
 
 /** @typedef {"added" | "most" | "full" | "blocked"} Added */
 

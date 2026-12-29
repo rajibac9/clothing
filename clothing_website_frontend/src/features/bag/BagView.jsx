@@ -5,7 +5,8 @@
  * every name, price and the total come back from /api/bag/summary. The whole
  * bag leaves as one WhatsApp (or Viber) message, with no total in it: the shop
  * confirms with delivery. Choosing an area shows its fee and days, added up by
- * the server; no name, phone or address is asked for here (ADR 0027).
+ * the server; no name, phone or address is asked for here (ADR 0027). Where the
+ * site sells, the way on is Checkout, which asks for the area (ADR 0036), and WhatsApp is a link under it (ADR 0035).
  *
  * While a change is being priced the last answer stays on screen, so nothing
  * jumps and the focus stays on the button; if the shop can't be reached the bag
@@ -14,11 +15,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { feeText } from "@/lib/delivery.js";
 import { formatNPR } from "@/lib/npr.js";
 import { bagMessage, sizeWords, waLink } from "@/lib/whatsapp.js";
 import { viberHref } from "@/ui/hrefs.js";
 import { taxLabel } from "@/ui/Price.jsx";
-import { bagReference, getBag, getServerBag, setQuantity, subscribe } from "./store.js";
+import { bagReference, getBag, getServerBag, getZone, setQuantity, setZone, subscribe } from "./store.js";
 import styles from "./BagView.module.css";
 
 /** @typedef {import("@/lib/bag.js").BagSummary} BagSummary */
@@ -29,18 +31,19 @@ const STALE_MS = 60_000;
 
 /**
  * @param {{ brand: string, whatsapp: string, viber?: string | null, vat?: boolean, open?: boolean,
- *           zones?: import("@/worlds/schema.js").DeliveryZone[], empty?: React.ReactNode }} props
+ *           checkout?: boolean, zones?: import("@/worlds/schema.js").DeliveryZone[], empty?: React.ReactNode }} props
  *   viber = the number, only when the shop takes its orders there; open = the shop sells online now;
- *   zones = where it delivers; empty = the way back to the clothes, under an empty bag
+ *   checkout = it can be ordered on the site itself; zones = where it delivers; empty = the way back to the clothes, under an empty bag
  */
-export function BagView({ brand, whatsapp, viber = null, vat = true, open = true, zones = [], empty = null }) {
+export function BagView({ brand, whatsapp, viber = null, vat = true, open = true, checkout = false, zones = [], empty = null }) {
   const bag = useSyncExternalStore(subscribe, getBag, getServerBag);
   const [answer, setAnswer] = useState(/** @type {{ for: unknown, zone: string | null, summary: BagSummary } | null} */ (null));
   const [failed, setFailed] = useState(/** @type {unknown} */ (null)); // the bag it failed for
   const [again, setAgain] = useState(0);
   const [cut, setCut] = useState(/** @type {Record<string, number>} */ ({})); // lines the shop has fewer of
   const [copied, setCopied] = useState(false);
-  const [zone, setZone] = useState(/** @type {string | null} */ (null));
+  const chosen = useSyncExternalStore(subscribe, getZone, () => null);
+  const zone = !checkout && zones.some((z) => z.code === chosen) ? chosen : null; // the checkout asks for the exact area
   const list = useRef(/** @type {HTMLUListElement | null} */ (null));
 
   useEffect(() => {
@@ -140,6 +143,7 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
   });
   const chat = viberHref(viber);
   const send = waLink(whatsapp, text);
+  const here = checkout;
 
   return (
     <div className={styles.bag}>
@@ -194,7 +198,7 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
 
       {lines.length ? (
         <aside className={styles.order} aria-label="Your order">
-          {zones.length ? (
+          {zones.length && !here ? (
             <fieldset className={styles.zones}>
               <legend>Where should it go?</legend>
               {zones.map((z) => (
@@ -203,10 +207,10 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
                   <span>
                     <b>{z.label}</b>
                     <span className={styles.small}>
-                      {z.eta} · {z.cod ? "cash on delivery" : "pay first"}
+                      {z.eta} · {z.cod ? "cash on delivery" : "pay before delivery"}
                     </span>
                   </span>
-                  <span className={styles.fee}>{formatNPR(z.fee)}</span>
+                  <span className={styles.fee}>{feeText(z)}</span>
                 </label>
               ))}
             </fieldset>
@@ -222,26 +226,31 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
               Total <strong>{formatNPR(delivery?.grandTotal ?? answer.summary.total)}</strong>{" "}
               {taxLabel(vat) ? <span className="mono">{taxLabel(vat)}</span> : null}
             </p>
-            {delivery ? null : <p className={styles.small}>Delivery is added by area.</p>}
+            {delivery ? null : <p className={styles.small}>{here ? "Delivery is added at checkout, by area." : "Delivery is added by area."}</p>}
           </div>
 
           {!open ? (
             <p>The shop isn’t taking online orders just now. Your bag will be here when it is.</p>
-          ) : chat || send ? (
+          ) : here || chat || send ? (
             <>
               <div className={styles.go}>
+                {here ? (
+                  <Link className={styles.send} href="/checkout">
+                    Checkout
+                  </Link>
+                ) : null}
                 {chat ? (
                   <a
-                    className={styles.send}
+                    className={here ? styles.second : styles.send}
                     href={chat}
                     rel="noopener"
                     onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true), () => {})}
                   >
-                    Copy the bag and open Viber
+                    {here ? "Or copy the bag and open Viber" : "Copy the bag and open Viber"}
                   </a>
                 ) : (
-                  <a className={styles.send} href={send ?? undefined} rel="noopener">
-                    Send the bag on WhatsApp
+                  <a className={here ? styles.second : styles.send} href={send ?? undefined} rel="noopener">
+                    {here ? "Or send the bag on WhatsApp" : "Send the bag on WhatsApp"}
                   </a>
                 )}
               </div>
@@ -251,9 +260,23 @@ export function BagView({ brand, whatsapp, viber = null, vat = true, open = true
                 </p>
               ) : null}
               <ol className={styles.steps}>
+                {here ? (
+                  <>
+                    <li>Tell us where it goes. We email you a code to confirm it’s you.</li>
+                    <li>The shop calls to confirm it.</li>
+                    <li>
+                      {zones.every((z) => z.cod)
+                        ? "You pay in cash when it arrives."
+                        : "You pay when it arrives, or before it is sent: it depends on the area."}
+                    </li>
+                  </>
+                ) : (
+                  <>
                 <li>The list is written for you. Add your name and address, then send.</li>
                 <li>The shop checks the pieces and confirms the total.</li>
                 <li>{delivery ? (delivery.cod ? "You pay in cash when it arrives." : "You pay first, then it is sent.") : "You pay only after the shop confirms."}</li>
+                  </>
+                )}
               </ol>
             </>
           ) : null}

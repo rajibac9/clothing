@@ -51,7 +51,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
  * A delivery zone the owner serves. `fee` is a tax-inclusive decimal string.
  * `short` is the few-letter label used in the 24 px price row ("Valley").
  * @typedef {{ code: string, label: string, labelNe?: string | null, short?: string | null,
- *             fee: string, eta: string, cod: boolean }} DeliveryZone
+ *             fee: string, eta: string, cod: boolean, byArea?: boolean, districts?: string[] }} DeliveryZone
+ * `byArea`: `fee` is the least it costs, and an area the courier charges more for costs more (ADR 0036).
+ * `districts`: demo shops only, which districts it is for (none: everywhere else); a real shop's backend knows.
  */
 
 /** Longest footer colophon, in characters (BIBLE §10). */
@@ -220,6 +222,7 @@ function checkDelivery(delivery, errors, warnings) {
     if (typeof z.fee !== "string" || !/^\d+(\.\d{1,2})?$/.test(z.fee)) errors.push(`${at}.fee: decimal string, e.g. "100.00"`);
     if (!nonEmpty(z.eta) || z.eta.length > 24) errors.push(`${at}.eta: up to 24 characters, e.g. "1–2 days"`);
     if (typeof z.cod !== "boolean") errors.push(`${at}.cod: boolean`);
+    if (z.byArea != null && typeof z.byArea !== "boolean") errors.push(`${at}.byArea: boolean`);
   });
 }
 

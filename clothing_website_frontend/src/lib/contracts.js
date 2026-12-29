@@ -121,6 +121,59 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  */
 
 /**
+ * @typedef {{
+ *   variantId: string, slug: string | null, name: string | null, size: string | null, colour: string | null, sku: string | null,
+ *   quantity: number, price: string | null, total: string | null, available: number,
+ *   problem: "unavailable" | "out_of_stock" | "not_enough" | null
+ * }} QuoteLine
+ */
+
+/**
+ * Where a shop delivers, in the courier's own areas (ADR 0036). `at` is where a map opens: [latitude, longitude].
+ * `name` is the courier's spelling and goes back with the order; `label` is for reading. An area is its label, with its point if we know it.
+ * @typedef {[string] | [string, number, number]} Area
+ * @typedef {{ name: string, label: string, town: string, fee: string, at: [number, number] | null, areas: Area[] }} DeliveryBranch
+ * @typedef {{ name: string, province: string, at: [number, number] | null, eta: string, cod: boolean, branches: DeliveryBranch[] }} DeliveryDistrict
+ */
+
+/**
+ * What a bag costs, worked out by the server. `total` is null until an area is chosen.
+ * @typedef {{
+ *   currency: string, lines: QuoteLine[], subtotal: string,
+ *   delivery: { code: string, label: string, fee: string, eta: string, cod: boolean } | null,
+ *   total: string | null, vatIncluded: string | null,
+ *   paymentMethods: { code: "cod" | "advance" | "esewa", available: boolean, comingSoon: boolean }[],
+ *   canOrder: boolean,
+ *   problem: "checkout_closed" | "check_lines" | "choose_area" | null
+ * }} QuoteDTO
+ */
+
+/**
+ * An order on its own private page: never a phone number or an address.
+ * @typedef {{
+ *   id: string, number: string, stage: "received" | "accepted" | "sent" | "cancelled" | "expired",
+ *   placedAt: string, confirmBy: string | null, currency: string,
+ *   lines: { name: string, sku: string, quantity: number, price: string, total: string }[],
+ *   subtotal: string, delivery: { label: string, fee: string, eta: string },
+ *   vatIncluded: string | null, total: string, paymentMethod: "cod" | "advance" | "esewa", paid: boolean,
+ *   tracking: { courier: string, url: string | null, state: "moving" | "delivered" | "returned" } | null
+ * }} OrderDTO
+ */
+
+/**
+ * Buying on the site. The `storefront` driver has it, and the demo shops play it (`demoCode`: no email goes out). Refusals are thrown
+ * with a `code` and a `status`; null means the store or the order is unknown.
+ * @typedef {{
+ *   areas(host: string): Promise<DeliveryDistrict[] | null>,
+ *   quote(host: string, body: { lines: { variant_id: string, quantity: number }[], branch: string }): Promise<QuoteDTO | null>,
+ *   sendCode(host: string, body: { email: string }, shopper: string): Promise<{ expiresIn: number, resendIn: number, demoCode?: string } | null>,
+ *   verifyCode(host: string, body: { email: string, code: string }): Promise<{ emailProof: string, expiresIn: number } | null>,
+ *   place(host: string, body: Record<string, unknown>): Promise<OrderDTO | null>,
+ *   order(host: string, id: string): Promise<OrderDTO | null>,
+ * }} Checkout
+ */
+
+/**
  * Every backend driver implements this. `refresh` forgets anything the driver
  * keeps in memory, so a revalidated page is rendered from fresh data.
  * @typedef {{
@@ -134,6 +187,7 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  *   getStock(host: string, pieceSlug: string): Promise<StockDTO | null>,
  *   catalogueHealth?(host: string): Promise<CatalogueHealth>,
  *   refresh?(): void,
+ *   checkout?: Checkout,
  * }} Driver
  */
 

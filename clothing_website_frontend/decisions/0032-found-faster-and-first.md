@@ -36,4 +36,7 @@ Urban VPN Proxy writes them into every page before React starts; `bis_register` 
 registered `--sx`, which the other home design uses for its garment shadows. Both use names of their own now, and `scripts/forbid.mjs` fails if a registered name is set by a file that doesn't use that stylesheet.
 
 ## Evidence
-EVIDENCE
+- **Hydration:** with the extension's marks copied by a script, four pages reported 0 errors; the same marks under a name we don't wipe gave 2 on each.
+- **Home's first photo:** 1.1–1.2 s (three runs, slow 4G, processor slowed 4×); before, 1.7–2.6 s. **Bag's jump:** 0.144 → 0.
+- **Still slow:** the empty bag's suggestions, 3.3 s. The bag isn't in search results.
+- 516 unit tests and 200 browser tests pass (phone, desktop and phone without JavaScript); 9 tests pass on the real backend in the sandbox.

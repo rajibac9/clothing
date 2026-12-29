@@ -1,8 +1,11 @@
 # Changes for the backend: photos of garments, shoes and bags
 
 One standard for every product photo, so that any garment turns round and any shoe stands on the site without anyone touching code. This file
-says **what must be kept**, **what to add**, and what is done. The site never changes the backend itself; the backend team
-works from here. Everything else the backend needs is in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md).
+says **what must be kept**, **what to add**, and what is done. 
+**Done 2026-12-28:** 1, 2, 4, 6 and 7 (admin app: a product's Lookbook Photos and Website tabs). Of 3, each photo has its choice once uploaded;
+front and back side by side, and "no back yet", are still to do. So is 5, cutting out on upload.
+
+Everything else the backend needs is in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md).
 
 Checked against the backend's code on 2026-12-28.
 
@@ -59,7 +62,7 @@ Nothing here blocks the site. Front and back work today with captions; these mak
 
 ### 1. A `role` on each product image
 
-- [ ] Backend
+- [x] Backend
 
 Today the kind is a word typed into the caption, so one typing mistake hides a back.
 
@@ -72,7 +75,7 @@ Today the kind is a word typed into the caption, so one typing mistake hides a b
 
 ### 2. Correct a photo without deleting it
 
-- [ ] Backend
+- [x] Backend
 
 There is no way to edit an image: a wrong caption means deleting the photo and uploading it again.
 
@@ -89,7 +92,7 @@ Files added together all get the same caption, so a front and a back uploaded at
 
 ### 4. Refresh the site when photos change
 
-- [ ] Backend
+- [x] Backend
 
 Part of the webhook in [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.2: also call it when a product image is added, edited or removed. Until
 then a new photo shows once the site refreshes its own copy.
@@ -103,7 +106,7 @@ copy. A person must approve each result: the automatic cut sometimes keeps a han
 
 ### 6. The kind of a product, chosen by staff
 
-- [ ] Backend, optional
+- [x] Backend, optional
 
 A name can mislead: a "Slipper-print shirt" is a shirt. The site already obeys `Product.metadata.storefront.kind` when it is set
 (for example `footwear`, `bag`, `accessory`, `shirt`, `jacket`; the full list is `SHAPES` in `src/lib/garment-kind.js`). A field for it in the
@@ -111,7 +114,7 @@ admin's product form would let staff correct a piece without renaming it.
 
 ### 7. Front and back in the new storefront API
 
-- [ ] Backend, with [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.1
+- [x] Backend, with [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md) 1.1
 
 Send them ready sorted, so the site no longer works them out:
 

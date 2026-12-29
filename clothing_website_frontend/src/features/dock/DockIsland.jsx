@@ -4,6 +4,7 @@
  * Progressive enhancement for the server-rendered Dock form. Renders nothing
  * visible; it finds its form and:
  * - reveals Add to Bag and adds the chosen variant to the bag;
+ * - reveals Buy now, which puts it in the bag if it isn't there and opens the checkout;
  * - refreshes stock live (/api/storefront/stock, no-store) so a size that sold
  *   out since the page was cached cannot be ordered;
  * - clears a size chosen under another colour;
@@ -14,8 +15,9 @@
  * island stays a few hundred bytes (pre-3D JS budget, research/deps/next.md).
  */
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { addToBag } from "@/features/bag/store.js";
+import { addToBag, getBag } from "@/features/bag/store.js";
 import { setEngineState } from "@/scenes/index.js";
 import { liveStock } from "./stock.js";
 
@@ -26,6 +28,7 @@ const STALE_MS = 60_000;
 
 export function DockIsland() {
   const anchor = useRef(/** @type {HTMLSpanElement | null} */ (null));
+  const router = useRouter();
 
   useEffect(() => {
     const form = anchor.current?.closest("form");
@@ -50,6 +53,11 @@ export function DockIsland() {
 
     form.noValidate = true;
     if (add) add.hidden = false;
+    const buy = /** @type {HTMLButtonElement | null} */ (form.querySelector("[data-buy]"));
+    if (buy) {
+      buy.hidden = false;
+      buy.parentElement?.setAttribute("data-sells", "");
+    }
 
     const onChange = (/** @type {Event} */ e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
@@ -62,6 +70,7 @@ export function DockIsland() {
         needSize();
       }
     };
+    /** @returns {ReturnType<typeof addToBag> | void} */
     const onAdd = () => {
       const c = chosen();
       if (!c) return needSize();
@@ -72,6 +81,13 @@ export function DockIsland() {
       if (added === "added") setEngineState({ picked: `${slug}#${Date.now()}` }); // its garment answers (ADR 0026)
       say({ added: `Added ${what || "it"} to the bag`, most: n < 5 && !preorder ? `All we have${what && ` in ${what}`}` : "5 is the most per bag", full: "The bag is full (20 lines)",
         blocked: "Can’t save a bag here" }[added]);
+      return added;
+    };
+    const onBuy = () => {
+      const c = chosen();
+      if (!c) return needSize();
+      const there = getBag().some((i) => i.variant === c.dataset.variant); // added a moment ago: one is enough
+      if (there || onAdd() === "added") router.push("/checkout");
     };
     const viber = /** @type {HTMLAnchorElement | null} */ (form.querySelector("[data-viber]"));
     const onViber = (/** @type {MouseEvent} */ e) => {
@@ -86,6 +102,7 @@ export function DockIsland() {
     form.addEventListener("change", onChange);
     form.addEventListener("submit", onSubmit);
     add?.addEventListener("click", onAdd);
+    buy?.addEventListener("click", onBuy);
     viber?.addEventListener("click", onViber);
 
     let live = true;
@@ -141,8 +158,9 @@ export function DockIsland() {
       form.removeEventListener("change", onChange);
       form.removeEventListener("submit", onSubmit);
       add?.removeEventListener("click", onAdd);
+      buy?.removeEventListener("click", onBuy);
     };
-  }, []);
+  }, [router]);
 
   return <span ref={anchor} hidden />;
 }

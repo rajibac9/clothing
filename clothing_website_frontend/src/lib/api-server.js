@@ -26,8 +26,8 @@ const shared = /** @type {any} */ (globalThis);
 const DRIVER = Symbol.for("fashion-space.driver");
 
 /**
- * The driver for this deployment. erp is imported lazily so fixtures mode
- * never loads its credential handling.
+ * The driver for this deployment. The live ones are imported lazily so fixtures
+ * mode never loads their credential handling.
  * @returns {Promise<import("./contracts.js").Driver>}
  */
 function driver() {
@@ -35,7 +35,8 @@ function driver() {
     const mode = process.env.BACKEND_MODE ?? "fixtures";
     if (mode === "fixtures") return fixturesDriver;
     if (mode === "erp") return (await import("./backend/erp/index.js")).createErpDriver(process.env);
-    throw new Error(`BACKEND_MODE "${mode}" is not available yet. Use "fixtures" or "erp".`);
+    if (mode === "storefront") return (await import("./backend/storefront/index.js")).createStorefrontDriver(process.env);
+    throw new Error(`BACKEND_MODE "${mode}" is unknown. Use "fixtures", "erp" or "storefront".`);
   })();
   return shared[DRIVER];
 }
@@ -170,6 +171,40 @@ export async function listPieces(host) {
  */
 export async function getStock(host, pieceSlug) {
   return guard(`stock ${pieceSlug}`, await (await driver()).getStock(host, pieceSlug));
+}
+
+/**
+ * Where this shop delivers and what each area costs, or null when it can't be ordered from here.
+ * The quote is the authority on the fee; this only shows it.
+ * @param {string} host
+ * @returns {Promise<import("./contracts.js").DeliveryDistrict[] | null>}
+ */
+export async function getDeliveryAreas(host) {
+  "use cache";
+  cacheTag(`${host}:all`, `${host}:world`);
+  cacheLife({ revalidate: CATALOGUE_REVALIDATE });
+  return guard(`delivery areas for ${host}`, (await (await getCheckout())?.areas(host)) ?? null);
+}
+
+/**
+ * Buying on the site, or null when this deployment can't (only `storefront` can).
+ * Never cached.
+ * @returns {Promise<import("./contracts.js").Checkout | null>}
+ */
+export async function getCheckout() {
+  return (await driver()).checkout ?? null;
+}
+
+/**
+ * One order, by the private id in its address. Never cached.
+ * @param {string} host
+ * @param {string} id
+ * @returns {Promise<import("./contracts.js").OrderDTO | null>}
+ */
+export async function getOrder(host, id) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
+  const order = await (await getCheckout())?.order(host, id);
+  return order ? guard("order", order) : null;
 }
 
 /**

@@ -11,6 +11,7 @@
 
 import Link from "next/link";
 import { Dock } from "@/features/dock/Dock.jsx";
+import { sellsOnSite } from "@/lib/delivery.js";
 import { StudioEngine } from "@/scenes/studio/index.js";
 import { VisitCard } from "@/sections/VisitCard.jsx";
 import { imgSources } from "@/ui/img.js";
@@ -95,7 +96,7 @@ export function StudioHome({ world, host, data }) {
             </p>
           ) : null}
           <p className={s.lede} data-reveal>
-            {world.coverLine ?? `${total} pieces, every price on the page. Order on WhatsApp in a minute.`}
+            {world.coverLine ?? `${total} pieces, every price on the page. Order ${sellsOnSite(world) ? "online" : "on WhatsApp"} in a minute.`}
           </p>
           <p className={s.ctas} data-reveal>
             {first ? (

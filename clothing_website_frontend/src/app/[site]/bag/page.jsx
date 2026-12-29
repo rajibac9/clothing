@@ -1,10 +1,11 @@
 /**
  * The bag. Lines and totals come from the server (/api/bag/summary);
- * the whole bag goes to the shop as one WhatsApp message. On-site checkout
- * arrives only with the storefront driver (BACKEND_UPGRADE.md P1).
+ * then the shopper orders on the site where the shop can take it (ADR 0033), or
+ * sends the whole bag as one WhatsApp message.
  */
 
 import { getWorld } from "@/lib/api-server.js";
+import { sellsOnSite } from "@/lib/delivery.js";
 import { BagView } from "@/features/bag/BagView.jsx";
 import { rackDepartments } from "@/lib/rack-data.js";
 import { KindsRail } from "@/sections/rack/KindsRail.jsx";
@@ -28,6 +29,7 @@ export default async function BagPage({ params }) {
         viber={world.contact.orderChannel === "viber" ? world.contact.viber : null}
         vat={world.commerce.vat}
         open={world.commerce.enabled}
+        checkout={sellsOnSite(world)}
         zones={world.delivery?.zones}
         empty={kinds.length ? <KindsRail kinds={kinds} /> : null}
       />

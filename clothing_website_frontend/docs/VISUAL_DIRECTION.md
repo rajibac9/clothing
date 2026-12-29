@@ -28,7 +28,7 @@ Open `http://localhost:3140/` and try, in this order:
 7. There, drag it to turn it, then press "Look closer".
 8. Scroll down to "Also on this rail", then press Back. You return to the garment you left.
 9. Press "Shop" in the bar on any page. Every kind swings in on one bar.
-10. Open the bag and choose a delivery area, then "Send the bag on WhatsApp" to see the finished message.
+10. Press Buy now, or Checkout in the bag, and order. The demo code is 123456; nothing is really ordered.
 11. Choose "Shoes". Drag the ridged wheel at the bottom, click a shoe beside the big one, then press "View details".
 12. Choose "Bags & accessories". Drag the table round, click a bag at the back, then press Add to Bag.
 
@@ -156,20 +156,20 @@ its photo shows, while the cloth goes to the graphics card.
 This is one run. Earlier builds varied from run to run, with hitches of up to 309 ms in the slowed rows, so only a real
 phone will settle it (roadmap 2).
 
-**At rest:** 0 frames drawn in 2 seconds. **JavaScript:** home 146.7 KB of 150 KB.
+**At rest:** 0 frames drawn in 2 seconds. **JavaScript:** home 146.8 KB of 150 KB.
 
-**Tests:** 165 browser tests and 438 unit tests pass. The browser suite runs on phone, desktop and phone without JavaScript.
+**Tests:** 200 browser tests and 516 unit tests pass. The browser suite runs on phone, desktop and phone without JavaScript.
 
 ## What to work on next
 
-In order of what a shopper would notice most.
+In order of what a shopper would notice most. New features and the colour direction have their own plan: [NEXT_LEVEL.md](NEXT_LEVEL.md).
 
 | # | Work | Why | Needs |
 |---|---|---|---|
 | 1 | **Your own photos**, front and back, hanging, window on the left | Everything on screen is a stock stand-in | You: about 10 minutes a piece, with [PHOTO_GUIDE.md](PHOTO_GUIDE.md). Our side is built: `npm run photos`, and the Front \| Back switch ([ADR 0028](../decisions/0028-own-photos-and-all-the-way-round.md)) |
 | 2 | **Test on real phones**, one cheap Android and one iPhone | Every number here is from a laptop | You: two phones and [PHONE_CHECK.md](../reports/device/PHONE_CHECK.md) |
 | 3 | **A photo of your shopfront** | The visit page has a place for it, beside the address | You: one photo |
-| 4 | **Checkout on the site** | Staff still enter each WhatsApp order by hand | Backend: [BACKEND_UPGRADE.md](../BACKEND_UPGRADE.md) 1.4 and 1.5 |
+| 4 | ~~Checkout on the site~~ | Built ([ADR 0033](../decisions/0033-orders-on-the-site-and-one-backend.md), [0035](../decisions/0035-buy-on-the-site-first.md)) | Done |
 | 5 | **Close-up photos** (collar, fabric, label) at 2400 px | "Look closer" is only as sharp as the photo | You, with the photos in 1 |
 | 6 | **Search and size filter** | Not needed at 49 pieces; needed at about 100 | Us, plus a backend search field |
 | 7 | **Short on-model clips** on the piece page | Shows fit and length, which a hanger can't | You: a 6-second clip a piece |

@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixturesDriver } from "@/lib/backend/fixtures/index.js";
 import { AVAILABLE_CAP, forbiddenKeysIn, stockOf } from "@/lib/contracts.js";
+
+vi.mock("server-only", () => ({}));
 
 const HOSTS = ["kalo-dhaago.test", "tana-bana.test"];
 

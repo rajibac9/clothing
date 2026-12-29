@@ -1,5 +1,6 @@
 .bag {
   row-gap: 1.25rem;
+  align-content: start;
   padding-block: clamp(1.5rem, 6vh, 3.5rem);
   min-height: calc(100svh - var(--bar-h)); /* the bag fills in after the page: the footer must not jump */
 }

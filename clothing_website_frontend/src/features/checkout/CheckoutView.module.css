@@ -1,0 +1,279 @@
+/* Ordering on the site (ADR 0033): one calm column of boxes; what it costs beside it, or above it on a phone. */
+.checkout {
+  display: grid;
+  gap: 2rem;
+}
+
+.sum {
+  order: -1;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding-block: 1rem;
+  border-block: 1px solid var(--hairline-strong);
+}
+
+.sum ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sum li,
+.sum dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.sum dd {
+  margin: 0;
+  text-align: right;
+}
+
+.sum li b,
+.choice b,
+.sum li span > span {
+  display: block;
+}
+
+.sum b,
+.choice b {
+  font-weight: 600;
+}
+
+.total {
+  padding-top: 0.35rem;
+  font-size: var(--fs-lede);
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 2.25rem;
+  min-width: 0;
+}
+
+.group {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0 0 0.75rem;
+  font-size: var(--fs-lede);
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.field label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, var(--fs-body)); /* under 16px an iPhone zooms the page */
+}
+
+.field [aria-invalid] {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+
+.choices {
+  display: grid;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  cursor: pointer;
+}
+
+.choice + .choice {
+  margin-top: -1px;
+}
+
+.choice:has(:checked) {
+  position: relative;
+  border-color: var(--ink);
+}
+
+.choice[data-soon] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.choice input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--cta, var(--ink));
+}
+
+.code {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.code input {
+  max-width: 12rem;
+  letter-spacing: 0.3em;
+  font-size: var(--fs-lede);
+}
+
+.link {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.small {
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+.trouble {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ink);
+}
+
+.go {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding-inline: 1rem;
+  border: 0;
+  background: var(--cta, var(--ink));
+  color: var(--on-cta, var(--ground));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.place:disabled {
+  background: var(--ink-faint);
+  color: var(--ground);
+  cursor: not-allowed;
+}
+
+.second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+}
+
+@media (min-width: 40rem) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 64rem) {
+  .checkout {
+    grid-template-columns: minmax(0, 7fr) minmax(20rem, 4fr);
+    column-gap: clamp(3rem, 7vw, 8rem);
+    align-items: start;
+  }
+
+  .sum {
+    order: 0;
+    position: sticky;
+    top: calc(var(--bar-h) + 1.5rem);
+  }
+}
+
+/* finding an area by name: the list lies over what is below it */
+.search {
+  position: relative;
+  scroll-margin-top: calc(var(--bar-h) + 1rem);
+}
+
+.found {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: 4.6rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+  list-style: none;
+}
+
+.found li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.found li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.found b,
+.found li span > span {
+  display: block;
+}
+
+.found b {
+  font-weight: 600;
+}
+
+.found [aria-selected="true"],
+.found li:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--ground));
+}

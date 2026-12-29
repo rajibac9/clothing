@@ -7,12 +7,15 @@
  */
 
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { refreshDriver } from "@/lib/api-server.js";
 import { storeHostOf } from "@/lib/request-host.js";
 import { verifyRevalidate } from "@/lib/revalidate.js";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_BODY_BYTES = 16 * 1024;
+/** Longer than a page takes to rebuild. */
+const AGAIN_MS = 5_000;
 
 /** @param {Request} request */
 export async function POST(request) {
@@ -29,7 +32,16 @@ export async function POST(request) {
   });
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status, headers: NO_STORE });
 
-  await refreshDriver();
-  for (const tag of result.tags) revalidateTag(`${host}:${tag}`, "max");
+  const refresh = async () => {
+    await refreshDriver();
+    for (const tag of result.tags) revalidateTag(`${host}:${tag}`, "max");
+  };
+  await refresh();
+  // A page already being rebuilt has read the old data, and is dated when it
+  // finishes, so it would pass for new. Saying it twice catches that one.
+  after(async () => {
+    await new Promise((go) => setTimeout(go, AGAIN_MS));
+    await refresh();
+  });
   return Response.json({ revalidated: result.tags }, { headers: NO_STORE });
 }

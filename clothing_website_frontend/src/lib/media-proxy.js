@@ -29,7 +29,7 @@ export function mediaAllowed(segments, tenantId) {
 /**
  * @param {Request} request
  * @param {string[]} segments
- * @param {Record<string, string | undefined>} env MEDIA_ORIGIN, ERP_TENANT_ID
+ * @param {{ MEDIA_ORIGIN?: string, ERP_TENANT_ID?: string }} env the tenant is the one whose store is asked
  * @param {typeof fetch} [fetchImpl]
  * @returns {Promise<Response>}
  */

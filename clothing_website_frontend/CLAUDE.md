@@ -2,7 +2,8 @@
 
 Public storefront for Nepali clothing brands ("Fashion Space"). Next.js App
 Router, **JavaScript + JSDoc**. Backend: `../clothing/backend` (Django).
-Work only inside this folder unless explicitly asked otherwise.
+The founder owns all three parts: this site, the backend, and the admin app
+(`../clothing/clothing_admin_frontend`, TypeScript + Tailwind) ([ADR 0033](decisions/0033-orders-on-the-site-and-one-backend.md)).
 
 ## Before any task
 
@@ -14,7 +15,7 @@ Work only inside this folder unless explicitly asked otherwise.
    3D/scroll → [docs/SCROLL_STORY.md](docs/SCROLL_STORY.md) and [decisions/0003](decisions/0003-hybrid-scroll-story-engine.md);
    process → [docs/WORKFLOW.md](docs/WORKFLOW.md).
 2. Check [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the current milestone. Do not start a later milestone while a frontend-owned gate item is red. Items marked 🔒 (backend) do not block ([ADR 0012](decisions/0012-frontend-phases-not-blocked-by-backend.md)). M4 prep (no generation, no spend) may run before G1b's device/shopper evidence ([ADR 0014](decisions/0014-m4-prep-before-g1b-evidence.md)). M5 prep (tooling on synthetic masters, no real plate shipped) may run before M4's approved masters ([ADR 0016](decisions/0016-m5-prep-before-approved-masters.md)).
-   **Never edit `../clothing/backend`.** Add what the backend needs to [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md); garment photos to [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md).
+   Backend changes are made in `../clothing/backend` itself, with tests; the website's part is `apps/storefront`. `../clothing` is a separate git clone, so commit there separately. What is still missing: [BACKEND_UPGRADE.md](BACKEND_UPGRADE.md); garment photos: [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md).
 3. Authority when sources disagree: spec §1.3 law → [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) → backend spec → rest of spec → blueprint (market facts only) → taste.
    Live backend code beats any spec's description of it.
 
@@ -45,7 +46,10 @@ Work only inside this folder unless explicitly asked otherwise.
 - Pages get data only from `src/lib/api-server.js` (server-only), which returns DTOs from `src/lib/contracts.js`. Never use raw backend JSON in components.
 - Drivers (`src/lib/backend/{fixtures,erp,storefront}`) whitelist fields. Never expose cost, on-hand, reserved or warehouse names. Cap `available` at 10.
 - After changing a driver, run it on the real backend: `npm run sandbox`, `npm run test:sandbox` ([ADR 0025](decisions/0025-working-on-the-real-backend.md)). Uploaded photos are served from `/media/` on the store's own address.
-- The `erp` driver is read-only. Checkout UI appears only when the `storefront` driver is active; until then order intent is WhatsApp (per piece and whole bag), in a message that matches the ERP's sales order form ([ADR 0027](decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)).
+- Buying happens on the site first: Add to Bag and Buy now, with WhatsApp as the small button ([ADR 0035](decisions/0035-buy-on-the-site-first.md)). Real orders need the `storefront` driver ([ADR 0033](decisions/0033-orders-on-the-site-and-one-backend.md)); `fixtures` has a demo checkout that orders nothing. The older `erp` driver is read-only; there, and without JavaScript, orders go to WhatsApp in a message that matches the ERP's sales order form ([ADR 0027](decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)).
+- Parcels are booked in the admin app through `apps/shipping` ([ADR 0034](decisions/0034-parcels-by-courier.md)). Courier keys live only in the backend's `.env`, and they are live: never book, or ask for a pickup, to test. The sandbox has its own courier.
+- Checkout asks for one of the courier's areas and an optional map pin ([ADR 0036](decisions/0036-the-couriers-areas-and-a-pin.md)). Tests and scripts must answer for `tile.openstreetmap.org` themselves: its rules allow no robots.
+- After changing checkout or an owner screen, run it in a browser on the real backend: `node scripts/sandbox/checkout.mjs`, `node scripts/sandbox/admin.mjs`.
 - Cached fetches are tagged `${host}:<tag>`. Stock, quote, OTP and orders are always `no-store`.
 - Small modules, one responsibility, JSDoc on every export. The folder decides where code goes (ARCHITECTURE.md §3).
 - Scenes: Scene Charter first; dispose everything on unmount; evict rooms more than 2 hops away.

@@ -10,6 +10,7 @@
 import { FIXTURE_WORLDS, fixtureHosts } from "../../../worlds/index.js";
 import { STORIES } from "../../../worlds/schema.js";
 import { stockOf } from "../../contracts.js";
+import { createDemoCheckout } from "./checkout.js";
 import kaloDhaago from "./catalogue/kalo-dhaago.test.json" with { type: "json" };
 import tanaBana from "./catalogue/tana-bana.test.json" with { type: "json" };
 
@@ -116,4 +117,6 @@ export const fixturesDriver = {
       variants: Object.fromEntries(piece.variants.map((v) => [v.id, { ...stockFor(cat, v.id), price: v.price }])),
     };
   },
+
+  checkout: createDemoCheckout(catalogue, (host) => /** @type {import("../../../worlds/schema.js").World | null} */ (FIXTURE_WORLDS[host] ?? null)),
 };

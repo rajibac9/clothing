@@ -1,0 +1,138 @@
+/* The pin on the shopper's door (ADR 0036). The map is a picture of the world, so its colours are its own. */
+.pin {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.head b {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.here,
+.zoom button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--ink);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.here {
+  padding-inline: 1rem;
+  font-size: var(--fs-small);
+}
+
+.frame {
+  position: relative;
+}
+
+.map {
+  position: relative;
+  height: clamp(15rem, 42vh, 22rem);
+  overflow: hidden;
+  border: 1px solid var(--ink-soft);
+  background: color-mix(in srgb, var(--ink) 8%, var(--ground));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.map[data-drag] {
+  cursor: grabbing;
+}
+
+.map:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.map img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+/* its tip is the middle of the map */
+.mark {
+  position: absolute;
+  top: calc(50% - 41px);
+  left: calc(50% - 16px);
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.mark circle {
+  fill: var(--ink);
+}
+
+.map[data-pinned] .mark,
+.map[data-drag] .mark {
+  fill: var(--earth);
+}
+
+.map[data-pinned] .mark circle,
+.map[data-drag] .mark circle {
+  fill: var(--ground);
+}
+
+.zoom {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+}
+
+.zoom button + button {
+  margin-top: -1px;
+}
+
+.credit {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0.1rem 0.4rem;
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.small,
+.trouble {
+  font-size: var(--fs-small);
+}
+
+.small {
+  color: var(--ink-soft);
+}
+
+.trouble {
+  font-weight: 600;
+}
+
+.link {
+  min-height: var(--tap);
+  margin-left: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

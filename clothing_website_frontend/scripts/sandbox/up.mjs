@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Runs the real Django backend against a throwaway database, so the `erp`
- * driver is tested on true responses (docs/BACKEND_INTEGRATION.md §3).
+ * Runs the real Django backend and its worker against a throwaway database, so
+ * the `storefront` and `erp` drivers are tested on true responses
+ * (docs/BACKEND_INTEGRATION.md §3, §4). Emails land in .sandbox/mail as files.
  *
  * Nothing in ../clothing/backend is written: the database cluster, media and
  * generated passwords live in .sandbox/ (git-ignored), on ports of their own.
@@ -69,7 +70,7 @@ if (process.argv.includes("--fresh") && existsSync(DIR)) {
   if (existsSync(join(DATA, "postmaster.pid"))) spawnSync(pg("pg_ctl"), ["-D", DATA, "-m", "immediate", "stop"], { stdio: "ignore" });
   rmSync(DIR, { recursive: true, force: true });
 }
-const fresh = !existsSync(join(DIR, "erp.env"));
+const fresh = !existsSync(join(DIR, "storefront.env"));
 if (fresh) rmSync(DIR, { recursive: true, force: true }); // a half-made one
 mkdirSync(DIR, { recursive: true });
 if (fresh) writeFileSync(secretsFile, JSON.stringify({ django: randomBytes(40).toString("hex"), owner: `Own-${randomBytes(12).toString("hex")}`, bot: `Bot-${randomBytes(12).toString("hex")}`, webhook: randomBytes(24).toString("hex") }));
@@ -93,6 +94,7 @@ const env = {
   DJANGO_DEBUG: "True",
   DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1",
   DJANGO_LOG_LEVEL: "WARNING",
+  STOREFRONT_REVALIDATE_SECRET: secrets.webhook,
   POSTGRES_DB: "sandbox",
   POSTGRES_USER: "sandbox",
   POSTGRES_PASSWORD: "sandbox",
@@ -124,10 +126,26 @@ if (fresh) {
       "",
     ].join("\n"),
   );
+  writeFileSync(
+    join(DIR, "storefront.env"),
+    [
+      "BACKEND_MODE=storefront",
+      `STORE_CREDENTIALS_MAP='${JSON.stringify({ [seeded.host]: { key: seeded.key, tenant: seeded.tenant } })}'`,
+      `DEV_HOST_OVERRIDE=${seeded.host}`,
+      `DJANGO_API_BASE_URL=http://127.0.0.1:${API_PORT}/api/v1`,
+      `MEDIA_ORIGIN=http://127.0.0.1:${API_PORT}`,
+      `REVALIDATE_SECRET=${secrets.webhook}`,
+      "",
+    ].join("\n"),
+  );
   console.log(`▸ ${seeded.products} products`);
 }
 
 const server = spawn(PYTHON, [join(BACKEND, "manage.py"), "runserver", "--noreload", `127.0.0.1:${API_PORT}`], { cwd: DIR, env, stdio: "inherit" });
-server.on("exit", (code) => stop(code ?? 0));
-for (const s of /** @type {const} */ (["SIGINT", "SIGTERM"])) process.on(s, () => { server.kill(); stop(0); });
-console.log(`✓ backend sandbox on http://127.0.0.1:${API_PORT} (settings for the site: .sandbox/erp.env)`);
+const worker = spawn(PYTHON, [join(BACKEND, "manage.py"), "storefront_worker"], { cwd: DIR, env, stdio: "inherit" });
+// a courier that never sends a rider: see sandbox_settings.py
+const courier = spawn(PYTHON, [join(BACKEND, "apps/shipping/tests/fake_courier.py"), "8045"], { cwd: DIR, env, stdio: "inherit" });
+const helpers = [worker, courier];
+server.on("exit", (code) => { helpers.forEach((h) => h.kill()); stop(code ?? 0); });
+for (const s of /** @type {const} */ (["SIGINT", "SIGTERM"])) process.on(s, () => { helpers.forEach((h) => h.kill()); server.kill(); stop(0); });
+console.log(`✓ backend sandbox on http://127.0.0.1:${API_PORT} (settings for the site: .sandbox/storefront.env)`);

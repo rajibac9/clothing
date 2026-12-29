@@ -5,6 +5,7 @@
  */
 
 import { sized } from "@/ui/img.js";
+import { sellsOnSite } from "./delivery.js";
 import { formatNPR } from "./npr.js";
 import { toPaisa } from "./money.js";
 
@@ -75,7 +76,7 @@ export function homeMeta(world, kinds, image) {
   return pageMeta(world, {
     title: `${name} · Clothes shop in ${city}`,
     whole: true,
-    description: describe([world.coverLine, sells.length ? `${list(sells)} from ${name}, ${city}.` : `Clothes from ${name}, ${city}.`, "Order on WhatsApp.", cash(world)]),
+    description: describe([world.coverLine, sells.length ? `${list(sells)} from ${name}, ${city}.` : `Clothes from ${name}, ${city}.`, sellsOnSite(world) ? "Order online." : "Order on WhatsApp.", cash(world)]),
     path: "/",
     image,
   });

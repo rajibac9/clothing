@@ -45,7 +45,8 @@ API**. The `apps/storefront` described in
 | CORS | env-driven allow-list, credentials on | `config/settings/base.py:371` |
 
 **Consequence:** read-only browsing can be powered by the real backend
-**today** through a server-side bridge (§3). Checkout cannot, lawfully. It
+**today** through a server-side bridge (§3). Checkout cannot, lawfully (the
+`storefront` driver, §4, is the one that can). It
 needs OTP, VAT-safe totals, idempotency and a public order endpoint. Until
 those exist, order intent goes through WhatsApp (which is how these shops sell
 today), and the bag hands its contents to WhatsApp as one message.
@@ -72,7 +73,7 @@ Pages and components **never** know which backend they are talking to.
 
 | `BACKEND_MODE` | Use | Reads | Writes (checkout) |
 |---|---|---|---|
-| `fixtures` | CI, visual regression, offline design work | JSON in `src/lib/backend/fixtures/` shaped exactly like the DTOs | Simulated quote/place for UI testing only |
+| `fixtures` | CI, visual regression, offline design work | JSON in `src/lib/backend/fixtures/` shaped exactly like the DTOs | A demo checkout: code 123456, no email, orders kept in memory ([ADR 0035](../decisions/0035-buy-on-the-site-first.md)) |
 | `erp` | Development and pilot against the real backend now | Existing staff endpoints, mapped and redacted by `src/lib/backend/erp/` | **Disabled.** WhatsApp order only |
 | `storefront` | Production target | `apps/storefront` contract (backend spec §12.2) | Quote, OTP, place, orders |
 
@@ -196,7 +197,7 @@ Try it: `npm run sandbox` (needs PostgreSQL's binaries and the backend's virtual
 
 ### 3.8 From a WhatsApp message to a sales order
 
-Orders can't be placed by the website yet (§1), so staff enter them. The message holds what the ERP's sales order form
+With the `storefront` driver orders are placed on the website (§4). An order that comes by WhatsApp is entered by staff. The message holds what the ERP's sales order form
 asks for ([ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)):
 
 | In the message | In the ERP (Sales → New order) | Field |
@@ -212,19 +213,24 @@ A message for one piece, from a piece page, has the code but no area or referenc
 
 ---
 
-## 4. The `storefront` driver (target)
+## 4. The `storefront` driver (real shops)
 
-Implements the contract in backend spec §12.2. Differences from `erp`:
+Built 2026-12-28 ([ADR 0033](../decisions/0033-orders-on-the-site-and-one-backend.md)). Backend side: `clothing/backend/apps/storefront/`.
 
-- Auth header `Authorization: StoreKey <key_id>:<raw_secret>` plus `X-Store-Domain: <host>`
-  (zero-migration option in backend spec §3.3). Per-host credentials come from
-  `STORE_CREDENTIALS_MAP` (server env or secret store).
-- Host → store resolution happens in Django. The Next.js proxy only normalises
-  the host, checks it is served by this deployment, and rewrites it into the
-  route (`/<host>/…`, ADR 0010); the driver sends it as `X-Store-Domain`.
-- Adds: `checkout/quote`, `otp/send|verify`, `checkout/place`, `orders/<n>`, `secret-reward`.
-- Browser calls go through the BFF route `src/app/api/storefront/[...path]/route.js`,
-  which adds the key server-side and allows only known paths and methods.
+- **Key:** `Authorization: StoreKey <key_id>:<secret>` plus `X-Store-Domain: <host>`. In the admin app, Settings → E-commerce → API Keys → Generate shows
+  the finished `STORE_CREDENTIALS_MAP` entry once: `{"shop.com.np":{"key":"<key_id>:<secret>","tenant":"<tenant id>"}}`. Many stores share one deployment.
+- **Reads** (`/api/v1/storefront/`): `world`, `pieces`, `pieces/<slug>`, `collections`, `collections/<slug>`, `stock?piece=a,b`, `health`. One retry; if the
+  backend is down, the last good answer keeps the pages open. Stock and checkout are always asked live.
+- **Areas:** `delivery-areas` (cached): districts, their courier branches with the fee, and the areas under each. A quote takes the
+  `branch`; an order's address takes `branch`, `area`, `municipality`, `ward`, `tole`, `landmark` and, if pinned, `latitude` and `longitude`.
+  The server derives the district ([ADR 0036](../decisions/0036-the-couriers-areas-and-a-pin.md)).
+- **Orders:** `checkout/quote`, `checkout/email/send`, `checkout/email/verify`, `checkout/place`, `orders/<id>`. The browser only talks to our own
+  `/api/checkout/{quote,email,verify,place}`, which adds the key. An order is never sent again by itself.
+- **Paying:** `cod` where the area takes cash at the door, otherwise `advance`: ordered on the site, paid to the shop after its call, and no parcel is
+  booked before the payment is recorded ([ADR 0035](../decisions/0035-buy-on-the-site-first.md)).
+- **Refresh:** the backend queues a signed `POST /api/revalidate` with each change (§7); `python manage.py storefront_worker` sends it, sends the
+  emails and gives back stock nobody confirmed. It must be running.
+- **Owner side** (staff login, `X-Tenant-ID`): `GET/PATCH /settings/website/`, `/online-orders/` with `accept/` and `decline/`; `/shops/` for platform admins.
 
 ---
 

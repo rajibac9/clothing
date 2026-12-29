@@ -36,7 +36,9 @@
         "label": "Kathmandu Valley",
         "labelNe": "काठमाडौं उपत्यका",
         "short": "Valley",
+        "districts": ["Kathmandu", "Lalitpur", "Bhaktapur"],
         "fee": "100.00",
+        "byArea": true,
         "eta": "1–2 days",
         "cod": true
       },
@@ -45,7 +47,8 @@
         "label": "Outside the Valley",
         "labelNe": "उपत्यका बाहिर",
         "short": "Outside",
-        "fee": "200.00",
+        "fee": "150.00",
+        "byArea": true,
         "eta": "3–5 days",
         "cod": false
       }

@@ -193,6 +193,41 @@
   grid-column: 1 / -1;
 }
 
+/* the site sells (ADR 0035): Add to Bag, Buy now, and WhatsApp small beside them */
+.act[data-sells] {
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) var(--tap);
+}
+
+.act[data-sells] > .primary,
+.act[data-sells] > .secondary {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+.chat svg {
+  display: none;
+}
+
+.act[data-sells] > .chat {
+  padding: 0;
+  border-color: var(--hairline-strong);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.act[data-sells] > .chat svg {
+  display: block;
+}
+
+.act[data-sells] > .chat span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .primary,
 .secondary {
   display: inline-flex;

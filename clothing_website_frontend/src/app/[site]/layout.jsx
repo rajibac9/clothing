@@ -20,6 +20,7 @@ import { SiteBar } from "@/sections/SiteBar.jsx";
 import { SiteFooter } from "@/sections/SiteFooter.jsx";
 import { clockScript } from "@/lib/clock-script.js";
 import { devCleanScript } from "@/lib/dev-clean.js";
+import { sellsOnSite } from "@/lib/delivery.js";
 import { TOKEN_KEYS } from "@/worlds/schema.js";
 
 /** @returns {Promise<{ site: string }[]>} */
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }) {
     if (issue.state === "unknown") return {};
     return { title: issue.name ? `${issue.name} · back soon` : "Back soon", robots: { index: false } };
   }
-  const line = world.coverLine ?? `Clothes from ${world.brand.name}, ${world.locations[0].city}. Order on WhatsApp.`;
+  const line = world.coverLine ?? `Clothes from ${world.brand.name}, ${world.locations[0].city}. ${sellsOnSite(world) ? "Order online" : "Order on WhatsApp"}.`;
   return {
     metadataBase: new URL(`https://${world.host}`),
     title: { default: world.brand.name, template: `%s · ${world.brand.name}` },

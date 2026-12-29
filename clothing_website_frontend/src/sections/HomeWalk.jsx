@@ -10,7 +10,7 @@
  */
 
 import Link from "next/link";
-import { codNote, mainZone } from "@/lib/delivery.js";
+import { codNote, feeText, mainZone } from "@/lib/delivery.js";
 import { formatNPR } from "@/lib/npr.js";
 import { AnchoredRect, Block, Engine, Plate, StationBar, Tint, Walk, walkStyles } from "@/scenes/index.js";
 import { AtelierTable } from "@/sections/AtelierTable.jsx";
@@ -144,7 +144,7 @@ export function HomeWalk({ blocks, world, host, hero, collection, plateSrcs = {}
                 <p className={`mono ${styles.cue}`}>or scroll to open the shutter</p>
                 {zone ? (
                   <p className="mono">
-                    {zone.short ?? zone.label} delivery {formatNPR(zone.fee)} · {zone.eta}
+                    {zone.short ?? zone.label} delivery {feeText(zone).replace("From", "from")} · {zone.eta}
                   </p>
                 ) : null}
               </section>

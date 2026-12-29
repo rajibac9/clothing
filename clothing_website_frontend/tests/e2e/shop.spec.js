@@ -65,7 +65,7 @@ test("a sold-out line says what it was and can be taken out", async ({ page }, i
   await fillBag(page, [{ ...TEE, variant: "kd-v-001-m" }]); // gone
   await page.goto(`${HOME}bag`);
   await expect(page.getByText("Boxy tee, size M sold out since you added it.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Send the bag on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Checkout$|on WhatsApp/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Remove Boxy tee" }).click();
   await expect(page.getByText("Nothing in the bag yet.")).toBeVisible();
 });
@@ -83,7 +83,7 @@ test("the bag survives the shop's system being down", async ({ page }, info) => 
   down = true;
   await page.getByRole("button", { name: "One more" }).click();
   await expect(page.getByText("these may be a little old")).toBeVisible(); // still there, still orderable
-  const href = await page.getByRole("link", { name: "Send the bag on WhatsApp" }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "Or send the bag on WhatsApp" }).getAttribute("href");
   expect(new URL(href ?? "").searchParams.get("text")).toContain("2 × Boxy tee");
 });
 

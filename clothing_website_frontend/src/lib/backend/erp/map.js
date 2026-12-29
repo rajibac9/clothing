@@ -418,7 +418,7 @@ export function mapWorld({ host, tenant, business, settingsBusiness, ecommerce, 
       ? {
           zones: fs.delivery.zones.map((/** @type {any} */ z) => ({
             code: z?.code, label: z?.label, labelNe: z?.label_ne ?? null, short: z?.short ?? null,
-            fee: z?.fee, eta: z?.eta, cod: z?.cod,
+            fee: z?.fee, eta: z?.eta, cod: z?.cod, byArea: z?.by_area === true,
           })),
         }
       : undefined,

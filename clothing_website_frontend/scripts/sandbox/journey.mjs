@@ -2,8 +2,10 @@
 /**
  * One shopper's day on the real backend, in a real browser: look, choose, bag,
  * order; the shop sells one meanwhile; the owner changes a price; the ERP goes
- * down and comes back. Needs `npm run sandbox`, and `npm run build:sandbox &&
- * npm run start:sandbox`.
+ * down and comes back. For the read-only `erp` driver, where orders go to
+ * WhatsApp (checkout.mjs is for `storefront`). Needs `npm run sandbox`, and the
+ * site built and started with that driver's settings:
+ *   node --env-file=.sandbox/erp.env scripts/sandbox/site.mjs build   (then start)
  *   node scripts/sandbox/journey.mjs            everything but the outage
  *   node scripts/sandbox/journey.mjs --down     only what must hold while the ERP is down
  */
@@ -123,7 +125,7 @@ if (process.argv.includes("--down")) {
     const ts = String(Math.floor(Date.now() / 1000));
     return (await fetch(`${SITE}/api/revalidate`, { method: "POST", body, headers: { "X-Timestamp": ts, "X-Signature": `sha256=${createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex")}` } })).status;
   };
-  const price = async () => /NPR [\d,.]+/.exec(await (await fetch(`${SITE}/piece/rani-pink`)).text())?.[0];
+  const price = async () => /NPR \d+(?:,\d+)*(?:\.\d+)?/.exec(await (await fetch(`${SITE}/piece/rani-pink`)).text())?.[0];
   check("an unsigned refresh is refused", (await signal("wrong-secret-wrong-secret")) === 401);
   await staff(`products/${piece.id}/`, { selling_price: "2999.00" }, "PATCH");
   try {

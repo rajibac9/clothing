@@ -114,7 +114,7 @@ y=590  ├───────────────────────�
        │ NPR 4,850  INCL. VAT · COD ✓ │  24px  mono, stock line folds in here
        │ ○ ○ ○  colour (if > 1)       │  44px  (row omitted for single colour)
        │ S  M  L  XL                  │  44px
-       │ [ Add to Bag ] [ WhatsApp ]  │  44px
+       │ [Add to Bag] [Buy now] [💬]  │  44px  (💬 = WhatsApp, ADR 0035)
 y=780  └──────────────────────────────┘
 ```
 

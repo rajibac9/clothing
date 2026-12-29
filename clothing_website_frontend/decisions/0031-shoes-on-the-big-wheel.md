@@ -41,4 +41,7 @@ ADR 0030 put shoes and bags on the same turning table and set aside the video's 
   They must be replaced with the shop's own photos before the site is public.
 
 ## Evidence
-EVIDENCE
+- 516 unit tests and 200 browser tests pass (phone, desktop and phone without JavaScript); 9 tests pass on the real backend in the sandbox.
+- Every shoe place is within 40 px of the video's on its 1440 × 916 picture (`tests/unit/orbit.test.js`).
+- In development, the piece and collection pages no longer report the `<Suspense>` notice.
+- Home JavaScript 146.8 KB of 150 KB. Not tested on a real phone.

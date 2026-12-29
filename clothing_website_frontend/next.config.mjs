@@ -24,7 +24,7 @@ const nextConfig = {
     formats: ["image/webp"],
     minimumCacheTTL: 2_678_400, // 31 days; an upload never changes under its name
   },
-  // The page never needs a camera, a frame around it, or to be guessed at.
+  // The checkout may ask where the shopper is, to pin the door (ADR 0036). The page never needs a camera, a frame around it, or to be guessed at.
   // form-action: the no-JS order form opens WhatsApp, which redirects between its own hosts.
   headers: async () => [
     // a returning visitor has the photos already; a photo replaced under its own name shows within a day (ADR 0032)
@@ -35,7 +35,7 @@ const nextConfig = {
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" },
       ],
     },
     {

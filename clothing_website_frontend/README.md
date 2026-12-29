@@ -21,6 +21,7 @@ in under twelve seconds.
 | [CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md) | The front and back photo standard: what the backend must keep and add |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Tokens, type, layout vocabulary, the 390×780 Plinth contract, motion, copy |
 | [docs/VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) | The Rack's visual direction: principles, every motion value, before/after, what to work on next |
+| [docs/NEXT_LEVEL.md](docs/NEXT_LEVEL.md) | What to build next, in order: colour, size help, sharing, search; what was researched and left out |
 | [docs/SEO.md](docs/SEO.md) | What search results and shared links show, and what to do before going public |
 | [docs/PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md) | How a store takes its own photos and gets them on the rail, the shoe wheel or the table, with one command |
 | [docs/SCROLL_STORY.md](docs/SCROLL_STORY.md) | How the generated building is made, gated and budgeted |
@@ -43,7 +44,7 @@ LAYER 2  DOM overlays          door labels, hotspots (real buttons), Plan
 LAYER 1  The building          T2/T1: generated rooms + real garments composited by code (one WebGL canvas)
                                T0: approved keyframe stills as CSS depth plates (≤ 450 KB, zero Three.js)
 
-data:  pages → src/lib/api-server.js → driver: fixtures | erp (staff API today, read-only) | storefront (target)
+data:  pages → src/lib/api-server.js → driver: fixtures | erp (staff API, read-only) | storefront (real shops, with checkout)
 ```
 
 ## Quick start
@@ -126,7 +127,7 @@ Environment (server-only unless prefixed `NEXT_PUBLIC_`; there should be none of
 | `DJANGO_API_BASE_URL` | erp, storefront | e.g. `http://127.0.0.1:8000/api/v1` |
 | `MEDIA_ORIGIN` | erp, storefront | where the backend serves `/media/...`; the site streams it from its own address |
 | `ERP_SERVICE_EMAIL`, `ERP_SERVICE_PASSWORD`, `ERP_TENANT_ID` | erp | read-only service account + tenant `public_id` |
-| `STORE_CREDENTIALS_MAP` | storefront | JSON `{ host: { keyId, secret } }` |
+| `STORE_CREDENTIALS_MAP` | storefront | JSON `{"shop.com.np":{"key":"<key_id>:<secret>","tenant":"<tenant id>"}}`; the admin app shows it when a key is made |
 | `REVALIDATE_SECRET` | erp, storefront | optional HMAC secret (16+ characters) for `POST /api/revalidate`; unset = off |
 | `STORE_HOSTS` | erp | comma-separated domains this tenant is served on; any other host gets a 404 |
 | `DEV_HOST_OVERRIDE` | dev | which store `localhost` renders |

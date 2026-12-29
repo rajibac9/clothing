@@ -33,6 +33,7 @@
         "label": "Kathmandu Valley",
         "labelNe": "काठमाडौं उपत्यका",
         "short": "Valley",
+        "districts": ["Kathmandu", "Lalitpur", "Bhaktapur"],
         "fee": "150.00",
         "eta": "2 days",
         "cod": true

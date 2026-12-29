@@ -18,7 +18,7 @@ group("what a search result shows", () => {
   it("home says what it sells and where", () => {
     const m = homeMeta(world, ["Jackets", "Shirts", "Shoes"], null);
     expect(m.title).toEqual({ absolute: "Kalo Dhaago · Clothes shop in Lalitpur" });
-    expect(m.description).toBe("Jackets, shirts and shoes from Kalo Dhaago, Lalitpur. Order on WhatsApp. Cash on delivery in Kathmandu Valley.");
+    expect(m.description).toBe("Jackets, shirts and shoes from Kalo Dhaago, Lalitpur. Order online. Cash on delivery in Kathmandu Valley.");
   });
   it("a piece says its price and sizes; the owner's words come first", () => {
     expect(pieceMeta(world, shoe).description).toBe("White leather, black overlays and a royal blue toe. NPR 13,500, sizes 40 to 46. Cash on delivery in Kathmandu Valley.");
@@ -45,7 +45,9 @@ group("structured data", () => {
   it("a piece carries the delivery fees, days and return window its page shows", () => {
     const { offers, size } = pieceLd(shoe, world);
     expect(size).toContain("42");
-    expect(offers.shippingDetails[0]).toMatchObject({ shippingRate: { value: "100.00", currency: "NPR" }, deliveryTime: { transitTime: { minValue: 1, maxValue: 2 } } });
+    expect(offers.shippingDetails[0].shippingRate).toBeUndefined(); // the area decides it: no one price to claim
+    const flat = { ...world, delivery: { zones: (world.delivery?.zones ?? []).map((z) => ({ ...z, byArea: false })) } };
+    expect(pieceLd(shoe, flat).offers.shippingDetails[0]).toMatchObject({ shippingRate: { value: "100.00", currency: "NPR" }, deliveryTime: { transitTime: { minValue: 1, maxValue: 2 } } });
     expect(offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(7);
     expect(pieceLd(shoe, bare).offers.shippingDetails).toEqual([]);
   });

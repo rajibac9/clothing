@@ -2,8 +2,16 @@
 
 Everything the storefront needs from `../clothing/backend` (Django) that the
 backend does not do today. Garment photos (front, back, close-ups) have their own file:
-[CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md). **This repo does not change the backend.** The
-backend team works from this file. The frontend keeps building against
+[CHANGES_FOR_BACKEND.md](CHANGES_FOR_BACKEND.md).
+
+> **2026-12-28 ([ADR 0033](decisions/0033-orders-on-the-site-and-one-backend.md)):** we now change the backend ourselves.
+> **Done:** 1.1, 1.2, 1.3, 1.4 (by email, not SMS), 1.5, 1.6, 1.7, 1.10, 3.1; 2.1 with a worker process instead of Celery.
+> **Partly:** 1.9 (the shopper's order page is there; invoice PDF and return requests are not) and 2.2 (still JSON only: shop-front photo, secrets,
+> size chart, swatch colour, light side).
+> **Couriers** ([ADR 0034](decisions/0034-parcels-by-courier.md)): built; waiting for Pick & Drop to link the key to a vendor account, and for a Nepal Can Move token.
+> **Still to do, in order:** cloud photo storage (0.4, 2.3), a real server with email,
+> eSewa (1.8), SMS codes. **Not now:** P3, a database per shop. The text below is the original request, kept for its reasons.
+ The frontend keeps building against
 fixture data and the `erp` driver in the meantime (ADR 0012).
 
 Audited against the backend source on 2026-12-20, and run against the real
@@ -65,8 +73,8 @@ before saving it.
   },
   "delivery": {
     "zones": [
-      { "code": "valley",  "label": "Kathmandu Valley", "label_ne": "काठमाडौं उपत्यका", "fee": "100.00", "eta": "1–2 days", "cod": true },
-      { "code": "outside", "label": "Outside the Valley", "label_ne": "उपत्यका बाहिर",   "fee": "200.00", "eta": "3–5 days", "cod": false }
+      { "code": "valley",  "label": "Kathmandu Valley", "label_ne": "काठमाडौं उपत्यका", "fee": "100.00", "eta": "1–2 days", "cod": true, "districts": ["Kathmandu", "Lalitpur", "Bhaktapur"], "by_area": true },
+      { "code": "outside", "label": "Outside the Valley", "label_ne": "उपत्यका बाहिर",   "fee": "200.00", "eta": "3–5 days", "cod": false, "districts": [], "by_area": true }  // no districts: the rest of Nepal; by_area: ADR 0036
     ]
   },
   "policy": { "return_days": 7, "complaints_phone": "+977 98XXXXXXXX" },

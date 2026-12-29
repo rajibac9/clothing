@@ -18,7 +18,8 @@ function shippingLd(world) {
     return {
       "@type": "OfferShippingDetails",
       shippingLabel: z.label,
-      shippingRate: { "@type": "MonetaryAmount", value: z.fee, currency: "NPR" },
+      // where the area decides the price there is no one price to state
+      shippingRate: z.byArea ? undefined : { "@type": "MonetaryAmount", value: z.fee, currency: "NPR" },
       shippingDestination: { "@type": "DefinedRegion", addressCountry: "NP" },
       deliveryTime: from ? { "@type": "ShippingDeliveryTime", transitTime: { "@type": "QuantitativeValue", minValue: Number(from), maxValue: Number(to), unitCode: "DAY" } } : undefined,
     };

@@ -37,6 +37,10 @@ accepted decision's substance. Write a new one that supersedes it.
 | [0030](0030-what-cannot-hang-stands.md) | Shoes, bags, hats and belts stand on a round table that turns; one standing photo frame | Accepted; shoes moved to 0031 |
 | [0031](0031-shoes-on-the-big-wheel.md) | Shoes ride a big wheel laid out from the reference video; piece pages opt out of the shared empty frame | Accepted |
 | [0032](0032-found-faster-and-first.md) | Search titles and data from store data; the front photo first; extension marks wiped in development | Accepted |
+| [0033](0033-orders-on-the-site-and-one-backend.md) | Orders on the site: email code, cash on delivery, WhatsApp second; the backend is ours to change; owners run the website from the admin app | Accepted |
+| [0034](0034-parcels-by-courier.md) | Parcels go by Pick & Drop and Nepal Can Move, booked from the order; never twice, and never for real outside the live server | Accepted |
+| [0035](0035-buy-on-the-site-first.md) | Buying happens on the website first: Add to Bag and Buy now, with WhatsApp as a small button; areas without cash on delivery pay before it is sent; the demo shop has a checkout | Accepted |
+| [0036](0036-the-couriers-areas-and-a-pin.md) | The shopper chooses one of Pick & Drop's areas, which sets the fee, and can pin their door on an OpenStreetMap map; the pin goes to staff and the courier | Accepted |
 
 ## Template
 

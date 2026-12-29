@@ -35,3 +35,6 @@ Thumbs.db
 # the throwaway backend (scripts/sandbox)
 /.sandbox/
 /.next-sandbox/
+
+# notes about another system: not for a public repo
+/pickndrop-erp-export.json

@@ -303,6 +303,13 @@
   transition: opacity var(--t-quick) var(--ease);
 }
 
+.second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+}
+
 .send:hover {
   opacity: 0.86;
 }

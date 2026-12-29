@@ -118,7 +118,7 @@ test("Add to Bag → bag → one WhatsApp message with server prices", async ({ 
 
   await page.goto("/bag");
   await expect(page.getByText("NPR 11,700")).toBeVisible(); // 2 × 2,450 + 6,800, summed on the server
-  await page.getByRole("link", { name: "Send the bag on WhatsApp" }).click();
+  await page.getByRole("link", { name: "Or send the bag on WhatsApp" }).click();
   await expect.poll(() => urls.length).toBe(1);
   const text = new URL(urls[0]).searchParams.get("text") ?? "";
   expect(text).toContain("these 2 pieces");

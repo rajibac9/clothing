@@ -8,11 +8,13 @@
  * named `text` whose value is the whole order message, so submitting opens
  * WhatsApp with the piece, colour, size and price filled in. With several
  * colours, CSS `:has()` shows the chosen colour's sizes. DockIsland adds
- * Add to Bag, live stock and validation messages after hydration.
+ * Add to Bag, live stock and validation messages after hydration. Where the
+ * site sells (ADR 0035) it also reveals Buy now, and WhatsApp steps back to a
+ * small button beside them.
  */
 
 import Link from "next/link";
-import { codNote } from "@/lib/delivery.js";
+import { codNote, sellsOnSite } from "@/lib/delivery.js";
 import { isOneSize, normaliseWhatsAppNumber, pieceMessage, waLink } from "@/lib/whatsapp.js";
 import { Price } from "@/ui/Price.jsx";
 import { viberHref } from "@/ui/hrefs.js";
@@ -43,6 +45,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
   const only = piece.variants.length === 1 && orderable(piece.variants[0]) ? piece.variants[0].id : null;
   // the owner's own switch in the ERP (E-commerce → enabled): off = look, but ask before buying
   const paused = !world.commerce.enabled;
+  const sells = sellsOnSite(world) && anyOrderable;
   const ask = paused ? waLink(world.contact.whatsapp, `Namaste ${world.brand.name}, can I buy ${piece.name}? ${url}`) : null;
   const restock = anyOrderable ? null : waLink(world.contact.whatsapp, `Namaste ${world.brand.name}, will ${piece.name} come back? ${url}`);
 
@@ -135,6 +138,11 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
             Add to Bag
           </button>
         )}
+        {sells ? (
+          <button type="button" className={styles.primary} data-buy hidden>
+            Buy now
+          </button>
+        ) : null}
         {paused ? (
           <a className={styles.primary} href={ask ?? undefined} rel="noopener">
             Ask the shop on WhatsApp
@@ -146,16 +154,28 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
             </a>
           ) : null
         ) : viber ? (
-          <a className={styles.primary} href={viber} rel="noopener" data-viber>
-            Order on Viber
+          <a className={`${styles.primary} ${styles.chat}`} href={viber} rel="noopener" title="Order on Viber" data-viber>
+            <ChatIcon />
+            <span>Order on Viber</span>
           </a>
         ) : (
-          <button type="submit" className={styles.primary}>
-            Order on WhatsApp
+          <button type="submit" className={`${styles.primary} ${styles.chat}`} title="Order on WhatsApp">
+            <ChatIcon />
+            <span>Order on WhatsApp</span>
           </button>
         )}
       </div>
       <DockIsland />
     </form>
+  );
+}
+
+/** A speech bubble with a phone in it: seen only once WhatsApp is the small button. */
+function ChatIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m3 21 1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+    </svg>
   );
 }

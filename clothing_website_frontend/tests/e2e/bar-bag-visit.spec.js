@@ -57,22 +57,20 @@ test("an empty bag leads back to the clothes", async ({ page }, info) => {
   await expect(page.locator("main").getByRole("link")).toHaveCount(9);
 });
 
-test("the bag: the garment hangs, the area adds its fee, and the message is ready for the shop's order form", async ({ page }, info) => {
+test("the bag: the garment hangs, checkout asks for the area, and the message is ready for the shop's order form", async ({ page }, info) => {
   test.skip(info.project.name === "phone-nojs", "needs JS");
   await bagOne(page);
   await page.goto(`${HOME}bag`);
   await expect(page.locator("strong")).toHaveText("NPR 6,500");
   await expect.poll(() => page.locator("main [data-hung] img").evaluate((i) => /** @type {HTMLImageElement} */ (i).naturalWidth)).toBeGreaterThan(100);
-  const send = page.getByRole("link", { name: "Send the bag on WhatsApp" });
+  const send = page.getByRole("link", { name: "Or send the bag on WhatsApp" });
   await expect(send).toBeInViewport({ ratio: 1 });
   const text = async () => new URL((await send.getAttribute("href")) ?? "").searchParams.get("text") ?? "";
   expect(await text()).toMatch(/Deliver to:\nName:/);
-  await page.getByRole("radio", { name: /Kathmandu Valley/ }).check();
-  await expect(page.locator("strong")).toHaveText("NPR 6,600"); // added on the server
-  await expect(page.getByText("You pay in cash when it arrives.")).toBeVisible();
+  await expect(page.getByText("Delivery is added at checkout, by area.")).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0); // asked once, at checkout (ADR 0036)
   const first = await text();
   expect(first).toContain("Code DEMO-SATIN-BOMBER-M");
-  expect(first).toContain("Deliver to: Kathmandu Valley (NPR 100, 1–2 days)");
   const ref = /Order reference: (W-[2-9A-Z]{5})/.exec(first)?.[1];
   expect(ref).toBeTruthy();
   await page.reload();
@@ -81,8 +79,6 @@ test("the bag: the garment hangs, the area adds its fee, and the message is read
   await page.getByRole("button", { name: "One more" }).click();
   await expect(page.locator("strong")).toHaveText("NPR 13,000");
   expect(await text()).not.toContain(String(ref));
-  await page.getByRole("radio", { name: /Outside the Valley/ }).check();
-  await expect(page.getByText("You pay first, then it is sent.")).toBeVisible();
 });
 
 test("the visit page marks today and has the way there on the first screen", async ({ page }, info) => {

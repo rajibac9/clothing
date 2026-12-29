@@ -3,7 +3,7 @@
  * Renders nothing when the owner has set no zones (no invented promise).
  */
 
-import { formatNPR } from "@/lib/npr.js";
+import { feeText } from "@/lib/delivery.js";
 import styles from "./Details.module.css";
 
 /** @param {{ zones: import("@/worlds/schema.js").DeliveryZone[] | undefined }} props */
@@ -31,7 +31,7 @@ export function DeliveryTable({ zones }) {
                 </span>
               ) : null}
             </th>
-            <td>{formatNPR(z.fee)}</td>
+            <td>{feeText(z)}</td>
             <td>{z.eta}</td>
             <td>{z.cod ? "Yes" : "No, pay first"}</td>
           </tr>

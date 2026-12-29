@@ -1,0 +1,53 @@
+.lede {
+  max-width: 38ch;
+  font-size: var(--fs-lede);
+}
+
+.steps {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 0.5rem;
+  border-top: 3px solid var(--hairline-strong);
+  color: var(--ink-soft);
+}
+
+.steps [data-done] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.steps [aria-current] {
+  font-weight: 600;
+}
+
+.lines {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 40rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--hairline-strong);
+  list-style: none;
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.total {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-lede);
+  font-weight: 600;
+}

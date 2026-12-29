@@ -15,7 +15,9 @@ describe("knownHosts", () => {
   });
 
   it("reads STORE_CREDENTIALS_MAP keys in storefront mode, and fails closed on bad JSON", () => {
-    expect([...knownHosts({ BACKEND_MODE: "storefront", STORE_CREDENTIALS_MAP: '{"A.com.np":"k"}' })]).toEqual(["a.com.np"]);
+    const store = { key: "key_ab12:0123456789abcdef", tenant: "0b0a3f52-6a43-4d0e-9a55-0a4c6f7f7c11" };
+    const map = JSON.stringify({ "A.com.np": store, "half.com.np": { key: store.key } });
+    expect([...knownHosts({ BACKEND_MODE: "storefront", STORE_CREDENTIALS_MAP: map })]).toEqual(["a.com.np"]);
     expect(knownHosts({ BACKEND_MODE: "storefront", STORE_CREDENTIALS_MAP: "{nope" }).size).toBe(0);
   });
 
