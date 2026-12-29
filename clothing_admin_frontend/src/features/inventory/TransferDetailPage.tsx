@@ -4,6 +4,10 @@ import { useParams } from "react-router-dom";
 import { inventoryApi } from "@/api/services/inventory";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Fact } from "@/components/ui/Fact";
+import { Figure, Figures } from "@/components/ui/Figures";
+import { MoreMenu } from "@/components/ui/MoreMenu";
+import { PieceName } from "@/components/patterns/PieceName";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -11,7 +15,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, formatNumber } from "@/utils/format";
 
 /** Status shown exactly as the backend reports it (spec section 20:
  * Draft/Pending/Approved/Completed/Cancelled) -- never a client-side
@@ -41,70 +45,50 @@ export function TransferDetailPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title={transfer.reference || `Transfer ${transfer.id.slice(0, 8)}`}
-        breadcrumbs={[{ label: "Transfers", to: "/app/inventory/transfers" }, { label: "Detail" }]}
+        breadcrumbs={[{ label: "Transfers", to: "/app/inventory/transfers" }, { label: transfer.reference || transfer.id.slice(0, 8) }]}
         action={
-          <>
-            {transfer.status === "pending" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={transfer.status} />
+            {["draft", "pending"].includes(transfer.status) && (
               <Can code={PERMISSIONS.inventoryTransfer.approve}>
-                <Button onClick={() => action.mutate(inventoryApi.approveTransfer)}>Approve</Button>
+                <Button loading={action.isPending} onClick={() => action.mutate(inventoryApi.approveTransfer)}>Approve</Button>
               </Can>
             )}
-            {transfer.status === "approved" && <Button onClick={() => action.mutate(inventoryApi.completeTransfer)}>Mark Completed</Button>}
-            {["draft", "pending", "approved"].includes(transfer.status) && (
-              <Button variant="outline" onClick={() => action.mutate(inventoryApi.cancelTransfer)}>
-                Cancel
-              </Button>
-            )}
-          </>
+            {transfer.status === "approved" && <Button loading={action.isPending} onClick={() => action.mutate(inventoryApi.completeTransfer)}>It has arrived</Button>}
+            <MoreMenu actions={[["draft", "pending", "approved"].includes(transfer.status) && { label: "Cancel transfer", danger: true, onClick: () => action.mutate(inventoryApi.cancelTransfer) }]} />
+          </div>
         }
       />
 
-      <div className="flex items-center gap-3">
-        <StatusBadge value={transfer.status} />
-        <span className="text-sm text-slate-500">
-          {transfer.source_warehouse_name} &rarr; {transfer.destination_warehouse_name}
-        </span>
-      </div>
+      <Figures className="sm:grid-cols-3">
+        <Figure label="From" value={transfer.source_warehouse_name} />
+        <Figure label="To" value={transfer.destination_warehouse_name} />
+        <Figure label="Pieces" value={formatNumber(transfer.lines.reduce((sum, l) => sum + Number(l.quantity), 0))} />
+      </Figures>
 
-      <Card>
-        <CardHeader title="Lines" />
-        <CardBody>
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
-              <tr>
-                <th className="py-1.5">Product</th>
-                <th className="py-1.5">Quantity</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <Card>
+          <CardHeader title="Pieces" />
+          <CardBody>
+            <ul className="divide-y divide-slate-100">
               {transfer.lines.map((l) => (
-                <tr key={l.id}>
-                  <td className="py-1.5">{l.product_name ?? "-"}</td>
-                  <td className="py-1.5">{l.quantity}</td>
-                </tr>
+                <li key={l.id} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                  <PieceName name={l.product_base_name ?? l.product_name} options={l.options} sku={l.sku} image={l.image_url} />
+                  <span className="font-medium text-slate-900">{formatNumber(l.quantity)}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Details" />
-        <CardBody className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <p className="text-xs text-slate-400">Requested By</p>
-            <p>{transfer.requested_by_email ?? "-"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Created</p>
-            <p>{formatDateTime(transfer.created_at)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Notes</p>
-            <p>{transfer.notes || "-"}</p>
-          </div>
-        </CardBody>
-      </Card>
+            </ul>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Details" />
+          <CardBody className="flex flex-col gap-4">
+            <Fact label="Asked for by" value={transfer.requested_by_email ?? ""} />
+            <Fact label="On" value={formatDateTime(transfer.created_at)} />
+            <Fact label="Note" value={transfer.notes} />
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }

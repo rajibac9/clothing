@@ -2,10 +2,14 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import SalesReturn, SalesReturnLine
 
 
-class SalesReturnLineSerializer(serializers.ModelSerializer):
+class SalesReturnLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
+    piece_holder = "sales_order_line"
+
     id = serializers.IntegerField(read_only=True)
     sales_order_line_id = serializers.IntegerField(source="sales_order_line.id", read_only=True)
     product_name = serializers.CharField(source="sales_order_line.product_name_snapshot", read_only=True)
@@ -20,6 +24,8 @@ class SalesReturnLineSerializer(serializers.ModelSerializer):
             "sales_order_line_id",
             "product_name",
             "sku",
+            "options",
+            "image_url",
             "reason_id",
             "reason_name",
             "quantity",

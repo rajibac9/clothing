@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { authApi, type LoginPayload } from "@/api/services/auth";
 import { ApiError, refreshAccessToken, registerSessionExpiredHandler } from "@/api/client";
+import { OPEN_SHOP_KEY } from "@/api/tenantStore";
 import { setAccessToken } from "@/api/tokenStore";
 import type { User } from "@/types/auth";
 
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(null);
     // What the search box remembers names customers: not for the next person here.
     localStorage.removeItem("erp.recent");
+    localStorage.removeItem(OPEN_SHOP_KEY);
     // The other tabs hear this and close too.
     localStorage.setItem(SIGNED_OUT, String(Date.now()));
     setUser(null);

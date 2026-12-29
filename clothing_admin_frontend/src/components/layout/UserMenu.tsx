@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, LogOut, Monitor, Moon, Settings, Sun, User } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { settingsApi } from "@/api/services/settings";
-import { applyLook } from "@/app/theme";
+import { applyLook, currentLook } from "@/app/theme";
 import { useAuth } from "@/auth/AuthContext";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -21,7 +22,11 @@ export function UserMenu() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const theme = queryClient.getQueryData<{ theme: string }>(["settings", "preferences"])?.theme;
+  // The server keeps an owner's colours with the shop. A platform admin goes through
+  // many shops: theirs stay on this computer.
+  const [own, setOwn] = useState(() => currentLook().theme);
+  const isPlatformAdmin = user?.is_platform_admin;
+  const theme = isPlatformAdmin ? own : queryClient.getQueryData<{ theme: string }>(["settings", "preferences"])?.theme;
 
   const chooseTheme = useMutation({
     mutationFn: (next: string) => settingsApi.preferences.update({ theme: next }),
@@ -59,21 +64,27 @@ export function UserMenu() {
           </div>
           <div role="group" aria-label="Colours" className="border-b border-slate-100 py-1">
             {THEMES.map(({ key, label, icon: Icon }) => (
-              <DropdownItem key={key} onClick={() => chooseTheme.mutate(key)}>
+              <DropdownItem key={key} onClick={() => {
+                  if (!isPlatformAdmin) return chooseTheme.mutate(key);
+                  applyLook({ theme: key });
+                  setOwn(key);
+                }}>
                 <Icon className="h-4 w-4 text-slate-400" /> {label}
                 {theme === key && <Check aria-label="Chosen" className="ml-auto h-4 w-4 text-brand-600" />}
               </DropdownItem>
             ))}
           </div>
           <div className="pt-1">
-            <DropdownItem
-              onClick={() => {
-                close();
-                navigate("/app/settings/preferences");
-              }}
-            >
-              <Settings className="h-4 w-4 text-slate-400" /> Preferences
-            </DropdownItem>
+            {!isPlatformAdmin && (
+              <DropdownItem
+                onClick={() => {
+                  close();
+                  navigate("/app/settings/preferences");
+                }}
+              >
+                <Settings className="h-4 w-4 text-slate-400" /> Preferences
+              </DropdownItem>
+            )}
             <DropdownItem
               onClick={async () => {
                 close();

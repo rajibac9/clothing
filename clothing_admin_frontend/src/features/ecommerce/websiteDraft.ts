@@ -50,6 +50,22 @@ export function changesOf(draft: WebsiteDraft, saved: WebsiteSettings): Partial<
   return Object.fromEntries(keys.map((key) => [key, draft[key]]));
 }
 
+export type WebsiteTab = "look" | "hours" | "delivery" | "payment" | "contact" | "products";
+
+const TAB_OF: Record<keyof WebsiteChoices, WebsiteTab> = {
+  archetype: "look", story: "look", tokens: "look", brand_name_ne: "look", colophon: "look", hero_piece: "look",
+  locations: "hours", hours: "hours", closures: "hours",
+  delivery: "delivery", commerce: "delivery",
+  payments: "payment",
+  contact: "contact", policy: "contact", since: "contact", legal: "contact",
+};
+
+/** The tab with the first mistake the server found. */
+export function tabOfError(error: unknown): WebsiteTab | undefined {
+  const errors = error instanceof ApiError ? error.errors : null;
+  return (Object.keys(errors ?? {}) as (keyof WebsiteChoices)[]).map((key) => TAB_OF[key]).find(Boolean);
+}
+
 /** A code for a new delivery area, from its name; never one already used. */
 export function zoneCode(label: string, taken: string[]): string {
   const base =

@@ -7,7 +7,10 @@
 
 ```text
 /login, /forgot-password, /reset-password   -- public
-/app                                        -- ProtectedRoute + AppShell
+/platform                                   -- ProtectedRoute + PlatformShell: all shops, from outside
+  /platform/shops, /platform/shops/new, /platform/shops/:id
+  /platform/courier-money
+/app                                        -- ProtectedRoute + TenantProvider + AppShell: one open shop
   /app/dashboard
   /app/products, /app/products/new, /app/products/:id, /app/products/:id/edit
   /app/products/categories, /app/products/brands, /app/products/units
@@ -31,6 +34,19 @@
   /app/settings/*  (nested: business/sales/purchase/pos/tax/documents/numbering/ecommerce/preferences)
 ```
 
+## Two areas, one sign-in page
+
+`LoginPage` sends a platform admin (`user.is_platform_admin`) to `/platform` and
+everybody else to `/app/dashboard`. `PlatformShell` sends anybody who is not one
+back to `/app`; the server refuses `/api/v1/platform/*` to them anyway.
+
+`TenantProvider` exists only inside `/app`, so nothing in `/platform` names an
+open shop. A platform admin opens a shop from its page (`useOpenShop`): the shop
+is remembered as `erp.openShop`, apart from the `erp.lastTenantId` of an owner on
+the same computer, and forgotten on "Leave the shop" and on signing out. Going to
+`/app` with no shop open leads to the list of shops. While they are inside,
+`VisitBar` stands above every page, and the backend records the visit.
+
 ## Two layers of protection
 
 1. **`<ProtectedRoute>`** — wraps the entire `/app` subtree. Not
@@ -47,15 +63,12 @@ regardless of what the frontend renders (see `PERMISSIONS.md`).
 
 ## Error boundaries
 
-Every top-level route branch has `errorElement: <RouteError />` — an
-unexpected render error shows a professional recovery screen, never a
-blank page or a raw stack trace (spec section 48).
+Every top-level route branch has `errorElement: <RouteError />`, and the
+pages inside a shell have their own (`inside()` in the router): a page that
+breaks says so in its place, and the menu stays. Never a blank page or a
+stack trace.
 
 ## Code splitting
 
-Route-level splitting is left to Vite's default dependency graph
-analysis today (every feature page is already its own module); explicit
-`React.lazy()` per route was not added in this pass since the initial
-bundle (see `DEPLOYMENT.md`) is already small enough that splitting
-further wasn't the highest-value next step — noted as a natural follow-
-up once the product catalog/reports modules grow enough to justify it.
+Every page is its own file (`page()` in the router, `React.lazy`), loaded
+when it is first opened.

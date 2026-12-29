@@ -24,6 +24,7 @@ from rest_framework.response import Response
 
 from common.mixins import SuccessEnvelopeMixin
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.engine import has_permission
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
@@ -59,7 +60,7 @@ class SalesOrderViewSet(
     viewsets.GenericViewSet,
 ):
     queryset = SalesOrder.objects.select_related("customer", "warehouse", "branch", "created_by").prefetch_related(
-        "lines__product", "lines__variant"
+        *piece_prefetch("lines")
     )
     lookup_field = "public_id"
     lookup_value_regex = "[0-9a-fA-F-]{36}"

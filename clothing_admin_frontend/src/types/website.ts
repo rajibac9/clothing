@@ -101,24 +101,11 @@ export interface WebsiteChoices {
 export interface WebsiteSettings extends WebsiteChoices {
   branches: { code: string; name: string; street: string; city: string }[];
   warehouses: { id: string; name: string; is_default: boolean }[];
-  pieces: { slug: string; name: string }[];
-  hidden: { slug: string; reason: string }[];
+  pieces: { id: string; slug: string; name: string; price: string | null; photo: string | null }[];
+  hidden: { id: string; slug: string; name: string; reason: string }[];
   problems: { section: string; message: string }[];
   /** Every district the courier reaches. */
   districts: string[];
   /** The server has this shop's Fonepay merchant account. */
   fonepay_ready: boolean;
-}
-
-export interface ShopRow {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  status: string;
-  created_at: string;
-  sites: { domain: string; is_active: boolean; last_seen_at: string | null }[];
-  waiting_orders: number;
-  online_orders: number;
-  last_order_at: string | null;
 }

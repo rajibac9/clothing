@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeAddress, NAVIGATION, visibleNavigation } from "./navigation";
+import { activeAddress, NAVIGATION, PLATFORM_NAVIGATION, visibleNavigation } from "./navigation";
 
 const may = (...codes: string[]) => ({ can: (c: string) => codes.includes(c), canAny: (cs: string[]) => cs.some((c) => codes.includes(c)) });
 
@@ -18,13 +18,22 @@ describe("the menu", () => {
   });
 
   it("shows nothing a person may not open, and no empty group", () => {
-    const labels = visibleNavigation(may("sales.order.view"), false).flatMap((s) => [s.label, ...(s.items ?? []).map((i) => i.label)]);
-    expect(labels).toEqual(["Dashboard", "Sell", "Website Orders", "Sales Orders", "Delivery", "Couriers"]);
+    const labels = visibleNavigation(may("sales.order.view")).flatMap((s) => [s.label, ...(s.items ?? []).map((i) => i.label)]);
+    expect(labels).toEqual(["Dashboard", "Sell", "Website orders", "Orders", "Delivery", "Couriers"]);
   });
 
-  it("keeps the other shops for the platform", () => {
-    expect(visibleNavigation(may(), false).map((s) => s.label)).not.toContain("All Shops");
-    expect(visibleNavigation(may(), true).map((s) => s.label)).toContain("All Shops");
+  it("never leads from a shop to the platform, or back", () => {
+    const addresses = (menu: typeof NAVIGATION) => menu.flatMap((s) => s.items?.map((i) => i.to) ?? [s.to!]);
+    expect(addresses(NAVIGATION).filter((to) => !to.startsWith("/app/"))).toEqual([]);
+    expect(addresses(PLATFORM_NAVIGATION).filter((to) => !to.startsWith("/platform"))).toEqual([]);
+  });
+
+  it.each([
+    ["/platform", "/platform"],
+    ["/platform/shops/123", "/platform/shops"],
+    ["/platform/courier-money", "/platform/courier-money"],
+  ])("on the platform, %s lights exactly %s", (path, to) => {
+    expect(activeAddress(PLATFORM_NAVIGATION, path)).toBe(to);
   });
 
   it("names every page once", () => {

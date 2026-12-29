@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Layers, Palette, Plus, Shirt, Sparkles, Tag, Trash2, X } from "lucide-react";
+import { Layers, Plus, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { attributeOptionsApi, attributesApi } from "@/api/services/products";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -65,14 +64,13 @@ export function AttributesPage() {
       invalidate();
       push({
         variant: "success",
-        title: "Clothing specification presets ready",
-        description: "Fabric, Fit, Season, Collection / Gender, and Occasion attributes are ready to assign on products.",
+        title: "Fabric, fit, season and more are ready",
       });
     },
     onError: (err) =>
       push({
         variant: "error",
-        title: "Failed to seed clothing specs",
+        title: "They were not added",
         description: friendlyErrorMessage(err),
       }),
   });
@@ -87,7 +85,7 @@ export function AttributesPage() {
     onSuccess: (_opt, vars) => {
       setNewOptionValues((prev) => ({ ...prev, [vars.attributeId]: "" }));
       invalidate();
-      push({ variant: "success", title: "Option added" });
+      push({ variant: "success", title: "Added" });
     },
     onError: (err) =>
       push({ variant: "error", title: "Couldn't add option", description: friendlyErrorMessage(err) }),
@@ -97,7 +95,7 @@ export function AttributesPage() {
     mutationFn: (optionId: string) => attributeOptionsApi.remove(optionId),
     onSuccess: () => {
       invalidate();
-      push({ variant: "success", title: "Option removed" });
+      push({ variant: "success", title: "Removed" });
     },
     onError: (err) =>
       push({ variant: "error", title: "Couldn't remove option", description: friendlyErrorMessage(err) }),
@@ -108,7 +106,7 @@ export function AttributesPage() {
     onSuccess: () => {
       setDeleteAttrTarget(null);
       invalidate();
-      push({ variant: "success", title: "Attribute deactivated" });
+      push({ variant: "success", title: "Not used any more" });
     },
     onError: (err) =>
       push({ variant: "error", title: "Couldn't remove attribute", description: friendlyErrorMessage(err) }),
@@ -139,58 +137,43 @@ export function AttributesPage() {
       <Card key={attr.id} className="flex flex-col">
         <CardHeader
           title={attr.name}
-          description={`${options.length} active option${options.length === 1 ? "" : "s"} • Code: ${attr.code}`}
+          description={options.length === 1 ? "1 to choose from" : `${options.length} to choose from`}
           action={
-            <div className="flex items-center gap-2">
-              {attr.is_variant_attribute ? (
-                <Badge status="info">Variant Dimension</Badge>
-              ) : (
-                <Badge status="neutral">Clothing Spec</Badge>
-              )}
-              <Can code={PERMISSIONS.attribute.delete}>
-                <button
-                  type="button"
-                  title="Deactivate attribute"
-                  onClick={() => setDeleteAttrTarget(attr)}
-                  className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </Can>
-            </div>
+            <Can code={PERMISSIONS.attribute.delete}>
+              <button
+                type="button"
+                title="Stop using it"
+                aria-label={`Stop using ${attr.name}`}
+                onClick={() => setDeleteAttrTarget(attr)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-danger-50 hover:text-danger-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </Can>
           }
         />
         <CardBody className="flex flex-1 flex-col justify-between gap-3">
           {attr.data_type === "choice" ? (
             <>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {options.length === 0 ? (
-                  <span className="text-xs text-slate-400">No options added yet.</span>
+                  <span className="text-sm text-slate-500">Nothing to choose from yet.</span>
                 ) : (
                   options.map((opt) => {
                     const swatch = showColorSwatches ? getColorSwatchStyle(opt.value) : null;
                     return (
-                      <span
-                        key={opt.id}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 "
-                      >
-                        {swatch ? (
-                          <span
-                            className={`h-3 w-3 shrink-0 rounded-full ${swatch.isLight ? "border border-slate-300" : ""}`}
-                            style={{ background: swatch.background }}
-                          />
-                        ) : (
-                          <Tag className="h-3 w-3 text-slate-400" />
-                        )}
+                      <span key={opt.id} className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 pl-3 text-sm font-medium text-slate-900">
+                        {swatch && <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300" style={{ background: swatch.background }} />}
                         {opt.value}
-                        <Can code={PERMISSIONS.attributeOption.delete}>
+                        <Can code={PERMISSIONS.attributeOption.delete} fallback={<span className="w-1.5" />}>
                           <button
                             type="button"
                             title={`Remove ${opt.value}`}
+                            aria-label={`Remove ${opt.value}`}
                             onClick={() => removeOptionMutation.mutate(opt.id)}
-                            className="ml-0.5 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-danger-600"
+                            className="flex h-full w-8 items-center justify-center rounded-r-lg text-slate-400 hover:bg-danger-50 hover:text-danger-600"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </Can>
                       </span>
@@ -200,16 +183,16 @@ export function AttributesPage() {
               </div>
 
               <Can code={PERMISSIONS.attributeOption.create}>
-                <div className="mt-1 flex items-center gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-1 flex items-center gap-2">
                   <input
                     type="text"
-                    placeholder={`Add ${attr.name} option (e.g. ${
+                    placeholder={`Add another: ${
                       attr.code === "size"
                         ? "4XL, 44, Petite"
                         : showColorSwatches
                           ? "Wine, Mustard, Teal"
-                          : "New value"
-                    })`}
+                          : "one more"
+                    }`}
                     value={draftOption}
                     onChange={(e) => setNewOptionValues((prev) => ({ ...prev, [attr.id]: e.target.value }))}
                     onKeyDown={(e) => {
@@ -222,7 +205,7 @@ export function AttributesPage() {
                         });
                       }
                     }}
-                    className="h-9 flex-1 rounded-lg border border-slate-300 px-3 text-xs focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                    className="h-9 min-w-0 flex-1 px-3 text-sm"
                   />
                   <Button
                     size="sm"
@@ -256,19 +239,13 @@ export function AttributesPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Size, Color & Clothing Attributes"
-        description="Configure Size × Color variant dimensions and apparel specifications (Fabric, Fit, Season, Occasion)."
+        title="Sizes and colors"
+        description="What a product can come in, and what else you say about it, like its fabric or fit."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Can code={PERMISSIONS.attribute.create}>
-              <Button variant="outline" loading={seedMutation.isPending} onClick={() => seedMutation.mutate()}>
-                <Palette className="h-4 w-4 text-brand-600" /> Seed Size &amp; Color
-              </Button>
-              <Button variant="outline" loading={seedSpecsMutation.isPending} onClick={() => seedSpecsMutation.mutate()}>
-                <Shirt className="h-4 w-4 text-brand-600" /> Seed Clothing Specs
-              </Button>
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" /> New Attribute
+                <Plus className="h-4 w-4" /> Add your own
               </Button>
             </Can>
           </div>
@@ -283,16 +260,8 @@ export function AttributesPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search attributes or options (e.g. Silk, XL, Navy)..."
+              placeholder="Search: XL, navy, silk"
             />
-          </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-              {variantAttrs.length} Variant Dimension{variantAttrs.length === 1 ? "" : "s"}
-            </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-              {specAttrs.length} Clothing Spec{specAttrs.length === 1 ? "" : "s"}
-            </span>
           </div>
         </div>
       )}
@@ -307,23 +276,23 @@ export function AttributesPage() {
           <CardBody>
             <EmptyState
               icon={Layers}
-              title="No clothing attributes configured yet"
-              description="Load standard Size & Color presets for your variant matrix, plus Fabric, Fit, Season & Occasion specs in one click."
+              title="No sizes or colors yet"
+              description="Start with the usual sizes and colors, then add or remove what you like."
               action={
                 <Can code={PERMISSIONS.attribute.create}>
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button loading={seedMutation.isPending} onClick={() => seedMutation.mutate()}>
-                      <Sparkles className="h-4 w-4" /> Seed Size &amp; Color Presets
+                      Add the usual sizes and colors
                     </Button>
                     <Button
                       variant="outline"
                       loading={seedSpecsMutation.isPending}
                       onClick={() => seedSpecsMutation.mutate()}
                     >
-                      <Shirt className="h-4 w-4" /> Seed Clothing Specs
+                      Add fabric, fit and season
                     </Button>
                     <Button variant="outline" onClick={() => setCreateOpen(true)}>
-                      <Plus className="h-4 w-4" /> Create Custom
+                      Add your own
                     </Button>
                   </div>
                 </Can>
@@ -336,19 +305,19 @@ export function AttributesPage() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Variant Dimensions (Size × Color Matrix)</h2>
-                <p className="text-xs text-slate-500">
-                  Used to generate SKU combinations, matrix grids, and barcode hangtags on each product.
+                <h2 className="wide text-lg font-semibold text-slate-900">What a shopper chooses</h2>
+                <p className="text-sm text-slate-500">
+                  Every combination is counted by itself: a red M and a red L are two pieces of stock.
                 </p>
               </div>
             </div>
             {variantAttrs.length === 0 ? (
               <Card>
                 <CardBody className="flex flex-wrap items-center justify-between gap-3 py-4">
-                  <p className="text-sm text-slate-500">No variant dimensions match your filter.</p>
+                  <p className="text-sm text-slate-500">{search ? "Nothing matches." : "No sizes or colors yet."}</p>
                   <Can code={PERMISSIONS.attribute.create}>
                     <Button size="sm" variant="outline" loading={seedMutation.isPending} onClick={() => seedMutation.mutate()}>
-                      <Palette className="h-3.5 w-3.5" /> Seed Size &amp; Color
+                      Add the usual ones
                     </Button>
                   </Can>
                 </CardBody>
@@ -361,9 +330,9 @@ export function AttributesPage() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Clothing Specifications</h2>
-                <p className="text-xs text-slate-500">
-                  Descriptive tags assigned to each style (Fabric, Fit, Season, Collection / Gender, Occasion).
+                <h2 className="wide text-lg font-semibold text-slate-900">What you say about a product</h2>
+                <p className="text-sm text-slate-500">
+                  It helps shoppers and your staff, and changes nothing in stock.
                 </p>
               </div>
             </div>
@@ -371,7 +340,7 @@ export function AttributesPage() {
               <Card>
                 <CardBody className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <p className="text-sm text-slate-500">
-                    No clothing specification attributes yet. Add Fabric, Fit, Season, Gender &amp; Occasion in one click.
+                    {search ? "Nothing matches." : "Fabric, fit, season, who it is for and when to wear it."}
                   </p>
                   <Can code={PERMISSIONS.attribute.create}>
                     <Button
@@ -380,7 +349,7 @@ export function AttributesPage() {
                       loading={seedSpecsMutation.isPending}
                       onClick={() => seedSpecsMutation.mutate()}
                     >
-                      <Shirt className="h-3.5 w-3.5" /> Seed Clothing Specs
+                      Add them
                     </Button>
                   </Can>
                 </CardBody>
@@ -404,9 +373,9 @@ export function AttributesPage() {
 
       <ConfirmDialog
         open={!!deleteAttrTarget}
-        title={`Deactivate "${deleteAttrTarget?.name}"?`}
-        description="Existing products and variants keep their recorded values, but this attribute will be hidden from new selections."
-        confirmLabel="Deactivate"
+        title={`Stop using ${deleteAttrTarget?.name}?`}
+        description="Products keep what they have. New products cannot choose it any more."
+        confirmLabel="Stop using it"
         loading={removeAttributeMutation.isPending}
         onConfirm={() => deleteAttrTarget && removeAttributeMutation.mutate(deleteAttrTarget.id)}
         onCancel={() => setDeleteAttrTarget(null)}
@@ -424,7 +393,6 @@ function CreateAttributeModal({
 }) {
   const { push } = useToast();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
   const [dataType, setDataType] = useState<"choice" | "text" | "number" | "boolean">("choice");
   const [isVariant, setIsVariant] = useState(false);
   const [initialOptions, setInitialOptions] = useState("");
@@ -440,7 +408,6 @@ function CreateAttributeModal({
           : [];
       const attr = await attributesApi.create({
         name: name.trim(),
-        code: code.trim() || undefined,
         data_type: dataType,
         choices,
         is_variant_attribute: dataType === "choice" ? isVariant : false,
@@ -459,58 +426,52 @@ function CreateAttributeModal({
       return attr;
     },
     onSuccess: (attr) => {
-      push({ variant: "success", title: `Created attribute "${attr.name}"` });
+      push({ variant: "success", title: `${attr.name} added` });
       onCreated(attr);
     },
     onError: (err) =>
-      push({ variant: "error", title: "Couldn't create attribute", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "It was not added", description: friendlyErrorMessage(err) }),
   });
 
   return (
     <Modal
       open
       onClose={onClose}
-      title="New Clothing Attribute"
+      title="Add your own"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={!name.trim()} loading={createMutation.isPending} onClick={() => createMutation.mutate()}>
-            Create Attribute
+            Add it
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3.5">
         <Input
-          label="Attribute Name"
+          label="Name"
           required
           autoFocus
-          placeholder="e.g. Fabric, Sleeve Length, Neckline, Pattern"
+          placeholder="Sleeve length"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <Input
-          label="Code (Optional)"
-          placeholder="Auto-generated from name (e.g. sleeve-length)"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
         <Select
-          label="Data Type"
+          label="How do you fill it in?"
           value={dataType}
           onChange={(e) => setDataType(e.target.value as "choice" | "text" | "number" | "boolean")}
           options={[
-            { value: "choice", label: "Choice List (recommended for Fabric, Fit, Size, Color)" },
-            { value: "text", label: "Free Text (e.g. Care Instructions)" },
-            { value: "number", label: "Number (e.g. GSM / Length)" },
-            { value: "boolean", label: "Yes / No (e.g. Dry Clean Only)" },
+            { value: "choice", label: "Choose from a list" },
+            { value: "text", label: "Write a few words" },
+            { value: "number", label: "A number" },
+            { value: "boolean", label: "Yes or no" },
           ]}
         />
         {dataType === "choice" && (
           <>
-            <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700">
+            <label className="flex items-start gap-2.5 rounded-lg border border-slate-300 p-3 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={isVariant}
@@ -518,14 +479,14 @@ function CreateAttributeModal({
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
               />
               <span>
-                <strong className="block text-slate-900">Use as a Variant Dimension (SKU Matrix)</strong>
-                Enable this only if each combination creates a separate stock SKU (like Size or Color). Leave unchecked
-                for product specs like Fabric or Season.
+                <strong className="block text-slate-900">The shopper chooses it</strong>
+                Like a size or a color: each one is counted by itself in stock.
               </span>
             </label>
             <Input
-              label="Initial Options (comma-separated)"
-              placeholder="e.g. Cotton, Silk, Chiffon, Velvet"
+              label="The list"
+              hint="Put a comma between them"
+              placeholder="Short, elbow, long"
               value={initialOptions}
               onChange={(e) => setInitialOptions(e.target.value)}
             />

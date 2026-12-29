@@ -40,6 +40,7 @@ from ..serializers import (
     POSCartItemUpdateSerializer,
     POSCartSerializer,
     POSCartUpdateSerializer,
+    POSCheckoutSerializer,
 )
 from ..services import (
     add_cart_item,
@@ -189,8 +190,14 @@ class POSCartViewSet(
 
     @action(detail=True, methods=["post"])
     def checkout(self, request, public_id=None):
-        coupon_code = (request.data or {}).get("coupon_code") or None
-        cart, sales_order, fulfillment = checkout_pos_cart(cart=self.get_object(), actor=request.user, coupon_code=coupon_code)
+        asked = POSCheckoutSerializer(data=request.data or {})
+        asked.is_valid(raise_exception=True)
+        cart, sales_order, fulfillment = checkout_pos_cart(
+            cart=self.get_object(),
+            actor=request.user,
+            coupon_code=asked.validated_data.get("coupon_code") or None,
+            tender_type=asked.validated_data.get("tender_type"),
+        )
         from apps.payments.serializers import PaymentWithTransactionsSerializer
         from apps.sales.serializers import SalesOrderSerializer
 

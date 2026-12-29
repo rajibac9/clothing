@@ -1,15 +1,20 @@
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import StockMovement
 
 
-class StockMovementSerializer(serializers.ModelSerializer):
+class StockMovementSerializer(PieceFieldsMixin, serializers.ModelSerializer):
+    piece_holder = "item"
+
     id = serializers.UUIDField(source="public_id", read_only=True)
     warehouse_id = serializers.UUIDField(source="warehouse.public_id", read_only=True)
     warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
     product_id = serializers.SerializerMethodField()
     variant_id = serializers.SerializerMethodField()
     sku = serializers.CharField(source="item.sku", read_only=True)
+    product_base_name = serializers.CharField(source="item.product.name", read_only=True)
     unit_code = serializers.SerializerMethodField()
     performed_by_email = serializers.SerializerMethodField()
 
@@ -22,6 +27,9 @@ class StockMovementSerializer(serializers.ModelSerializer):
             "product_id",
             "variant_id",
             "sku",
+            "options",
+            "image_url",
+            "product_base_name",
             "unit_code",
             "movement_type",
             "quantity",

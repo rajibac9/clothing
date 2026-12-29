@@ -17,10 +17,10 @@ export function BarList({ bars, format }: { bars: Bar[]; format: (n: number) => 
             <span className="min-w-0 truncate text-slate-700">{b.label}</span>
             <span className="shrink-0 font-medium tabular-nums text-slate-900">{format(b.value)}</span>
           </div>
-          <div className="mt-1.5 h-2 rounded-r bg-slate-100">
-            <div className="h-full rounded-r bg-brand-600" style={{ width: `${(b.value / top) * 100}%` }} />
+          <div className="mt-1.5 h-2 rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${(b.value / top) * 100}%` }} />
           </div>
-          {b.note && <p className="mt-1 text-xs text-slate-500">{b.note}</p>}
+          {b.note && <p className="mt-1 text-[13px] text-slate-500">{b.note}</p>}
         </li>
       ))}
     </ul>

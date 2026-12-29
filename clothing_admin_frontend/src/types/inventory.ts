@@ -20,6 +20,8 @@ export interface InventoryBalance {
   category_name?: string | null;
   brand_name?: string | null;
   variant_attributes?: InventoryVariantAttribute[];
+  options?: string;
+  image_url?: string | null;
   unit_code: string | null;
   on_hand_quantity: string;
   reserved_quantity: string;
@@ -50,6 +52,10 @@ export interface StockMovement {
 export interface StockTransferLine {
   id: number;
   product_name?: string;
+  product_base_name?: string;
+  sku?: string;
+  options?: string;
+  image_url?: string | null;
   quantity: string;
 }
 

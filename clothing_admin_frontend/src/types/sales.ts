@@ -10,6 +10,9 @@ export interface SalesOrderLine {
   product_id: string | null;
   product_name?: string;
   variant_id: string | null;
+  /** "M / Navy" */
+  options?: string;
+  image_url?: string | null;
   sku_snapshot: string;
   barcode_snapshot: string;
   quantity: string;
@@ -105,6 +108,8 @@ export interface SalesFulfillmentLine {
   sales_order_line_id: number;
   product_id: string | null;
   product_name: string;
+  options?: string;
+  image_url?: string | null;
   variant_id: string | null;
   quantity: string;
   unit_code: string | null;

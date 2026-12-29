@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3 shadow-lg"
+              className="flex items-start gap-3 animate-[rise_160ms_ease-out] rounded-xl border border-slate-200 bg-raised p-3.5 shadow-pop"
             >
               <Icon className={cn("mt-0.5 h-4.5 w-4.5 shrink-0", style.classes)} />
               <div className="min-w-0 flex-1">

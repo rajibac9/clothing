@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Power } from "lucide-react";
 import { useState } from "react";
 
 import { brandsApi } from "@/api/services/products";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DataTable, type Column } from "@/components/tables/DataTable";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Select, Textarea } from "@/components/ui/Field";
@@ -79,17 +79,6 @@ export function BrandsPage() {
       push({ variant: "error", title: "Couldn't update brand", description: friendlyErrorMessage(err) }),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: () => brandsApi.remove(deleteTarget!.id),
-    onSuccess: () => {
-      invalidate();
-      setDeleteTarget(null);
-      push({ variant: "success", title: "Brand deactivated" });
-    },
-    onError: (err) =>
-      push({ variant: "error", title: "Couldn't deactivate brand", description: friendlyErrorMessage(err) }),
-  });
-
   const openNew = () => {
     setModalItem("new");
     setName("");
@@ -109,7 +98,7 @@ export function BrandsPage() {
   const columns: Column<Brand>[] = [
     {
       key: "name",
-      header: "Fashion Brand / Label",
+      header: "Brand",
       sortable: true,
       render: (b) => (
         <div className="flex items-center gap-3">
@@ -120,13 +109,13 @@ export function BrandsPage() {
               className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
             />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-on-fill">
-              {b.name.slice(0, 2).toUpperCase()}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-600">
+              {b.name.slice(0, 1).toUpperCase()}
             </div>
           )}
           <div className="min-w-0">
             <p className="truncate font-medium text-slate-900">{b.name}</p>
-            <p className="truncate text-xs text-slate-500">{b.description || b.slug}</p>
+            <p className="truncate text-xs text-slate-500">{b.description}</p>
           </div>
         </div>
       ),
@@ -153,7 +142,7 @@ export function BrandsPage() {
       key: "is_active",
       header: "Status",
       render: (b) => (
-        <Badge status={b.is_active ? "success" : "neutral"}>{b.is_active ? "Active" : "Inactive"}</Badge>
+        <StatusBadge value={b.is_active ? "active" : "inactive"} />
       ),
     },
     {
@@ -165,32 +154,22 @@ export function BrandsPage() {
           <Can code={PERMISSIONS.brand.update}>
             <button
               type="button"
-              title="Edit brand"
+              title="Edit"
+              aria-label={`Edit ${b.name}`}
               onClick={() => openEdit(b)}
-              className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               <Pencil className="h-4 w-4" />
             </button>
             <button
               type="button"
-              title={b.is_active ? "Deactivate brand" : "Activate brand"}
-              onClick={() => toggleActiveMutation.mutate(b)}
-              className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              title={b.is_active ? "Stop using it" : "Use it again"}
+              aria-label={`${b.is_active ? "Stop using" : "Use again"} ${b.name}`}
+              onClick={() => (b.is_active ? setDeleteTarget(b) : toggleActiveMutation.mutate(b))}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               <Power className="h-4 w-4" />
             </button>
-          </Can>
-          <Can code={PERMISSIONS.brand.delete}>
-            {b.is_active && (
-              <button
-                type="button"
-                title="Deactivate brand"
-                onClick={() => setDeleteTarget(b)}
-                className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
           </Can>
         </div>
       ),
@@ -200,12 +179,12 @@ export function BrandsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Fashion Brands & Labels"
-        description="Manage in-house labels, designer houses, and clothing brands carried in your store."
+        title="Brands"
+        description="Your own label, and the brands you sell."
         action={
           <Can code={PERMISSIONS.brand.create}>
             <Button onClick={openNew}>
-              <Plus className="h-4 w-4" /> Add Brand
+              <Plus className="h-4 w-4" /> Add brand
             </Button>
           </Can>
         }
@@ -225,26 +204,26 @@ export function BrandsPage() {
         ordering={list.ordering}
         onSort={list.toggleOrdering}
         emptyTitle="No brands yet"
-        emptyDescription="Add your store's in-house label or the clothing brands you stock."
+        emptyDescription="Add your own label first. A product can then say whose it is."
         emptyAction={
           <Can code={PERMISSIONS.brand.create}>
             <Button onClick={openNew}>
-              <Plus className="h-4 w-4" /> Add Brand
+              <Plus className="h-4 w-4" /> Add brand
             </Button>
           </Can>
         }
         toolbar={
           <div className="flex flex-wrap items-center gap-2.5">
-            <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search brands..." />
+            <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search brands" />
             <Select
-              placeholder="All Statuses"
+              placeholder="All"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as "" | "true" | "false");
               }}
               options={[
-                { value: "true", label: "Active Only" },
-                { value: "false", label: "Inactive Only" },
+                { value: "true", label: "Active" },
+                { value: "false", label: "Not used" },
               ]}
             />
           </div>
@@ -254,21 +233,21 @@ export function BrandsPage() {
       <Modal
         open={modalItem !== null}
         onClose={() => setModalItem(null)}
-        title={modalItem === "new" ? "Add Fashion Brand" : `Edit "${(modalItem as Brand)?.name ?? ""}"`}
+        title={modalItem === "new" ? "New brand" : `${(modalItem as Brand)?.name ?? ""}`}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalItem(null)}>
               Cancel
             </Button>
             <Button onClick={() => saveMutation.mutate()} loading={saveMutation.isPending} disabled={!name.trim()}>
-              {modalItem === "new" ? "Create Brand" : "Save Changes"}
+              {modalItem === "new" ? "Add brand" : "Save"}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-3.5">
           <Input
-            label="Brand / Label Name"
+            label="Name"
             required
             autoFocus
             placeholder="e.g. Zara, Fabindia, House of Kathmandu"
@@ -276,20 +255,20 @@ export function BrandsPage() {
             onChange={(e) => setName(e.target.value)}
           />
           <Textarea
-            label="Description (Optional)"
-            placeholder="Brief note about the brand or collection line"
+            label="Description"
+            placeholder="One line about it"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <Input
-            label="Website URL (Optional)"
+            label="Website"
             type="url"
             placeholder="https://example.com"
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
           />
           <Input
-            label="Logo Image URL (Optional)"
+            label="Link to the logo"
             type="url"
             placeholder="https://example.com/logo.png"
             value={logo}
@@ -300,11 +279,11 @@ export function BrandsPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={`Deactivate "${deleteTarget?.name}"?`}
-        description="Existing products keep their brand reference intact. You can reactivate this brand anytime."
-        confirmLabel="Deactivate"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
+        title={`Stop using ${deleteTarget?.name}?`}
+        description="Its products stay as they are, and you can use it again any time."
+        confirmLabel="Stop using it"
+        loading={toggleActiveMutation.isPending}
+        onConfirm={() => deleteTarget && toggleActiveMutation.mutate(deleteTarget, { onSettled: () => setDeleteTarget(null) })}
         onCancel={() => setDeleteTarget(null)}
       />
     </div>

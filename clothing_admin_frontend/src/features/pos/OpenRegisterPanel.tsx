@@ -42,7 +42,7 @@ export function OpenRegisterPanel() {
 
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4 pt-[3vh]">
-      <PageHeader title="Point of Sale" />
+      <PageHeader title="Point of sale" />
       {none || adding ? (
         <NewRegisterForm
           onCreated={(id) => {

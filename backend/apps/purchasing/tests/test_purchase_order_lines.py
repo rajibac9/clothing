@@ -42,6 +42,20 @@ class PurchaseOrderLineTests(TestCase):
         )
         self.assertEqual(line.variant_id, variant.id)
 
+    def test_a_line_says_which_size_and_color(self):
+        from apps.purchasing.serializers import PurchaseOrderLineSerializer
+
+        product = make_product(self.tenant, sku="POL-TEE")
+        size, sizes = make_variant_attribute(self.tenant, "Size", ["M"])
+        color, colors = make_variant_attribute(self.tenant, "Color", ["Black"])
+        variant = make_variant(product, sku="POL-TEE-M", attribute_pairs=[(size, sizes["M"]), (color, colors["Black"])])
+        line = add_purchase_order_line(purchase_order=self.po, product=product, variant=variant, quantity=Decimal("5"), unit_cost=Decimal("2"))
+        plain = add_purchase_order_line(purchase_order=self.po, product=self.product, quantity=Decimal("1"), unit_cost=Decimal("1"))
+
+        self.assertEqual(PurchaseOrderLineSerializer(line).data["options"], "Black / M")
+        self.assertIsNone(PurchaseOrderLineSerializer(line).data["image_url"])
+        self.assertEqual(PurchaseOrderLineSerializer(plain).data["options"], "")
+
     def test_variant_must_belong_to_product(self):
         other_product = make_product(self.tenant, sku="POL-OTHER")
         variant_product = make_product(self.tenant, sku="POL-VBASE-2")

@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import StockTransfer, StockTransferLine
 
 
@@ -16,15 +18,18 @@ class StockTransferLineInputSerializer(serializers.Serializer):
         return attrs
 
 
-class StockTransferLineSerializer(serializers.ModelSerializer):
+class StockTransferLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
+    piece_holder = "item"
+
     product_id = serializers.SerializerMethodField()
     variant_id = serializers.SerializerMethodField()
     sku = serializers.CharField(source="item.sku", read_only=True)
+    product_base_name = serializers.CharField(source="item.product.name", read_only=True)
     product_name = serializers.CharField(source="item.display_name", read_only=True)
 
     class Meta:
         model = StockTransferLine
-        fields = ["id", "product_id", "variant_id", "sku", "product_name", "quantity"]
+        fields = ["id", "product_id", "variant_id", "sku", "product_name", "options", "image_url", "product_base_name", "quantity"]
         read_only_fields = fields
 
     def get_product_id(self, obj):

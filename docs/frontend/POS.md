@@ -12,8 +12,12 @@ POSPage
   └─ open session found → POSTerminal
         search/scan → POST /pos/carts/ (once) → POST /pos/carts/{id}/items/
         qty +/- → PATCH/DELETE .../items/{id}/ → re-GET cart for fresh totals
-        Pay → payment modal (tender type) → POST /pos/carts/{id}/checkout/
+        Pay → how they paid, and the change to give back → POST /pos/carts/{id}/checkout/
+        → "Sale finished": the change in large figures, print the receipt or the bill
 ```
+
+The pieces shown (`CounterPieces`) and their stock are those of the
+register's own warehouse; without it every piece would read "Out".
 
 A cart is created lazily on the first item added, not up front — an
 empty cart with no session activity yet is never persisted for no

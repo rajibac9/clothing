@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { notificationPreferencesApi } from "@/api/services/notifications";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { Input, Select } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -16,26 +16,26 @@ import type { NotificationTypePreference } from "@/types/notifications";
  * catalog-only type would be a toggle that visibly does nothing, so
  * only these are offered here. */
 const LIVE_EVENT_TYPES: { value: string; label: string }[] = [
-  { value: "sale_cancelled", label: "Sale Cancelled" },
-  { value: "large_sale", label: "Large Sale" },
-  { value: "large_discount", label: "Large Discount" },
-  { value: "payment_failed", label: "Payment Failed" },
-  { value: "payment_refunded", label: "Payment Refunded" },
-  { value: "purchase_approval_required", label: "Purchase Approval Required" },
-  { value: "purchase_received", label: "Purchase Order Received" },
-  { value: "purchase_cancelled", label: "Purchase Order Cancelled" },
-  { value: "low_stock", label: "Low Stock" },
-  { value: "out_of_stock", label: "Out of Stock" },
-  { value: "return_approval_required", label: "Return Requires Approval" },
-  { value: "high_value_return", label: "High-Value Return" },
-  { value: "refund_completed", label: "Refund Completed" },
-  { value: "expense_approval_required", label: "Expense Approval Required" },
-  { value: "expense_approved", label: "Expense Approved" },
-  { value: "expense_rejected", label: "Expense Rejected" },
-  { value: "accounting_integrity_alert", label: "Accounting Integrity Alert" },
-  { value: "promotion_ending_soon", label: "Promotion Ending Soon" },
-  { value: "coupon_near_limit", label: "Coupon Near Limit" },
-  { value: "security_alert", label: "Security Alert" },
+  { value: "sale_cancelled", label: "Sale cancelled" },
+  { value: "large_sale", label: "Large sale" },
+  { value: "large_discount", label: "Large discount" },
+  { value: "payment_failed", label: "Payment failed" },
+  { value: "payment_refunded", label: "Payment refunded" },
+  { value: "purchase_approval_required", label: "Purchase approval required" },
+  { value: "purchase_received", label: "Purchase order received" },
+  { value: "purchase_cancelled", label: "Purchase order cancelled" },
+  { value: "low_stock", label: "Low stock" },
+  { value: "out_of_stock", label: "Out of stock" },
+  { value: "return_approval_required", label: "Return requires approval" },
+  { value: "high_value_return", label: "High-value return" },
+  { value: "refund_completed", label: "Refund completed" },
+  { value: "expense_approval_required", label: "Expense approval required" },
+  { value: "expense_approved", label: "Expense approved" },
+  { value: "expense_rejected", label: "Expense rejected" },
+  { value: "accounting_integrity_alert", label: "Accounting integrity alert" },
+  { value: "promotion_ending_soon", label: "Promotion ending soon" },
+  { value: "coupon_near_limit", label: "Coupon near limit" },
+  { value: "security_alert", label: "Security alert" },
 ];
 
 export function NotificationPreferencesPage() {
@@ -64,43 +64,41 @@ export function NotificationPreferencesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Notification Preferences" breadcrumbs={[{ label: "Notifications", to: "/app/notifications" }, { label: "Preferences" }]} />
+      <PageHeader title="Notifications for you" description="Only for you. Your team keeps their own." breadcrumbs={[{ label: "Notifications", to: "/app/notifications" }, { label: "Preferences" }]} />
 
       <Card>
-        <CardHeader title="General" />
+        <CardHeader title="When" />
         <CardBody className="flex flex-col gap-1">
-          <Switch label="Quiet Hours" description="Suppress non-urgent notifications during these hours" checked={data.settings.quiet_hours_enabled} onChange={(v) => updateSettings.mutate({ quiet_hours_enabled: v })} />
+          <Switch label="Quiet hours" description="Only what is urgent gets through" checked={data.settings.quiet_hours_enabled} onChange={(v) => updateSettings.mutate({ quiet_hours_enabled: v })} />
           {data.settings.quiet_hours_enabled && (
             <div className="grid grid-cols-2 gap-4 py-2 pl-1 sm:w-80">
               <Input label="Start" type="time" value={data.settings.quiet_hours_start ?? ""} onChange={(e) => updateSettings.mutate({ quiet_hours_start: e.target.value })} />
               <Input label="End" type="time" value={data.settings.quiet_hours_end ?? ""} onChange={(e) => updateSettings.mutate({ quiet_hours_end: e.target.value })} />
             </div>
           )}
-          <Switch label="Daily Digest" description="One summary email per day instead of individual emails" checked={data.settings.daily_digest_enabled} onChange={(v) => updateSettings.mutate({ daily_digest_enabled: v })} />
-          <Switch label="Weekly Digest" description="One summary email per week" checked={data.settings.weekly_digest_enabled} onChange={(v) => updateSettings.mutate({ weekly_digest_enabled: v })} />
-          <div className="w-48 pt-2">
-            <Select label="Language" options={[{ value: "en", label: "English" }]} value={data.settings.language} onChange={(e) => updateSettings.mutate({ language: e.target.value })} />
-          </div>
+          <Switch label="One email a day" description="Instead of an email for each thing" checked={data.settings.daily_digest_enabled} onChange={(v) => updateSettings.mutate({ daily_digest_enabled: v })} />
+          <Switch label="One email a week" description="What happened in the shop" checked={data.settings.weekly_digest_enabled} onChange={(v) => updateSettings.mutate({ weekly_digest_enabled: v })} />
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="By Notification Type" description="Choose which channels each type of notification uses." />
+        <CardHeader title="What, and how" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
-              <tr><th className="py-1.5">Type</th><th className="py-1.5">In-App</th><th className="py-1.5">Email</th><th className="py-1.5">Push</th></tr>
+            <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
+              <tr><th className="py-2.5">Tell me about</th><th className="w-24 py-2.5 text-center">In the app</th><th className="w-24 py-2.5 text-center">By email</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {LIVE_EVENT_TYPES.map((t) => {
                 const pref = byType.get(t.value) ?? { notification_type: t.value, in_app_enabled: true, email_enabled: true, push_enabled: false };
                 return (
                   <tr key={t.value}>
-                    <td className="py-1.5">{t.label}</td>
-                    {(["in_app_enabled", "email_enabled", "push_enabled"] as const).map((field) => (
-                      <td key={field} className="py-1.5">
+                    <td className="py-2.5">{t.label}</td>
+                    {(["in_app_enabled", "email_enabled"] as const).map((field) => (
+                      <td key={field} className="py-1.5 text-center">
                         <input
                           type="checkbox"
+                          aria-label={`${t.label}, ${field === "email_enabled" ? "by email" : "in the app"}`}
                           checked={pref[field]}
                           onChange={(e) => updateType.mutate({ type: t.value, patch: { [field]: e.target.checked } })}
                         />

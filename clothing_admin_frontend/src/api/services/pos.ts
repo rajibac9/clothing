@@ -75,10 +75,11 @@ export const posApi = {
     await apiClient.delete(`/pos/carts/${cartId}/items/${itemId}/`);
   },
 
+  // Answers with the cart and, beside it, its order, fulfilment and payment.
   async checkout(cartId: string, tenderType: string): Promise<POSCart> {
-    const res = await apiClient.post<SuccessEnvelope<POSCart>>(`/pos/carts/${cartId}/checkout/`, {
+    const res = await apiClient.post<SuccessEnvelope<{ cart: POSCart }>>(`/pos/carts/${cartId}/checkout/`, {
       tender_type: tenderType,
     });
-    return res.data.data;
+    return res.data.data.cart;
   },
 };

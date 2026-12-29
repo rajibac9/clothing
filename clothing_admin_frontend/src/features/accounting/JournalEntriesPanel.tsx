@@ -20,15 +20,16 @@ export function JournalEntriesPanel() {
       onRowClick={(j) => navigate(`/app/accounting/journals/${j.id}`)}
       searchPlaceholder="Search by journal number, reference..."
       emptyTitle="No journal entries yet"
+      emptyDescription="Sales, payments and expenses write themselves in here. Add one by hand only for something the app cannot know."
       headerAction={
         <Can code={PERMISSIONS.accountingJournal.create}>
-          <Button size="sm" onClick={() => navigate("/app/accounting/journals/new")}>
-            <Plus className="h-4 w-4" /> New Journal Entry
+          <Button onClick={() => navigate("/app/accounting/journals/new")}>
+            <Plus className="h-4 w-4" /> Write an entry
           </Button>
         </Can>
       }
       columns={[
-        { key: "journal_number", header: "Journal #", render: (j) => <span className="font-medium text-slate-900">{j.journal_number}</span> },
+        { key: "journal_number", header: "Number", render: (j) => <span className="font-medium text-slate-900">{j.journal_number}</span> },
         { key: "entry_date", header: "Date", render: (j) => formatDate(j.entry_date) },
         { key: "description", header: "Description", render: (j) => j.description || "-" },
         { key: "total_debit", header: "Amount", numeric: true, render: (j) => formatMoney(j.total_debit) },

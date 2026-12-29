@@ -3,10 +3,8 @@ import { Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { notificationsApi } from "@/api/services/notifications";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -45,7 +43,7 @@ export function NotificationsPage() {
   return (
     <ResourceListPage<Notification>
       title="Notifications"
-      description="Low stock alerts, new orders, approvals, and system notices."
+      description="New orders, stock that runs low, and what waits for you."
       queryKey="notifications-list"
       listFn={notificationsApi.list}
       rowKey={(n) => n.id}
@@ -53,7 +51,7 @@ export function NotificationsPage() {
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
           <Can code={PERMISSIONS.notificationRule.view}>
-            <Button variant="outline" onClick={() => navigate("/app/notifications/rules")}>Alert Rules</Button>
+            <Button variant="outline" onClick={() => navigate("/app/notifications/rules")}>When to tell me</Button>
           </Can>
           <Button variant="outline" onClick={() => navigate("/app/notifications/preferences")}>
             <Settings className="h-4 w-4" /> Preferences
@@ -69,15 +67,20 @@ export function NotificationsPage() {
           key: "title",
           header: "Notification",
           render: (n) => (
-            <div>
-              <p className={n.is_read ? "text-slate-500" : "font-medium text-slate-900"}>{n.title}</p>
-              <p className="text-xs text-slate-400">{n.message}</p>
+            <div className="flex gap-3">
+              {/* New, or read. Said in words for who cannot see the dot. */}
+              <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_read ? "" : ["critical", "error"].includes(n.severity) ? "bg-danger-500" : "bg-brand-500"}`} />
+              <div>
+                <p className={n.is_read ? "text-slate-600" : "font-medium text-slate-900"}>
+                  {!n.is_read && <span className="sr-only">New: </span>}
+                  {n.title}
+                </p>
+                <p className="text-[13px] text-slate-500">{n.message}</p>
+              </div>
             </div>
           ),
         },
-        { key: "severity", header: "Severity", render: (n) => <StatusBadge value={n.severity} /> },
-        { key: "is_read", header: "Status", render: (n) => (n.is_read ? <Badge status="neutral">Read</Badge> : <Badge status="info">Unread</Badge>) },
-        { key: "created_at", header: "When", render: (n) => formatRelative(n.created_at) },
+        { key: "created_at", header: "When", render: (n) => <span className="whitespace-nowrap text-slate-500">{formatRelative(n.created_at)}</span> },
       ]}
     />
   );

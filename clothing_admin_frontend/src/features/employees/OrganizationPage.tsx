@@ -1,175 +1,157 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { IdCard, Plus, Users } from "lucide-react";
 import { useState } from "react";
 
 import { departmentsApi, jobPositionsApi } from "@/api/services/employees";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Panel } from "@/components/patterns/Panel";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { Tabs } from "@/components/ui/Tabs";
-import { TableSkeleton } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { useToast } from "@/components/ui/ToastProvider";
-import { NoneYet } from "@/components/ui/NoneYet";
 import { RemoveButton } from "@/components/ui/RemoveButton";
-import { Can } from "@/permissions/Can";
+import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
-import { useUrlState } from "@/hooks/useUrlState";
+import { Can } from "@/permissions/Can";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { shortCode } from "@/utils/shortCode";
 import { stillUsed } from "@/utils/stillUsed";
 
+const everything = { page_size: 100 };
+
+/** Departments and the jobs in them, side by side: a shop has a handful of each. */
 export function OrganizationPage() {
-  const [tab, setTab] = useUrlState("tab", "departments", "list");
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+  const [adding, setAdding] = useState<"department" | "job" | null>(null);
+  const departments = useQuery({ queryKey: ["departments"], queryFn: () => departmentsApi.list(everything) });
+  const jobs = useQuery({ queryKey: ["job-positions"], queryFn: () => jobPositionsApi.list(everything) });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["departments"] });
+    void queryClient.invalidateQueries({ queryKey: ["job-positions"] });
+  };
+  const remove = useMutation({
+    mutationFn: ({ what, id }: { what: "department" | "job"; id: string }) => (what === "job" ? jobPositionsApi : departmentsApi).remove(id),
+    onSuccess: () => {
+      refresh();
+      push({ variant: "success", title: "Removed" });
+    },
+    onError: (err) => push({ variant: "error", title: "Couldn't remove it", description: friendlyErrorMessage(err) }),
+  });
+
+  const departmentRows = departments.data && stillUsed(departments.data.results);
+  const jobRows = jobs.data && stillUsed(jobs.data.results);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title="Departments & Positions" breadcrumbs={[{ label: "Employees", to: "/app/employees" }, { label: "Organization" }]} />
-      <Tabs items={[{ key: "departments", label: "Departments" }, { key: "positions", label: "Positions" }]} active={tab} onChange={setTab} />
-      {tab === "departments" ? <DepartmentsPanel /> : <PositionsPanel />}
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Departments and jobs" description="What you can choose from when you add an employee." breadcrumbs={[{ label: "Employees", to: "/app/employees" }, { label: "Departments and jobs" }]} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Panel
+          title="Departments"
+          icon={Users}
+          rows={departmentRows}
+          empty={{ title: "No departments yet", description: "Shop floor, stock room, online orders." }}
+          action={
+            <Can code={PERMISSIONS.department.create}>
+              <Button size="sm" variant="outline" onClick={() => setAdding("department")}>
+                <Plus className="h-4 w-4" /> Add department
+              </Button>
+            </Can>
+          }
+        >
+          <ul className="divide-y divide-slate-100">
+            {departmentRows?.map((d) => (
+              <Row key={d.id} name={d.name} note={d.manager_name ? `Led by ${d.manager_name}` : ""} permission={PERMISSIONS.department.delete} onRemove={() => remove.mutate({ what: "department", id: d.id })} />
+            ))}
+          </ul>
+        </Panel>
+        <Panel
+          title="Jobs"
+          icon={IdCard}
+          rows={jobRows}
+          empty={{ title: "No jobs yet", description: "Cashier, tailor, shop manager." }}
+          action={
+            <Can code={PERMISSIONS.jobPosition.create}>
+              <Button size="sm" variant="outline" onClick={() => setAdding("job")}>
+                <Plus className="h-4 w-4" /> Add job
+              </Button>
+            </Can>
+          }
+        >
+          <ul className="divide-y divide-slate-100">
+            {jobRows?.map((p) => (
+              <Row key={p.id} name={p.name} note={p.department_name ?? ""} permission={PERMISSIONS.jobPosition.delete} onRemove={() => remove.mutate({ what: "job", id: p.id })} />
+            ))}
+          </ul>
+        </Panel>
+      </div>
+      {adding && (
+        <AddModal
+          key={adding}
+          what={adding}
+          departments={(departmentRows ?? []).map((d) => ({ value: d.id, label: d.name }))}
+          onClose={() => setAdding(null)}
+          onAdded={() => {
+            refresh();
+            setAdding(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function DepartmentsPanel() {
-  const queryClient = useQueryClient();
-  const { push } = useToast();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-
-  const { data, isLoading } = useQuery({ queryKey: ["departments"], queryFn: () => departmentsApi.list({ page_size: 100 }) });
-
-  const create = useMutation({
-    mutationFn: () => departmentsApi.create({ name, code }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["departments"] });
-      push({ variant: "success", title: "Department created" });
-      setModalOpen(false);
-      setName("");
-      setCode("");
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't create department", description: friendlyErrorMessage(err) }),
-  });
-
-  const remove = useMutation({
-    mutationFn: (id: string) => departmentsApi.remove(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["departments"] });
-      push({ variant: "success", title: "Department removed" });
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't remove department", description: friendlyErrorMessage(err) }),
-  });
-
+function Row({ name, note, permission, onRemove }: { name: string; note: string; permission: string; onRemove: () => void }) {
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-3">
-        <div className="flex justify-end">
-          <Can code={PERMISSIONS.department.create}><Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Department</Button></Can>
-        </div>
-        {isLoading ? (
-          <TableSkeleton cols={3} />
-        ) : !stillUsed(data?.results).length ? (
-          <NoneYet>No departments yet.</NoneYet>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Manager</th><th className="py-1.5" /></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {stillUsed(data?.results).map((d) => (
-                <tr key={d.id}>
-                  <td className="py-1.5 font-medium text-slate-900">{d.name} <span className="ml-1 text-xs text-slate-400">{d.code}</span></td>
-                  <td className="py-1.5">{d.manager_name ?? "-"}</td>
-                  <td className="py-1.5 text-right">
-                    <Can code={PERMISSIONS.department.delete}>
-                      <RemoveButton what={d.name} onRemove={() => remove.mutate(d.id)} />
-                    </Can>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New Department" footer={<><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button disabled={!name || !code} loading={create.isPending} onClick={() => create.mutate()}>Create</Button></>}>
-        <div className="flex flex-col gap-4">
-          <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-        </div>
-      </Modal>
-    </Card>
+    <li className="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <div className="min-w-0">
+        <p className="font-medium text-slate-900">{name}</p>
+        {note && <p className="text-[13px] text-slate-500">{note}</p>}
+      </div>
+      <Can code={permission}>
+        <RemoveButton what={name} onRemove={onRemove} />
+      </Can>
+    </li>
   );
 }
 
-function PositionsPanel() {
-  const queryClient = useQueryClient();
+function AddModal({ what, departments, onClose, onAdded }: { what: "department" | "job"; departments: { value: string; label: string }[]; onClose: () => void; onAdded: () => void }) {
   const { push } = useToast();
-  const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-
-  const { data: departments } = useQuery({ queryKey: ["departments", "options"], queryFn: () => departmentsApi.list({ page_size: 100 }) });
-  const { data, isLoading } = useQuery({ queryKey: ["job-positions"], queryFn: () => jobPositionsApi.list({ page_size: 100 }) });
-
-  const create = useMutation({
-    mutationFn: () => jobPositionsApi.create({ name, code, department_id: departmentId || undefined }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["job-positions"] });
-      push({ variant: "success", title: "Position created" });
-      setModalOpen(false);
-      setName("");
-      setCode("");
+  const [department, setDepartment] = useState("");
+  const saving = useMutation({
+    mutationFn: async () => {
+      const row = { name: name.trim(), code: shortCode(name) };
+      if (what === "job") await jobPositionsApi.create({ ...row, department_id: department || undefined });
+      else await departmentsApi.create(row);
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't create position", description: friendlyErrorMessage(err) }),
-  });
-
-  const remove = useMutation({
-    mutationFn: (id: string) => jobPositionsApi.remove(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["job-positions"] });
-      push({ variant: "success", title: "Position removed" });
+      onAdded();
+      push({ variant: "success", title: `${name.trim()} added` });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't remove position", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't add it", description: friendlyErrorMessage(err) }),
   });
-
-  const departmentOptions = stillUsed(departments?.results).map((d) => ({ value: d.id, label: d.name }));
 
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-3">
-        <div className="flex justify-end">
-          <Can code={PERMISSIONS.jobPosition.create}><Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Position</Button></Can>
-        </div>
-        {isLoading ? (
-          <TableSkeleton cols={3} />
-        ) : !stillUsed(data?.results).length ? (
-          <NoneYet>No positions yet.</NoneYet>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Department</th><th className="py-1.5" /></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {stillUsed(data?.results).map((p) => (
-                <tr key={p.id}>
-                  <td className="py-1.5 font-medium text-slate-900">{p.name} <span className="ml-1 text-xs text-slate-400">{p.code}</span></td>
-                  <td className="py-1.5">{p.department_name ?? "-"}</td>
-                  <td className="py-1.5 text-right">
-                    <Can code={PERMISSIONS.jobPosition.delete}>
-                      <RemoveButton what={p.name} onRemove={() => remove.mutate(p.id)} />
-                    </Can>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New Position" footer={<><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button disabled={!name || !code} loading={create.isPending} onClick={() => create.mutate()}>Create</Button></>}>
-        <div className="flex flex-col gap-4">
-          <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Code" required value={code} onChange={(e) => setCode(e.target.value)} />
-          <Select label="Department" placeholder="No department" options={departmentOptions} value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} />
-        </div>
-      </Modal>
-    </Card>
+    <Modal
+      open
+      onClose={onClose}
+      title={what === "job" ? "Add a job" : "Add a department"}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!name.trim()} loading={saving.isPending} onClick={() => saving.mutate()}>
+            {what === "job" ? "Add job" : "Add department"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Input label="Name" required placeholder={what === "job" ? "Cashier" : "Shop floor"} value={name} onChange={(e) => setName(e.target.value)} />
+        {what === "job" && departments.length > 0 && <Select label="Department" placeholder="No department" options={departments} value={department} onChange={(e) => setDepartment(e.target.value)} />}
+      </div>
+    </Modal>
   );
 }

@@ -17,8 +17,8 @@ export function LoyaltyPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Loyalty" description="Customer rewards, points, and tiers." />
-      <Tabs items={[{ key: "accounts", label: "Accounts" }, { key: "programs", label: "Programs" }, { key: "tiers", label: "Tiers" }]} active={tab} onChange={setTab} />
+      <PageHeader title="Loyalty" description="Points for customers who come back." />
+      <Tabs items={[{ key: "accounts", label: "Members" }, { key: "programs", label: "Programs" }, { key: "tiers", label: "Levels" }]} active={tab} onChange={setTab} />
 
       {tab === "accounts" && <LoyaltyAccountsPanel />}
       {tab === "programs" && (

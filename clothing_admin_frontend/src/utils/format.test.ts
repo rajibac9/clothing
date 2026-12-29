@@ -10,7 +10,7 @@ describe("formatMoney", () => {
   it("never re-derives the amount -- it only renders what the backend sent", () => {
     // 0.1 + 0.2 style float issues never enter here: the input is
     // always a string/number the server already computed.
-    expect(formatMoney("125500.00", "NPR")).toContain("125,500.00");
+    expect(formatMoney("125500.00", "NPR")).toContain("1,25,500.00");
   });
 
   it("falls back gracefully for a non-numeric value instead of throwing", () => {

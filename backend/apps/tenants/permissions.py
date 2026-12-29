@@ -33,6 +33,11 @@ class HasTenantContext(BasePermission):
             return False
         request.tenant = tenant
         request.tenant_membership = membership
+        if membership is None:
+            # one of the platform's own people, in somebody's shop
+            from apps.platform_admin.services import note_visit
+
+            note_visit(tenant=tenant, user=request.user)
         return True
 
 

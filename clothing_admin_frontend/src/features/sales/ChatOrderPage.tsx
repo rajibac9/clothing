@@ -100,7 +100,7 @@ function OrderForm({ form, onMade }: { form: ChatOrderForm; onMade: (order: Chat
         if (!problem) create.mutate();
       }}
     >
-      <PageHeader title="Chat Order" description="For WhatsApp, Instagram and phone orders. It is confirmed at once and its pieces are reserved." />
+      <PageHeader title="Chat order" description="For WhatsApp, Instagram and phone orders. It is confirmed at once and its pieces are reserved." />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-4">
           <Card>

@@ -4,14 +4,16 @@ import { useParams } from "react-router-dom";
 import { fulfillmentsApi } from "@/api/services/sales";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Fact } from "@/components/ui/Fact";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PieceName } from "@/components/patterns/PieceName";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, formatNumber } from "@/utils/format";
 
 export function FulfillmentDetailPage() {
   const { id } = useParams();
@@ -28,7 +30,7 @@ export function FulfillmentDetailPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["sales-fulfillments"] });
       void queryClient.invalidateQueries({ queryKey: ["sales-orders"] });
-      push({ variant: "success", title: "Fulfillment cancelled" });
+      push({ variant: "success", title: "Cancelled. The pieces are back in stock." });
     },
     onError: (err) => push({ variant: "error", title: "Couldn't cancel", description: friendlyErrorMessage(err) }),
   });
@@ -60,30 +62,28 @@ export function FulfillmentDetailPage() {
 
       <Card>
         <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label="Warehouse" value={fulfillment.warehouse_name} />
-          <Field label="Fulfilled By" value={fulfillment.fulfilled_by_email ?? "-"} />
-          <Field label="Fulfilled At" value={formatDateTime(fulfillment.fulfilled_at)} />
-          <Field label="Created" value={formatDateTime(fulfillment.created_at)} />
+          <Fact label="Warehouse" value={fulfillment.warehouse_name} />
+          <Fact label="Packed by" value={fulfillment.fulfilled_by_email ?? "-"} />
+          <Fact label="Taken from the stock" value={formatDateTime(fulfillment.fulfilled_at)} />
+          <Fact label="Created" value={formatDateTime(fulfillment.created_at)} />
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Lines" />
+        <CardHeader title="Pieces" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
+            <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
               <tr>
-                <th className="py-1.5">Product</th>
-                <th className="py-1.5">Quantity</th>
-                <th className="py-1.5">Unit</th>
+                <th className="py-2.5">Product</th>
+                <th className="py-2.5 text-right">How many</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {fulfillment.lines.map((l) => (
                 <tr key={l.id}>
-                  <td className="py-1.5">{l.product_name}</td>
-                  <td className="py-1.5">{l.quantity}</td>
-                  <td className="py-1.5">{l.unit_code ?? "-"}</td>
+                  <td className="py-2.5"><PieceName name={l.product_name} options={l.options} image={l.image_url} /></td>
+                  <td className="py-2.5 text-right font-medium text-slate-900">{formatNumber(l.quantity)}</td>
                 </tr>
               ))}
             </tbody>
@@ -97,15 +97,6 @@ export function FulfillmentDetailPage() {
           <CardBody className="text-sm text-slate-700">{fulfillment.notes}</CardBody>
         </Card>
       )}
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-sm text-slate-800">{value}</p>
     </div>
   );
 }

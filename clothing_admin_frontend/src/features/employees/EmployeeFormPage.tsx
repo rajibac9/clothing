@@ -117,16 +117,16 @@ export function EmployeeFormPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title={isEdit ? "Edit Employee" : "Add Employee"} breadcrumbs={[{ label: "Employees", to: "/app/employees" }, { label: isEdit ? "Edit" : "New" }]} />
+      <PageHeader title={isEdit ? (employee!.display_name || employee!.full_name) : "New employee"} breadcrumbs={[{ label: "Employees", to: "/app/employees" }, { label: isEdit ? "Edit" : "New" }]} />
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Basic Information" />
+          <CardHeader title="Who" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="First Name" required error={errors.first_name?.message} {...register("first_name")} />
-            <Input label="Last Name" required error={errors.last_name?.message} {...register("last_name")} />
-            <Input label="Display Name" hint="Shown throughout the app; defaults to full name" {...register("display_name")} />
-            <Select label="Gender" options={[{ value: "unspecified", label: "Unspecified" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "other", label: "Other" }]} {...register("gender")} />
+            <Input label="First name" required error={errors.first_name?.message} {...register("first_name")} />
+            <Input label="Last name" required error={errors.last_name?.message} {...register("last_name")} />
+            <Input label="Called" hint="If they go by another name" {...register("display_name")} />
+            <Select label="Gender" options={[{ value: "unspecified", label: "Not said" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "other", label: "Other" }]} {...register("gender")} />
           </CardBody>
         </Card>
 
@@ -135,26 +135,26 @@ export function EmployeeFormPage() {
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input label="Email" type="email" error={errors.email?.message} {...register("email")} />
             <Input label="Phone" {...register("phone")} />
-            <Input label="Mobile Phone" {...register("mobile_phone")} />
+            <Input label="Mobile" {...register("mobile_phone")} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Employment" />
+          <CardHeader title="Work" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select label="Department" placeholder="No department" options={departmentOptions} {...register("department_id")} />
             <Select label="Position" placeholder="No position" options={positionOptions} {...register("position_id")} />
             <Select label="Branch" placeholder="No branch" options={branchOptions} {...register("branch_id")} />
             <Select label="Warehouse" placeholder="No warehouse" options={warehouseOptions} {...register("warehouse_id")} />
-            <Select label="Employment Type" options={EMPLOYMENT_TYPE_OPTIONS} {...register("employment_type")} />
-            <Input label="Hire Date" type="date" required error={errors.hire_date?.message} {...register("hire_date")} />
+            <Select label="Kind of work" options={EMPLOYMENT_TYPE_OPTIONS} {...register("employment_type")} />
+            <Input label="First day" type="date" required error={errors.hire_date?.message} {...register("hire_date")} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Notes" />
+          <CardHeader title="Worth remembering" />
           <CardBody>
-            <Textarea label="Notes" {...register("notes")} />
+            <Textarea aria-label="Worth remembering" {...register("notes")} />
           </CardBody>
         </Card>
 
@@ -162,7 +162,7 @@ export function EmployeeFormPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save Changes" : "Add Employee"}</Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save" : "Add employee"}</Button>
         </div>
       </form>
     </div>

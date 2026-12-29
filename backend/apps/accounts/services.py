@@ -244,7 +244,9 @@ class AuthService:
             raise ApplicationError(GENERIC_LINK_ERROR)
 
         user.set_password(new_password)
-        user.save(update_fields=["password"])
+        # the link came by email, so the address is theirs
+        user.email_verified_at = user.email_verified_at or timezone.now()
+        user.save(update_fields=["password", "email_verified_at"])
         AuthService.revoke_all_sessions(user)
         logger.info("accounts.password_reset", extra={"user_public_id": str(user.public_id)})
         return user

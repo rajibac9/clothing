@@ -8,6 +8,9 @@ const failed = (q: Query) => unanswered(q) && q.state.status === "error";
 /** Asked, or waiting to ask. A query that is switched off is neither. */
 const waiting = (q: Query) => unanswered(q) && q.state.status === "pending" && q.state.fetchStatus !== "idle";
 
+/** What can change the answer. The others are also said while a page is being drawn, and React minds that. */
+const NEWS = ["updated", "removed", "observerAdded", "observerRemoved"];
+
 export interface QueryTrouble {
   /** What the server said to each question on this page that got no answer; 0 when it could not be reached. */
   failed: number[];
@@ -25,7 +28,7 @@ export function useQueryTrouble(): QueryTrouble {
 
   // A string, because it is compared to decide whether to draw again.
   const seen = useSyncExternalStore(
-    useCallback((changed) => cache.subscribe(changed), [cache]),
+    useCallback((changed) => cache.subscribe((event) => NEWS.includes(event.type) && changed()), [cache]),
     () => {
       const all = cache.getAll();
       const codes = all.filter(failed).map((q) => (q.state.error instanceof ApiError ? q.state.error.status : 0));

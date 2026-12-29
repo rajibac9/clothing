@@ -38,17 +38,17 @@ describe("<CommandPalette>", () => {
   });
 
   it("opens on Ctrl+K and never lists an action the current user's own permissions don't grant", async () => {
-    // Only sales.order.create -- every OTHER gated action (New Product,
-    // New Purchase Order, ...) must be absent, the same fail-closed
+    // Only sales.order.create -- every OTHER gated action (New product,
+    // New purchase, ...) must be absent, the same fail-closed
     // property the rest of this app's permission gates enforce.
     mockUseTenant.mockReturnValue({ permissions: ["sales.order.create"] });
     renderPalette();
 
     await userEvent.keyboard("{Control>}k{/Control}");
 
-    expect(await screen.findByText("New Sale")).toBeInTheDocument();
-    expect(screen.queryByText("New Product")).not.toBeInTheDocument();
-    expect(screen.queryByText("New Purchase Order")).not.toBeInTheDocument();
+    expect(await screen.findByText("New order")).toBeInTheDocument();
+    expect(screen.queryByText("New product")).not.toBeInTheDocument();
+    expect(screen.queryByText("New purchase")).not.toBeInTheDocument();
   });
 
   it("always shows an ungated action (no permission attached) regardless of what the user holds", async () => {
@@ -95,7 +95,7 @@ describe("<CommandPalette>", () => {
 
     await userEvent.type(await screen.findByPlaceholderText(/type a command/i), "product");
 
-    expect(screen.getByText("New Product")).toBeInTheDocument();
-    expect(screen.queryByText("New Sale")).not.toBeInTheDocument();
+    expect(screen.getByText("New product")).toBeInTheDocument();
+    expect(screen.queryByText("New order")).not.toBeInTheDocument();
   });
 });

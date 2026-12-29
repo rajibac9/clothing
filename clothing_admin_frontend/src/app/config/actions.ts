@@ -14,15 +14,16 @@ export interface QuickAction {
 /** Things to start, from the search box or the "New" menu. The same addresses
  * and permissions as the buttons on the pages themselves. */
 export const ACTIONS: QuickAction[] = [
-  { label: "New Sale", icon: Receipt, to: "/app/sales/new", permission: PERMISSIONS.order.create, daily: true },
-  { label: "New Chat Order", icon: MessageCircle, to: "/app/sales/chat", permission: PERMISSIONS.order.create, daily: true },
-  { label: "New Product", icon: Package, to: "/app/products/new", permission: PERMISSIONS.product.create, daily: true },
-  { label: "Receive Stock", icon: Boxes, to: "/app/inventory/receive", permission: PERMISSIONS.inventoryStock.receive, daily: true },
-  { label: "New Purchase Order", icon: Truck, to: "/app/purchases/new", permission: PERMISSIONS.purchaseOrder.create, daily: true },
-  { label: "New Expense", icon: Wallet, to: "/app/expenses/new", permission: PERMISSIONS.expense.create, daily: true },
-  { label: "New Customer", icon: UserPlus, to: "/app/customers/new", permission: PERMISSIONS.customer.create, daily: true },
-  { label: "Open POS", icon: ShoppingCart, to: "/app/pos", permission: PERMISSIONS.posSale.create },
-  { label: "New Supplier", icon: Users, to: "/app/suppliers/new", permission: PERMISSIONS.supplier.create },
-  { label: "New Stock Transfer", icon: Boxes, to: "/app/inventory/transfers/new", permission: PERMISSIONS.inventoryTransfer.create },
-  { label: "New Journal Entry", icon: FileText, to: "/app/accounting/journals/new", permission: PERMISSIONS.accountingJournal.create },
+  { label: "New order", icon: Receipt, to: "/app/sales/new", permission: PERMISSIONS.order.create, daily: true },
+  { label: "New chat order", icon: MessageCircle, to: "/app/sales/chat", permission: PERMISSIONS.order.create, daily: true },
+  { label: "New product", icon: Package, to: "/app/products/new", permission: PERMISSIONS.product.create, daily: true },
+  { label: "Receive stock", icon: Boxes, to: "/app/inventory/receive", permission: PERMISSIONS.inventoryStock.receive, daily: true },
+  { label: "New purchase", icon: Truck, to: "/app/purchases/new", permission: PERMISSIONS.purchaseOrder.create, daily: true },
+  { label: "New expense", icon: Wallet, to: "/app/expenses/new", permission: PERMISSIONS.expense.create, daily: true },
+  { label: "New customer", icon: UserPlus, to: "/app/customers/new", permission: PERMISSIONS.customer.create, daily: true },
+  { label: "Open the till", icon: ShoppingCart, to: "/app/pos", permission: PERMISSIONS.posSale.create },
+  { label: "New supplier", icon: Users, to: "/app/suppliers/new", permission: PERMISSIONS.supplier.create },
+  { label: "New stock count", icon: Boxes, to: "/app/inventory/counts/new", permission: PERMISSIONS.inventoryCount.create },
+  { label: "New transfer", icon: Boxes, to: "/app/inventory/transfers/new", permission: PERMISSIONS.inventoryTransfer.create },
+  { label: "New journal entry", icon: FileText, to: "/app/accounting/journals/new", permission: PERMISSIONS.accountingJournal.create },
 ];

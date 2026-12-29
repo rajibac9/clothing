@@ -1,394 +1,363 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star } from "lucide-react";
+import { Package, Pencil, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { supplierAddressesApi, supplierContactsApi, supplierProductsApi, suppliersApi } from "@/api/services/customers";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input, Select } from "@/components/ui/Field";
-import { Modal } from "@/components/ui/Modal";
-import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { AddressesPanel } from "@/components/patterns/AddressesPanel";
+import { Panel } from "@/components/patterns/Panel";
+import { PieceName } from "@/components/patterns/PieceName";
 import { ProductPicker } from "@/components/patterns/ProductPicker";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useToast } from "@/components/ui/ToastProvider";
-import { NoneYet } from "@/components/ui/NoneYet";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardBody } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Fact } from "@/components/ui/Fact";
+import { Input } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { RemoveButton } from "@/components/ui/RemoveButton";
-import { Can } from "@/permissions/Can";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Tabs } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useUrlState } from "@/hooks/useUrlState";
+import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
+import type { SupplierContactInput } from "@/types/customers";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatMoney } from "@/utils/format";
-import type { SupplierAddressInput, SupplierContactInput } from "@/types/customers";
+import { formatMoney, formatNumber } from "@/utils/format";
+import { statusLabel } from "@/utils/statusVariant";
 import { stillUsed } from "@/utils/stillUsed";
+
+const STOPS = {
+  deactivate: { title: "Stop buying from them?", description: "They no longer come up when you write a purchase. You can bring them back any time.", run: suppliersApi.deactivate },
+  suspend: { title: "Put them on hold?", description: "Nobody can buy from them until you make them active again.", run: suppliersApi.suspend },
+  archive: { title: "Archive this supplier?", description: "They leave your list for good. Old purchases stay.", run: suppliersApi.archive },
+};
 
 export function SupplierDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useUrlState("tab", "details", "list");
-  const [lifecycleAction, setLifecycleAction] = useState<"deactivate" | "suspend" | "archive" | null>(null);
-  const [contactModalOpen, setContactModalOpen] = useState(false);
-  const [addressModalOpen, setAddressModalOpen] = useState(false);
-  const [linkProductModalOpen, setLinkProductModalOpen] = useState(false);
+  const { can } = useCan();
+  const [tab, setTab] = useUrlState("tab", "products", "list");
+  const [stop, setStop] = useState<keyof typeof STOPS | null>(null);
+  const [adding, setAdding] = useState<"contact" | "product" | null>(null);
 
   const { data: supplier, isLoading } = useQuery({ queryKey: ["suppliers", id], queryFn: () => suppliersApi.get(id!) });
-  const { data: products } = useQuery({
-    queryKey: ["supplier-products", id],
-    queryFn: () => supplierProductsApi.list({ supplier: id, page_size: 100 }),
-    enabled: tab === "products",
-  });
-  const invalidateProducts = () => void queryClient.invalidateQueries({ queryKey: ["supplier-products", id] });
+  const { data: products } = useQuery({ queryKey: ["supplier-products", id], queryFn: () => supplierProductsApi.list({ supplier: id, page_size: 100 }), enabled: tab === "products" });
 
-  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["suppliers", id] });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+    void queryClient.invalidateQueries({ queryKey: ["supplier-products", id] });
+  };
 
-  const lifecycle = useMutation({
-    mutationFn: (fn: (id: string) => Promise<unknown>) => fn(id!),
+  const change = useMutation({
+    mutationFn: (run: (id: string) => Promise<unknown>) => run(id!),
     onSuccess: () => {
-      invalidate();
-      void queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      refresh();
       push({ variant: "success", title: "Supplier updated" });
-      setLifecycleAction(null);
+      setStop(null);
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't update supplier", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't change the supplier", description: friendlyErrorMessage(err) }),
   });
 
   const removeContact = useMutation({
     mutationFn: (contactId: number) => supplierContactsApi.remove(contactId),
     onSuccess: () => {
-      invalidate();
-      push({ variant: "success", title: "Contact removed" });
+      refresh();
+      push({ variant: "success", title: "Person removed" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't remove contact", description: friendlyErrorMessage(err) }),
-  });
-
-  const removeAddress = useMutation({
-    mutationFn: (addressId: number) => supplierAddressesApi.remove(addressId),
-    onSuccess: () => {
-      invalidate();
-      push({ variant: "success", title: "Address removed" });
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't remove address", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't remove them", description: friendlyErrorMessage(err) }),
   });
 
   if (isLoading || !supplier) return <FullPageSpinner />;
 
-  const lifecycleCopy = {
-    deactivate: { title: "Deactivate this supplier?", description: "It will no longer appear as an option for new purchase orders." },
-    suspend: { title: "Suspend this supplier?", description: "Temporarily blocks this supplier while an issue is investigated." },
-    archive: { title: "Archive this supplier?", description: "This is a terminal state and cannot be reversed through the UI." },
-  };
+  const contacts = stillUsed(supplier.contacts);
+  const active = supplier.status === "active";
+  const mayChange = can(PERMISSIONS.supplier.update);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={supplier.name}
         breadcrumbs={[{ label: "Suppliers", to: "/app/suppliers" }, { label: supplier.name }]}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
+        description={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <StatusBadge value={supplier.status} />
-            <Can code={PERMISSIONS.supplier.update}>
-              <Button variant="outline" onClick={() => navigate(`/app/suppliers/${supplier.id}/edit`)}>Edit</Button>
-            </Can>
-            {supplier.status !== "active" && (
-              <Can code={PERMISSIONS.supplier.view}>
-                <Button onClick={() => lifecycle.mutate(suppliersApi.activate)} loading={lifecycle.isPending}>Activate</Button>
-              </Can>
+            {supplier.is_preferred && <Badge status="info">First choice</Badge>}
+            {supplier.phone && (
+              <a href={`tel:${supplier.phone}`} className="hover:text-slate-900 hover:underline">
+                {supplier.phone}
+              </a>
             )}
-            {supplier.status === "active" && (
-              <>
-                <Button variant="outline" onClick={() => setLifecycleAction("deactivate")}>Deactivate</Button>
-                <Button variant="outline" onClick={() => setLifecycleAction("suspend")}>Suspend</Button>
-              </>
+            {supplier.email && (
+              <a href={`mailto:${supplier.email}`} className="hover:text-slate-900 hover:underline">
+                {supplier.email}
+              </a>
             )}
-            {supplier.status !== "archived" && (
-              <Button variant="danger" onClick={() => setLifecycleAction("archive")}>Archive</Button>
+          </span>
+        }
+        action={
+          <>
+            {mayChange && (
+              <Button variant="outline" onClick={() => navigate(`/app/suppliers/${supplier.id}/edit`)}>
+                <Pencil className="h-4 w-4" /> Edit
+              </Button>
             )}
-          </div>
+            {mayChange && !active && (
+              <Button loading={change.isPending} onClick={() => change.mutate(suppliersApi.activate)}>
+                Make active again
+              </Button>
+            )}
+            <MoreMenu
+              actions={[
+                mayChange && active && { label: "Stop buying from them", onClick: () => setStop("deactivate") },
+                mayChange && active && { label: "Put on hold", onClick: () => setStop("suspend") },
+                mayChange && supplier.status !== "archived" && { label: "Archive", danger: true, onClick: () => setStop("archive") },
+              ]}
+            />
+          </>
         }
       />
 
       <Tabs
         items={[
+          { key: "products", label: "What they sell you", count: supplier.product_count },
+          { key: "contacts", label: "People", count: contacts.length },
+          { key: "addresses", label: "Addresses", count: stillUsed(supplier.addresses).length },
           { key: "details", label: "Details" },
-          { key: "contacts", label: "Contacts", count: supplier.contacts?.length },
-          { key: "addresses", label: "Addresses", count: supplier.addresses?.length },
-          { key: "products", label: "Products", count: supplier.product_count },
         ]}
         active={tab}
         onChange={setTab}
       />
 
-      {tab === "details" && (
-        <Card>
-          <CardHeader title="Details" />
-          <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Code" value={supplier.code} />
-            <Field label="Type" value={supplier.supplier_type} />
-            <Field label="Email" value={supplier.email || "-"} />
-            <Field label="Phone" value={supplier.phone || "-"} />
-            <Field label="Website" value={supplier.website || "-"} />
-            <Field label="Payment Terms" value={supplier.payment_terms || "-"} />
-            <Field label="Currency" value={supplier.currency || "-"} />
-            <Field label="Tax Number" value={supplier.tax_number || "-"} />
-            <Field label="Preferred" value={supplier.is_preferred ? "Yes" : "No"} />
-            {supplier.notes && <Field label="Notes" value={supplier.notes} />}
-          </CardBody>
-        </Card>
+      {tab === "products" && (
+        <Panel
+          title="What they sell you"
+          description="A purchase from them starts with these prices."
+          icon={Package}
+          rows={products?.results}
+          empty={{ title: "No products from them yet", description: "Add what they sell and their price, and a purchase fills itself in." }}
+          action={
+            <Can code={PERMISSIONS.supplierProduct.create}>
+              <Button size="sm" variant="outline" onClick={() => setAdding("product")}>
+                <Plus className="h-4 w-4" /> Add product
+              </Button>
+            </Can>
+          }
+        >
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="What they sell you">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
+                <tr>
+                  <th className="py-2.5 pr-4">Product</th>
+                  <th className="py-2.5 pr-4 text-right">Least you can buy</th>
+                  <th className="py-2.5 pr-4 text-right">Arrives in</th>
+                  <th className="py-2.5 text-right">Their price</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(products?.results ?? []).map((p) => (
+                  <tr key={p.id} className={p.is_active ? undefined : "opacity-60"}>
+                    <td className="min-w-56 py-2.5 pr-4">
+                      <PieceName name={p.product_name} options={p.options || (p.is_active ? "" : "Not used now")} sku={p.supplier_sku && `Their code ${p.supplier_sku}`} image={p.image_url} />
+                    </td>
+                    <td className="py-2.5 pr-4 text-right whitespace-nowrap">{p.minimum_order_quantity ? `${formatNumber(p.minimum_order_quantity)} pieces` : "-"}</td>
+                    <td className="py-2.5 pr-4 text-right whitespace-nowrap">{p.lead_time_days === null ? "-" : `${p.lead_time_days} ${p.lead_time_days === 1 ? "day" : "days"}`}</td>
+                    <td className="py-2.5 text-right font-medium whitespace-nowrap text-slate-900">{p.unit_cost ? formatMoney(p.unit_cost, p.effective_currency || p.currency || undefined) : "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       )}
 
       {tab === "contacts" && (
-        <Card>
-          <CardHeader title="Contacts" action={<Can code={PERMISSIONS.supplierContact.create}><Button size="sm" onClick={() => setContactModalOpen(true)}><Plus className="h-4 w-4" /> Add Contact</Button></Can>} />
-          <CardBody>
-            {!stillUsed(supplier.contacts).length ? (
-              <NoneYet>No contacts added yet.</NoneYet>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-slate-400">
-                  <tr>
-                    <th className="py-1.5">Name</th>
-                    <th className="py-1.5">Title</th>
-                    <th className="py-1.5">Email</th>
-                    <th className="py-1.5">Phone</th>
-                    <th className="py-1.5" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {stillUsed(supplier.contacts).map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-1.5">{c.first_name} {c.last_name} {c.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</td>
-                      <td className="py-1.5">{c.job_title || "-"}</td>
-                      <td className="py-1.5">{c.email || "-"}</td>
-                      <td className="py-1.5">{c.phone || c.mobile || "-"}</td>
-                      <td className="py-1.5 text-right">
-                        <Can code={PERMISSIONS.supplierContact.delete}>
-                          <RemoveButton what={`${c.first_name} ${c.last_name}`.trim()} onRemove={() => removeContact.mutate(c.id)} />
-                        </Can>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardBody>
-        </Card>
+        <Panel
+          title="People to talk to"
+          icon={Users}
+          rows={contacts}
+          empty={{ title: "Nobody added yet", description: "Who do you call when a delivery is late?" }}
+          action={
+            <Can code={PERMISSIONS.supplierContact.create}>
+              <Button size="sm" variant="outline" onClick={() => setAdding("contact")}>
+                <Plus className="h-4 w-4" /> Add person
+              </Button>
+            </Can>
+          }
+        >
+          <ul className="divide-y divide-slate-100">
+            {contacts.map((c) => {
+              const name = `${c.first_name} ${c.last_name}`.trim();
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3 text-sm">
+                  <div className="min-w-44 flex-1">
+                    <p className="flex items-center gap-2 font-medium text-slate-900">
+                      {name}
+                      {c.is_primary && <Badge status="info">First to call</Badge>}
+                    </p>
+                    {c.job_title && <p className="text-[13px] text-slate-500">{c.job_title}</p>}
+                  </div>
+                  {(c.mobile || c.phone) && (
+                    <a href={`tel:${c.mobile || c.phone}`} className="text-slate-600 hover:text-slate-900 hover:underline">
+                      {c.mobile || c.phone}
+                    </a>
+                  )}
+                  {c.email && (
+                    <a href={`mailto:${c.email}`} className="text-slate-600 hover:text-slate-900 hover:underline">
+                      {c.email}
+                    </a>
+                  )}
+                  <Can code={PERMISSIONS.supplierContact.delete}>
+                    <RemoveButton what={name} onRemove={() => removeContact.mutate(c.id)} />
+                  </Can>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       )}
 
       {tab === "addresses" && (
+        <AddressesPanel
+          addresses={supplier.addresses ?? []}
+          types={[
+            { value: "billing", label: "Office and bills" },
+            { value: "shipping", label: "Where goods come from" },
+            { value: "other", label: "Something else" },
+          ]}
+          permissions={PERMISSIONS.supplierAddress}
+          add={(form) => suppliersApi.addAddress(supplier.id, form)}
+          remove={supplierAddressesApi.remove}
+          onChanged={refresh}
+        />
+      )}
+
+      {tab === "details" && (
         <Card>
-          <CardHeader title="Addresses" action={<Can code={PERMISSIONS.supplierAddress.create}><Button size="sm" onClick={() => setAddressModalOpen(true)}><Plus className="h-4 w-4" /> Add Address</Button></Can>} />
-          <CardBody>
-            {!stillUsed(supplier.addresses).length ? (
-              <NoneYet>No addresses added yet.</NoneYet>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {stillUsed(supplier.addresses).map((a) => (
-                  <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                    <div className="flex items-start justify-between">
-                      <p className="font-medium text-slate-900">{a.label || a.address_type} {a.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</p>
-                      <Can code={PERMISSIONS.supplierAddress.delete}>
-                        <RemoveButton what={`the address ${a.label || a.address_type}`} onRemove={() => removeAddress.mutate(a.id)} />
-                      </Can>
-                    </div>
-                    <p className="text-slate-600">{[a.address_line_1, a.address_line_2, a.city, a.state_province, a.postal_code, a.country].filter(Boolean).join(", ") || "-"}</p>
-                    {a.phone && <p className="mt-1 text-slate-500">{a.phone}</p>}
-                  </div>
-                ))}
+          <CardBody className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
+            <Fact label="Phone" value={supplier.phone} />
+            <Fact label="Email" value={supplier.email} />
+            <Fact label="Website" value={supplier.website} />
+            <Fact label="Kind" value={statusLabel(supplier.supplier_type)} />
+            <Fact label="When you pay" value={supplier.payment_terms} />
+            <Fact label="Currency" value={supplier.currency} />
+            <Fact label="PAN or VAT number" value={supplier.tax_number} />
+            <Fact label="Code" value={supplier.code} />
+            {supplier.notes && (
+              <div className="col-span-full max-w-[65ch] border-t border-slate-100 pt-5">
+                <Fact label="Notes" value={supplier.notes} />
               </div>
             )}
           </CardBody>
         </Card>
       )}
 
-      {tab === "products" && (
-        <Card>
-          <CardHeader
-            title="Products Supplied"
-            action={
-              <Can code={PERMISSIONS.supplierProduct.create}>
-                <Button size="sm" onClick={() => setLinkProductModalOpen(true)}>
-                  <Plus className="h-4 w-4" /> Link Product
-                </Button>
-              </Can>
-            }
-          />
-          <CardBody>
-            {!products?.results.length ? (
-              <NoneYet>No products linked to this supplier yet.</NoneYet>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-slate-400">
-                  <tr>
-                    <th className="py-1.5">Supplier SKU</th>
-                    <th className="py-1.5">Cost</th>
-                    <th className="py-1.5">MOQ</th>
-                    <th className="py-1.5">Lead Time</th>
-                    <th className="py-1.5">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {products.results.map((p) => (
-                    <tr key={p.id}>
-                      <td className="py-1.5">{p.supplier_sku || "-"}</td>
-                      <td className="py-1.5">{p.unit_cost ? formatMoney(p.unit_cost, p.currency) : "-"}</td>
-                      <td className="py-1.5">{p.minimum_order_quantity ?? "-"}</td>
-                      <td className="py-1.5">{p.lead_time_days !== null ? `${p.lead_time_days}d` : "-"}</td>
-                      <td className="py-1.5"><Badge status={p.is_active ? "success" : "neutral"}>{p.is_active ? "Active" : "Inactive"}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardBody>
-        </Card>
-      )}
-
-      <ConfirmDialog
-        open={!!lifecycleAction}
-        title={lifecycleAction ? lifecycleCopy[lifecycleAction].title : ""}
-        description={lifecycleAction ? lifecycleCopy[lifecycleAction].description : ""}
-        loading={lifecycle.isPending}
-        onCancel={() => setLifecycleAction(null)}
-        onConfirm={() => {
-          if (lifecycleAction === "deactivate") lifecycle.mutate(suppliersApi.deactivate);
-          if (lifecycleAction === "suspend") lifecycle.mutate(suppliersApi.suspend);
-          if (lifecycleAction === "archive") lifecycle.mutate(suppliersApi.archive);
-        }}
-      />
-
-      {contactModalOpen && <AddContactModal supplierId={supplier.id} onClose={() => setContactModalOpen(false)} onAdded={() => { invalidate(); setContactModalOpen(false); }} />}
-      {addressModalOpen && <AddAddressModal supplierId={supplier.id} onClose={() => setAddressModalOpen(false)} onAdded={() => { invalidate(); setAddressModalOpen(false); }} />}
-      {linkProductModalOpen && (
-        <LinkProductModal
-          supplierId={supplier.id}
-          onClose={() => setLinkProductModalOpen(false)}
-          onAdded={() => {
-            invalidateProducts();
-            void queryClient.invalidateQueries({ queryKey: ["suppliers", id] });
-            setLinkProductModalOpen(false);
-          }}
-        />
-      )}
+      <ConfirmDialog open={!!stop} title={stop ? STOPS[stop].title : ""} description={stop ? STOPS[stop].description : ""} loading={change.isPending} onCancel={() => setStop(null)} onConfirm={() => stop && change.mutate(STOPS[stop].run)} />
+      {adding === "contact" && <ContactModal supplierId={supplier.id} first={!contacts.length} onClose={() => setAdding(null)} onAdded={() => { refresh(); setAdding(null); }} />}
+      {adding === "product" && <ProductModal supplierId={supplier.id} onClose={() => setAdding(null)} onAdded={() => { refresh(); setAdding(null); }} />}
     </div>
   );
 }
 
-function LinkProductModal({ supplierId, onClose, onAdded }: { supplierId: string; onClose: () => void; onAdded: () => void }) {
+function ProductModal({ supplierId, onClose, onAdded }: { supplierId: string; onClose: () => void; onAdded: () => void }) {
   const { push } = useToast();
   const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
-  const [supplierSku, setSupplierSku] = useState("");
-  const [unitCost, setUnitCost] = useState("");
-  const [moq, setMoq] = useState("");
-  const [leadTime, setLeadTime] = useState("");
+  const [form, setForm] = useState({ code: "", cost: "", least: "", days: "" });
+  const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
-  const mutation = useMutation({
+  const saving = useMutation({
     mutationFn: () =>
       supplierProductsApi.create({
         supplier_id: supplierId,
         product_id: product!.id,
-        supplier_sku: supplierSku,
-        unit_cost: unitCost || null,
-        minimum_order_quantity: moq || null,
-        lead_time_days: leadTime ? Number(leadTime) : null,
+        supplier_sku: form.code,
+        unit_cost: form.cost || null,
+        minimum_order_quantity: form.least || null,
+        lead_time_days: form.days ? Number(form.days) : null,
       }),
     onSuccess: () => {
       onAdded();
-      push({ variant: "success", title: "Product linked" });
+      push({ variant: "success", title: "Product added" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't link product", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't add the product", description: friendlyErrorMessage(err) }),
   });
 
   return (
     <Modal
       open
       onClose={onClose}
-      title="Link Product to Supplier"
+      title="Add a product they sell you"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!product} loading={mutation.isPending} onClick={() => mutation.mutate()}>Link Product</Button>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!product} loading={saving.isPending} onClick={() => saving.mutate()}>
+            Add product
+          </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <ProductPicker value={product} onChange={setProduct} />
-        <div className="grid grid-cols-2 gap-4">
-          <Input label="Supplier SKU" value={supplierSku} onChange={(e) => setSupplierSku(e.target.value)} />
-          <Input label="Unit Cost" type="number" step="0.01" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} />
-          <Input label="Min. Order Qty" type="number" step="0.01" value={moq} onChange={(e) => setMoq(e.target.value)} />
-          <Input label="Lead Time (days)" type="number" value={leadTime} onChange={(e) => setLeadTime(e.target.value)} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="Their price for one" type="number" min="0" step="0.01" value={form.cost} onChange={(e) => set({ cost: e.target.value })} />
+          <Input label="Their code for it" value={form.code} onChange={(e) => set({ code: e.target.value })} />
+          <Input label="Least you can buy" type="number" min="1" step="1" hint="In pieces" value={form.least} onChange={(e) => set({ least: e.target.value })} />
+          <Input label="Arrives in" type="number" min="0" step="1" hint="In days" value={form.days} onChange={(e) => set({ days: e.target.value })} />
         </div>
       </div>
     </Modal>
   );
 }
 
-function AddContactModal({ supplierId, onClose, onAdded }: { supplierId: string; onClose: () => void; onAdded: () => void }) {
+function ContactModal({ supplierId, first, onClose, onAdded }: { supplierId: string; first: boolean; onClose: () => void; onAdded: () => void }) {
   const { push } = useToast();
-  const [form, setForm] = useState<SupplierContactInput & { first_name: string }>({ first_name: "", last_name: "", job_title: "", email: "", phone: "", is_primary: false });
+  const [form, setForm] = useState<SupplierContactInput & { first_name: string }>({ first_name: "", last_name: "", job_title: "", email: "", phone: "", is_primary: first });
+  const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
-  const mutation = useMutation({
+  const saving = useMutation({
     mutationFn: () => suppliersApi.addContact(supplierId, form),
     onSuccess: () => {
       onAdded();
-      push({ variant: "success", title: "Contact added" });
+      push({ variant: "success", title: "Person added" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't add contact", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't add them", description: friendlyErrorMessage(err) }),
   });
 
   return (
-    <Modal open onClose={onClose} title="Add Contact" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!form.first_name} loading={mutation.isPending} onClick={() => mutation.mutate()}>Add</Button></>}>
+    <Modal
+      open
+      onClose={onClose}
+      title="Add a person"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!form.first_name.trim()} loading={saving.isPending} onClick={() => saving.mutate()}>
+            Add person
+          </Button>
+        </>
+      }
+    >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input label="First Name" required value={form.first_name} onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))} />
-        <Input label="Last Name" value={form.last_name} onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))} />
-        <Input label="Job Title" value={form.job_title} onChange={(e) => setForm((f) => ({ ...f, job_title: e.target.value }))} />
-        <Input label="Email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
-        <Input label="Phone" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
-        <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700">
-          <input type="checkbox" checked={form.is_primary} onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))} /> Primary contact
+        <Input label="First name" required value={form.first_name} onChange={(e) => set({ first_name: e.target.value })} />
+        <Input label="Last name" value={form.last_name} onChange={(e) => set({ last_name: e.target.value })} />
+        <Input label="Phone" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
+        <Input label="Email" type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} />
+        <Input label="What they do" placeholder="Sales, accounts" value={form.job_title} onChange={(e) => set({ job_title: e.target.value })} />
+        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+          <input type="checkbox" checked={form.is_primary} onChange={(e) => set({ is_primary: e.target.checked })} /> Call this person first
         </label>
       </div>
     </Modal>
-  );
-}
-
-function AddAddressModal({ supplierId, onClose, onAdded }: { supplierId: string; onClose: () => void; onAdded: () => void }) {
-  const { push } = useToast();
-  const [form, setForm] = useState<SupplierAddressInput>({ address_type: "billing", label: "", address_line_1: "", city: "", country: "", is_primary: false });
-
-  const mutation = useMutation({
-    mutationFn: () => suppliersApi.addAddress(supplierId, form),
-    onSuccess: () => {
-      onAdded();
-      push({ variant: "success", title: "Address added" });
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't add address", description: friendlyErrorMessage(err) }),
-  });
-
-  return (
-    <Modal open onClose={onClose} title="Add Address" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={mutation.isPending} onClick={() => mutation.mutate()}>Add</Button></>}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Select label="Type" options={[{ value: "billing", label: "Billing" }, { value: "shipping", label: "Shipping" }, { value: "other", label: "Other" }]} value={form.address_type} onChange={(e) => setForm((f) => ({ ...f, address_type: e.target.value }))} />
-        <Input label="Label" value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} />
-        <div className="sm:col-span-2"><Input label="Address Line 1" value={form.address_line_1} onChange={(e) => setForm((f) => ({ ...f, address_line_1: e.target.value }))} /></div>
-        <Input label="City" value={form.city} onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))} />
-        <Input label="Country" placeholder="2-letter code" maxLength={2} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))} />
-      </div>
-    </Modal>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-sm text-slate-800">{value}</p>
-    </div>
   );
 }

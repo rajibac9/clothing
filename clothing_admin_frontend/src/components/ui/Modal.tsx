@@ -71,7 +71,7 @@ function OpenModal({ onClose, title, description, children, footer, size = "md" 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" onKeyDown={onKeyDown}>
-      <div className="absolute inset-0 bg-scrim/45" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 animate-[appear_140ms_ease-out] bg-scrim/60" onClick={onClose} aria-hidden />
       <div
         ref={box}
         role="dialog"
@@ -79,16 +79,16 @@ function OpenModal({ onClose, title, description, children, footer, size = "md" 
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-surface shadow-2xl outline-none sm:rounded-2xl",
+          "relative flex max-h-[92dvh] w-full flex-col overflow-hidden animate-[rise_160ms_ease-out] rounded-t-2xl border border-slate-200 bg-raised shadow-pop outline-none sm:rounded-2xl",
           SIZE_CLASSES[size],
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-semibold text-slate-900">
+            <h2 id={titleId} className="wide text-lg font-semibold text-slate-900">
               {title}
             </h2>
-            {description && <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>}
+            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
           </div>
           <button
             type="button"
@@ -99,9 +99,9 @@ function OpenModal({ onClose, title, description, children, footer, size = "md" 
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 pt-1 pb-5 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-surface px-5 py-3.5 sm:px-6">{footer}</div>
         )}
       </div>
     </div>

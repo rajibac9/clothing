@@ -41,4 +41,5 @@ urlpatterns = [
     path("", include("apps.settings.urls")),
     path("", include("apps.storefront.urls")),
     path("", include("apps.shipping.urls")),
+    path("platform/", include("apps.platform_admin.urls")),
 ]

@@ -87,7 +87,7 @@ export function ResourceListPage<T>({
               Clear the search
             </Button>
           ) : (
-            emptyAction
+            (emptyAction ?? headerAction)
           )
         }
         onRowClick={onRowClick}

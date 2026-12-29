@@ -28,16 +28,17 @@ export function PromotionsListPage() {
   return (
     <ResourceListPage<Promotion>
       title="Promotions"
-      description="Discounts and offers running across your store."
+      description="Discounts and codes, and when they run."
       queryKey={`promotions-${status}`}
       listFn={(params) => promotionsApi.list({ ...params, status: status || undefined })}
       rowKey={(p) => p.id}
       onRowClick={(p) => navigate(`/app/promotions/${p.id}`)}
       emptyTitle="No promotions yet"
+      emptyDescription="A code like DASHAIN10, or a price that drops by itself between two dates."
       headerAction={
         <Can code={PERMISSIONS.promotion.create}>
           <Button onClick={() => navigate("/app/promotions/new")}>
-            <Plus className="h-4 w-4" /> New Promotion
+            <Plus className="h-4 w-4" /> New promotion
           </Button>
         </Can>
       }

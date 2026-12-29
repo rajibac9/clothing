@@ -1,46 +1,37 @@
-# E-commerce (Phase 26)
+# The website, in the admin app
 
-## What exists on the backend (Phase 24)
+The backend side is `apps/storefront`; the site itself is
+`clothing_website_frontend` in the other repository. Whatever an owner may
+change about the website is data, saved with `PATCH /settings/website/`.
 
-`EcommerceSettings` (tenant-wide enable/auto-publish/approval flags),
-`Store` (one row per connected website, sync-mode enums), and
-`StoreAPICredential` (key/secret pairs, secret shown once at creation,
-revocation only). No product-publishing pipeline, no inventory/price
-sync engine, and no order-ingestion endpoint exist behind these models
-yet — Phase 24's own documentation
-(`docs/settings/ECOMMERCE_SETTINGS.md`) states this plainly.
+## Website (`/app/ecommerce/website`)
 
-## What this phase built
+`WebsiteSettingsPage` holds one draft for six tabs in
+`features/ecommerce/website/`: Look (home page, colors, first piece, with a
+phone preview that shows a real photo and price), Shops and hours,
+Delivery, Payment, Contact and returns, Products.
 
-- `Settings → E-commerce` (`EcommerceSettingsPage`) — the tenant-wide
-  toggles, plus the store list/connect/remove flow and the API-key
-  management modal (generate once, copy the secret, revoke), shared via
-  `StoresPanel`.
-- `E-commerce → Stores` (`EcommerceStoresPage`) — the same `StoresPanel`
-  surfaced from the main navigation too, since a store is as much an
-  operational object as a settings one.
-- `E-commerce → Orders` (`EcommerceOrdersPage`) — an honest empty state
-  explaining that no order-sync engine exists yet, rather than a fake or
-  silently-broken page. It starts working the moment that backend
-  capability ships, with no frontend change needed beyond swapping in a
-  real list query.
+- Only the sections that changed are sent (`changesOf`), so an empty box in
+  one tab never blocks saving another. `SaveBar` comes up when something
+  changed.
+- A mistake found by the server opens the tab it is in (`tabOfError`).
+- What still keeps shoppers out comes from the server (`problems`) as a
+  list; pressing a line opens the place where it is put right.
+- The ready-made colors in `colours.ts` are tested against the contrast the
+  website asks for (text 7:1, button 3:1); the server checks the same.
+- Products lists what is not shown, and why, in the server's words.
 
-## Multi-store / multi-brand (spec sections 38, 76)
+## Website orders (`/app/ecommerce/orders`)
 
-`Store` has no assumed cardinality — the list page renders however many
-stores a tenant has connected, and nothing in the UI assumes exactly
-one. Product publishing status, sync status, and per-store product
-assignment (spec sections 39-40) were not built because there is no
-backend field or endpoint to reflect yet (Phase 24 was explicit that
-`inventory_sync_mode`/`price_sync_mode` are "modes with no engine behind
-them yet" — labeling a status the frontend can't honestly report would
-be worse than not showing it).
+Waiting for a call, to send, not paid yet, money to send back. Staff call,
+confirm, and book the parcel with a courier from the same window
+(`features/shipping/ShipmentPanel.tsx`).
 
-## Error recovery (spec section 82)
+## Stores (`/app/ecommerce/stores`)
 
-Not applicable yet in the same sense the spec means it (a live sync
-failing mid-flight) — since no sync operation exists to fail. The
-principle it asks for is already how this whole app is built: every API
-call goes through the shared `ApiError` normalization and a failed
-mutation never blocks the rest of the app (see `API_INTEGRATION.md`,
-`DESIGN_SYSTEM.md`'s error-state section).
+`StoresPanel`: the website's address and its keys. A key is shown once.
+
+## Checked by
+
+`scripts/sandbox/admin.mjs` and `money.mjs` in the website repository, in a
+real browser on the real backend.

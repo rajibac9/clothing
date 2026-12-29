@@ -21,8 +21,8 @@ export function POSPage() {
   const mySession = sessions.find((s) => s.cashier_email === user?.email);
 
   return (
-    <div className="h-[calc(100vh-8rem)]">
-      {mySession ? <><h1 className="sr-only">Point of Sale</h1><POSTerminal session={mySession} /></> : <OpenRegisterPanel />}
+    <div className="lg:h-[calc(100vh-7rem)]">
+      {mySession ? <><h1 className="sr-only">Point of sale</h1><POSTerminal session={mySession} /></> : <OpenRegisterPanel />}
     </div>
   );
 }

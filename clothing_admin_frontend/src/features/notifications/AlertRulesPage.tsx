@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { alertRulesApi } from "@/api/services/notifications";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Field";
@@ -16,26 +16,42 @@ import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { formatNumber } from "@/utils/format";
+import { statusLabel } from "@/utils/statusVariant";
 import type { AlertRuleInput } from "@/types/notifications";
 
 const EVENT_TYPE_OPTIONS = [
-  { value: "large_sale", label: "Large Sale" },
-  { value: "large_discount", label: "Large Discount" },
-  { value: "low_stock", label: "Low Stock" },
-  { value: "out_of_stock", label: "Out of Stock" },
-  { value: "purchase_approval_required", label: "Purchase Approval Required" },
-  { value: "return_approval_required", label: "Return Requires Approval" },
-  { value: "high_value_return", label: "High-Value Return" },
-  { value: "expense_approval_required", label: "Expense Approval Required" },
+  { value: "large_sale", label: "A large sale" },
+  { value: "large_discount", label: "A large discount" },
+  { value: "low_stock", label: "Stock that runs low" },
+  { value: "out_of_stock", label: "Something sold out" },
+  { value: "purchase_approval_required", label: "A purchase to approve" },
+  { value: "return_approval_required", label: "A return to approve" },
+  { value: "high_value_return", label: "A large return" },
+  { value: "expense_approval_required", label: "An expense to approve" },
 ];
-const CHANNEL_OPTIONS = ["in_app", "email", "push", "sms", "whatsapp"];
+/** The two ways that work. */
+const CHANNELS = [
+  { value: "in_app", label: "In the app" },
+  { value: "email", label: "By email" },
+];
+/** Whoever has this right is told. */
+const WHO = [
+  { value: "sales.order.view", label: "Everybody who sees orders" },
+  { value: "inventory.stock.view", label: "Everybody who sees stock" },
+  { value: "purchasing.purchase_order.approve", label: "Whoever approves purchases" },
+  { value: "returns.return.approve", label: "Whoever approves returns" },
+  { value: "expenses.expense.approve", label: "Whoever approves expenses" },
+  { value: "roles.role.update", label: "Whoever manages the team" },
+];
 const COMPARISON_OPTIONS = [
-  { value: "gte", label: ">= (at least)" },
-  { value: "gt", label: "> (more than)" },
-  { value: "lte", label: "<= (at most)" },
-  { value: "lt", label: "< (less than)" },
-  { value: "eq", label: "== (exactly)" },
+  { value: "gte", label: "at least" },
+  { value: "gt", label: "more than" },
+  { value: "lte", label: "at most" },
+  { value: "lt", label: "less than" },
+  { value: "eq", label: "exactly" },
 ];
+const wordOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? statusLabel(value);
 
 export function AlertRulesPage() {
   const queryClient = useQueryClient();
@@ -88,9 +104,9 @@ export function AlertRulesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Alert Rules"
-        breadcrumbs={[{ label: "Notifications", to: "/app/notifications" }, { label: "Alert Rules" }]}
-        action={<Can code={PERMISSIONS.notificationRule.create}><Button onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Rule</Button></Can>}
+        title="When to tell me" description="The app already tells you about new orders and stock that runs low. Add what else matters to you."
+        breadcrumbs={[{ label: "Notifications", to: "/app/notifications" }, { label: "When to tell me" }]}
+        action={<Can code={PERMISSIONS.notificationRule.create}><Button onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> Add an alert</Button></Can>}
       />
 
       <Card>
@@ -98,25 +114,25 @@ export function AlertRulesPage() {
           {isLoading ? (
             <TableSkeleton cols={5} />
           ) : !data?.results.length ? (
-            <NoneYet>No custom alert rules yet -- built-in defaults still apply.</NoneYet>
+            <NoneYet>Nothing added yet. You still hear about new orders and low stock.</NoneYet>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Event</th><th className="py-1.5">Threshold</th><th className="py-1.5">Channels</th><th className="py-1.5">Active</th><th className="py-1.5" /></tr></thead>
+              <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium"><tr><th className="py-2.5">Name</th><th className="py-2.5">When there is</th><th className="py-2.5">How much</th><th className="py-2.5">How</th><th className="py-2.5">Active</th><th className="py-2.5" /></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.results.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-1.5 font-medium text-slate-900">{r.name}</td>
-                    <td className="py-1.5 capitalize">{r.event_type.replace(/_/g, " ")}</td>
-                    <td className="py-1.5">{r.threshold_value ? `${r.comparison} ${r.threshold_value}` : "-"}</td>
-                    <td className="py-1.5">{r.channels.join(", ")}</td>
-                    <td className="py-1.5">
-                      <Can code={PERMISSIONS.notificationRule.update} fallback={<Badge status={r.is_active ? "success" : "neutral"}>{r.is_active ? "Active" : "Inactive"}</Badge>}>
+                    <td className="py-2.5 font-medium text-slate-900">{r.name}</td>
+                    <td className="py-2.5">{wordOf(EVENT_TYPE_OPTIONS, r.event_type)}</td>
+                    <td className="py-2.5">{r.threshold_value ? `${wordOf(COMPARISON_OPTIONS, r.comparison)} ${formatNumber(r.threshold_value)}` : "Always"}</td>
+                    <td className="py-2.5">{r.channels.map((ch) => wordOf(CHANNELS, ch)).join(", ")}</td>
+                    <td className="py-2.5">
+                      <Can code={PERMISSIONS.notificationRule.update} fallback={<StatusBadge value={r.is_active ? "active" : "inactive"} />}>
                         <button type="button" onClick={() => toggle.mutate({ id: r.id, active: r.is_active })} className="text-xs font-medium text-brand-600 hover:underline">
-                          {r.is_active ? "Deactivate" : "Activate"}
+                          {r.is_active ? "Switch off" : "Switch on"}
                         </button>
                       </Can>
                     </td>
-                    <td className="py-1.5 text-right">
+                    <td className="py-2.5 text-right">
                       <Can code={PERMISSIONS.notificationRule.delete}>
                         <RemoveButton what={r.name} onRemove={() => remove.mutate(r.id)} />
                       </Can>
@@ -132,23 +148,23 @@ export function AlertRulesPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="New Alert Rule"
+        title="New alert"
         size="lg"
         footer={<><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button disabled={!form.name || !form.channels.length} loading={create.isPending} onClick={() => create.mutate()}>Create</Button></>}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="Name" required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-          <Select label="Event Type" options={EVENT_TYPE_OPTIONS} value={form.event_type} onChange={(e) => setForm((f) => ({ ...f, event_type: e.target.value }))} />
-          <Select label="Comparison" options={COMPARISON_OPTIONS} value={form.comparison} onChange={(e) => setForm((f) => ({ ...f, comparison: e.target.value }))} />
-          <Input label="Threshold Value" type="number" step="0.01" value={form.threshold_value ?? ""} onChange={(e) => setForm((f) => ({ ...f, threshold_value: e.target.value || null }))} />
-          <Input label="Recipient Permission Code" required hint="Whoever holds this permission is notified" value={form.recipient_permission_code} onChange={(e) => setForm((f) => ({ ...f, recipient_permission_code: e.target.value }))} />
-          <Input label="Cooldown (minutes)" type="number" value={form.cooldown_minutes ?? 0} onChange={(e) => setForm((f) => ({ ...f, cooldown_minutes: Number(e.target.value) }))} />
+          <Select label="When there is" options={EVENT_TYPE_OPTIONS} value={form.event_type} onChange={(e) => setForm((f) => ({ ...f, event_type: e.target.value }))} />
+          <Select label="And it is" options={COMPARISON_OPTIONS} value={form.comparison} onChange={(e) => setForm((f) => ({ ...f, comparison: e.target.value }))} />
+          <Input label="This much" type="number" step="0.01" value={form.threshold_value ?? ""} onChange={(e) => setForm((f) => ({ ...f, threshold_value: e.target.value || null }))} />
+          <Select label="Tell" options={WHO} value={form.recipient_permission_code} onChange={(e) => setForm((f) => ({ ...f, recipient_permission_code: e.target.value }))} />
+          <Input label="Not again for (minutes)" type="number" value={form.cooldown_minutes ?? 0} onChange={(e) => setForm((f) => ({ ...f, cooldown_minutes: Number(e.target.value) }))} />
           <div className="sm:col-span-2">
-            <p className="mb-1.5 text-sm font-medium text-slate-700">Channels</p>
+            <p className="mb-1.5 text-sm font-medium text-slate-700">How</p>
             <div className="flex flex-wrap gap-3">
-              {CHANNEL_OPTIONS.map((c) => (
-                <label key={c} className="flex items-center gap-1.5 text-sm text-slate-700">
-                  <input type="checkbox" checked={form.channels.includes(c)} onChange={() => toggleChannel(c)} /> {c}
+              {CHANNELS.map((c) => (
+                <label key={c.value} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={form.channels.includes(c.value)} onChange={() => toggleChannel(c.value)} /> {c.label}
                 </label>
               ))}
             </div>

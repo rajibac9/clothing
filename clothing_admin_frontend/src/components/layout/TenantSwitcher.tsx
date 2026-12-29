@@ -1,9 +1,9 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 
 import { useTenant } from "@/app/providers/TenantProvider";
+import { ShopMark } from "@/components/shop/ShopMark";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { cn } from "@/utils/cn";
-import { initials } from "@/utils/format";
 
 /** Whose shop this is, and the way to another one for who works in several. */
 export function TenantSwitcher({ compact = false }: { compact?: boolean }) {
@@ -13,9 +13,7 @@ export function TenantSwitcher({ compact = false }: { compact?: boolean }) {
 
   const shop = (
     <>
-      <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-semibold text-on-fill">
-        {initials(tenant.name)}
-      </span>
+      <ShopMark name={tenant.name} className="h-9 w-9 rounded-lg" />
       <span className={cn("min-w-0 flex-1 truncate text-left text-sm font-semibold text-slate-900", compact && "sr-only")}>{tenant.name}</span>
     </>
   );
@@ -45,12 +43,15 @@ export function TenantSwitcher({ compact = false }: { compact?: boolean }) {
           {tenants.map((t) => (
             <DropdownItem
               key={t.id}
+              disabled={t.status === "suspended" || t.status === "inactive"}
               onClick={() => {
                 if (t.id !== tenant.id) switchTenant(t.id);
                 close();
               }}
             >
+              <ShopMark name={t.name} className="h-6 w-6 rounded-md" />
               <span className="min-w-0 flex-1 truncate">{t.name}</span>
+              {(t.status === "suspended" || t.status === "inactive") && <span className="text-xs">Paused</span>}
               {t.id === tenant.id && <Check aria-label="Open now" className="h-4 w-4 text-brand-600" />}
             </DropdownItem>
           ))}

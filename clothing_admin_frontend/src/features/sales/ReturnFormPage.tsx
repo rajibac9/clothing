@@ -8,11 +8,13 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Textarea } from "@/components/ui/Field";
+import { PieceName } from "@/components/patterns/PieceName";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SalesOrderPicker } from "@/components/patterns/SalesOrderPicker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import type { SalesReturnLineInput } from "@/types/returns";
+import { formatNumber } from "@/utils/format";
 
 /** Only orders that have actually shipped something are worth returning
  * against -- mirrors ReturnStatus's own "a return is a physical goods
@@ -42,7 +44,7 @@ export function ReturnFormPage() {
   // placeholder "Loading..." label for its real order number.
   useEffect(() => {
     if (fullOrder && order && order.label === "Loading...") {
-      setOrder({ id: fullOrder.id, label: `${fullOrder.order_number} — ${fullOrder.customer_name_snapshot || "Walk-in"}` });
+      setOrder({ id: fullOrder.id, label: `${fullOrder.order_number}, ${fullOrder.customer_name_snapshot || "Walk-in"}` });
     }
   }, [fullOrder, order]);
 
@@ -72,7 +74,7 @@ export function ReturnFormPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title="New Return" breadcrumbs={[{ label: "Returns", to: "/app/sales/returns" }, { label: "New" }]} />
+      <PageHeader title="New return" description="Pieces a customer sends or brings back." breadcrumbs={[{ label: "Returns", to: "/app/sales/returns" }, { label: "New" }]} />
 
       {mutation.isError && <Alert variant="danger">{friendlyErrorMessage(mutation.error)}</Alert>}
 
@@ -80,74 +82,55 @@ export function ReturnFormPage() {
         <CardHeader title="Order" />
         <CardBody className="flex flex-col gap-4">
           <SalesOrderPicker value={order} onChange={setOrder} statusIn={RETURNABLE_STATUSES} />
-          {order && orderLoading && <p className="text-sm text-slate-500">Loading order lines...</p>}
+          {order && orderLoading && <p className="text-sm text-slate-500">Looking...</p>}
         </CardBody>
       </Card>
 
       {fullOrder && (
         <Card>
-          <CardHeader title="Lines to Return" description="Enter a quantity and reason for each product being returned." />
+          <CardHeader title="What comes back?" description="Say how many of each piece, and why." />
           <CardBody>
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-400">
-                <tr>
-                  <th className="py-1.5">Product</th>
-                  <th className="py-1.5">Sold Qty</th>
-                  <th className="py-1.5">Return Qty</th>
-                  <th className="py-1.5">Reason</th>
-                  <th className="py-1.5">Restock</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {fullOrder.lines.map((l) => {
-                  const state = lineInputs[l.id] ?? { quantity: "", reasonId: "", restockable: true };
-                  return (
-                    <tr key={l.id}>
-                      <td className="py-1.5">{l.product_name}</td>
-                      <td className="py-1.5">{l.quantity}</td>
-                      <td className="py-1.5">
-                        <input
-                          type="number"
-                          min="0"
-                          max={l.quantity}
-                          step="0.01"
-                          className="h-9 w-20 rounded-lg border border-slate-300 px-2 text-sm"
-                          value={state.quantity}
-                          onChange={(e) => setLineInputs((prev) => ({ ...prev, [l.id]: { ...state, quantity: e.target.value } }))}
-                        />
-                      </td>
-                      <td className="py-1.5">
-                        <select
-                          className="h-9 w-40 rounded-lg border border-slate-300 px-2 text-sm"
-                          value={state.reasonId}
-                          onChange={(e) => setLineInputs((prev) => ({ ...prev, [l.id]: { ...state, reasonId: e.target.value } }))}
-                        >
-                          <option value="">Select reason</option>
+            <ul className="divide-y divide-slate-100">
+              {fullOrder.lines.map((l) => {
+                const state = lineInputs[l.id] ?? { quantity: "", reasonId: "", restockable: true };
+                const set = (part: Partial<typeof state>) => setLineInputs((prev) => ({ ...prev, [l.id]: { ...state, ...part } }));
+                const coming = Number(state.quantity) > 0;
+                const name = [l.product_name, l.options].filter(Boolean).join(", ");
+                return (
+                  <li key={l.id} className="py-4 first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-4">
+                      <PieceName name={l.product_name} options={l.options} sku={l.sku_snapshot} image={l.image_url} />
+                      <label className="flex items-center gap-2 text-sm whitespace-nowrap text-slate-600">
+                        <input type="number" min="0" max={l.quantity} step="1" placeholder="0" aria-label={`How many of ${name} come back`} className="h-10 w-16 px-2 text-center" value={state.quantity} onChange={(e) => set({ quantity: e.target.value })} />
+                        of {formatNumber(l.quantity)}
+                      </label>
+                    </div>
+                    {coming && (
+                      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 sm:pl-13">
+                        <select aria-label={`Why ${name} comes back`} className="h-10 w-56 px-3" value={state.reasonId} onChange={(e) => set({ reasonId: e.target.value })}>
+                          <option value="">Why does it come back?</option>
                           {reasonOptions.map((r) => (
                             <option key={r.value} value={r.value}>{r.label}</option>
                           ))}
                         </select>
-                      </td>
-                      <td className="py-1.5">
-                        <input
-                          type="checkbox"
-                          checked={state.restockable}
-                          onChange={(e) => setLineInputs((prev) => ({ ...prev, [l.id]: { ...state, restockable: e.target.checked } }))}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                          <input type="checkbox" checked={state.restockable} onChange={(e) => set({ restockable: e.target.checked })} />
+                          Good enough to sell again
+                        </label>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </CardBody>
         </Card>
       )}
 
       <Card>
-        <CardHeader title="Notes" />
+        <CardHeader title="Note" />
         <CardBody>
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Textarea aria-label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </CardBody>
       </Card>
 
@@ -156,7 +139,7 @@ export function ReturnFormPage() {
           Cancel
         </Button>
         <Button disabled={!canSubmit} loading={mutation.isPending} onClick={() => mutation.mutate()}>
-          Create Return
+          Create return
         </Button>
       </div>
     </div>

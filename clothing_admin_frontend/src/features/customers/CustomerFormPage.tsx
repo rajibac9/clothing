@@ -17,7 +17,7 @@ import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
 import type { DuplicateCandidate } from "@/types/customers";
 
 const CUSTOMER_TYPE_OPTIONS = [
-  { value: "individual", label: "Individual" },
+  { value: "individual", label: "Person" },
   { value: "business", label: "Business" },
 ];
 
@@ -102,43 +102,43 @@ export function CustomerFormPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title={isEdit ? "Edit Customer" : "Add Customer"} breadcrumbs={[{ label: "Customers", to: "/app/customers" }, { label: isEdit ? "Edit" : "New" }]} />
+      <PageHeader title={isEdit ? customer!.display_name : "New customer"} breadcrumbs={[{ label: "Customers", to: "/app/customers" }, { label: isEdit ? "Edit" : "New" }]} />
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Basic Information" />
+          <CardHeader title="Who" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Type" options={CUSTOMER_TYPE_OPTIONS} {...register("customer_type")} />
+            <Select label="Kind" options={CUSTOMER_TYPE_OPTIONS} {...register("customer_type")} />
             <Select label="Group" placeholder="No group" options={groupOptions} {...register("customer_group_id")} />
-            <Input label="First Name" {...register("first_name")} />
-            <Input label="Last Name" {...register("last_name")} />
-            <Input label="Company Name" hint="For business customers" {...register("company_name")} />
+            <Input label="First name" {...register("first_name")} />
+            <Input label="Last name" {...register("last_name")} />
+            <Input label="Company name" hint="Only for a business" {...register("company_name")} />
           </CardBody>
         </Card>
 
         <Card>
           <CardHeader
-            title="Contact"
+            title="How to reach them"
             action={
               <Button type="button" size="sm" variant="outline" loading={checkDuplicates.isPending} onClick={() => checkDuplicates.mutate()}>
-                Check Duplicates
+                Already a customer?
               </Button>
             }
           />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input label="Email" type="email" error={errors.email?.message} {...register("email")} />
             <Input label="Phone" {...register("phone")} />
-            <Input label="Mobile Phone" {...register("mobile_phone")} />
+            <Input label="Mobile" {...register("mobile_phone")} />
           </CardBody>
           {duplicates && (
             <CardBody className="border-t border-slate-100 pt-3">
               {duplicates.length === 0 ? (
-                <Alert variant="success">No possible duplicates found.</Alert>
+                <Alert variant="success">Nobody else has this name, phone or email.</Alert>
               ) : (
-                <Alert variant="warning" title={`${duplicates.length} possible duplicate(s) found`}>
+                <Alert variant="warning" title={duplicates.length === 1 ? "One customer looks the same" : `${duplicates.length} customers look the same`}>
                   <ul className="mt-1 flex flex-col gap-1">
                     {duplicates.map((d) => (
-                      <li key={d.id}>{d.display_name} — {d.customer_number} ({d.email || d.phone || "no contact info"})</li>
+                      <li key={d.id}>{d.display_name}, {d.email || d.phone || d.customer_number}</li>
                     ))}
                   </ul>
                 </Alert>
@@ -148,9 +148,9 @@ export function CustomerFormPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Notes" />
+          <CardHeader title="Worth remembering" />
           <CardBody>
-            <Textarea label="Notes" {...register("notes")} />
+            <Textarea label="Notes" placeholder="Their size, what they like, how they want it delivered" {...register("notes")} />
           </CardBody>
         </Card>
 
@@ -158,7 +158,7 @@ export function CustomerFormPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save Changes" : "Create Customer"}</Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save" : "Create customer"}</Button>
         </div>
       </form>
     </div>

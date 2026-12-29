@@ -1,79 +1,76 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { inventoryApi } from "@/api/services/inventory";
-import { warehousesApi } from "@/api/services/org";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PieceLines, pieceCount, pieces, type PieceLine } from "@/components/patterns/PieceLines";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Field";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { ProductPicker } from "@/components/patterns/ProductPicker";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useWarehouses } from "@/hooks/useWarehouses";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
+/** Pieces that came in without a purchase order. */
 export function ReceiveStockPage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const queryClient = useQueryClient();
+  const warehouses = useWarehouses();
 
-  const { data: warehouses } = useQuery({ queryKey: ["warehouses", "options"], queryFn: () => warehousesApi.list({ page_size: 100 }) });
-
-  const [warehouseId, setWarehouseId] = useState("");
-  const [product, setProduct] = useState<{ id: string; name: string; variant_id?: string | null } | null>(null);
-  const [quantity, setQuantity] = useState("");
+  const [picked, setWarehouseId] = useState("");
+  const warehouseId = picked || warehouses.first;
+  const [lines, setLines] = useState<PieceLine[]>([]);
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
+  const count = pieceCount(lines);
 
   const mutation = useMutation({
-    mutationFn: () =>
-      inventoryApi.receiveStock({
-        warehouse_id: warehouseId,
-        product_id: product!.id,
-        variant_id: product?.variant_id ?? undefined,
-        quantity,
-        reason,
-        notes,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["inventory-balances"] });
-      push({ variant: "success", title: "Stock received" });
+    mutationFn: async () => {
+      // One after another. A piece that is counted leaves the list, so after a
+      // failure the same button continues with the rest and counts nothing twice.
+      for (const l of lines) {
+        await inventoryApi.receiveStock({ warehouse_id: warehouseId, product_id: l.product.id, variant_id: l.product.variant_id ?? undefined, quantity: l.quantity, reason, notes });
+        setLines((left) => left.filter((x) => x.key !== l.key));
+      }
+      return count;
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["inventory-balances"] }),
+    onSuccess: (n) => {
+      push({ variant: "success", title: "Stock received", description: `${pieces(n)} added.` });
       navigate("/app/inventory");
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't receive stock", description: friendlyErrorMessage(err) }),
   });
 
-  const canSubmit = warehouseId && product && Number(quantity) > 0;
-
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <PageHeader title="Receive Stock" breadcrumbs={[{ label: "Inventory", to: "/app/inventory" }, { label: "Receive" }]} />
-      <Card>
-        <CardHeader title="Stock Receipt" description="Add stock received outside of a purchase order (e.g. a manual restock)." />
-        <CardBody className="flex flex-col gap-4">
-          {mutation.isError && <Alert variant="danger">{friendlyErrorMessage(mutation.error)}</Alert>}
-          <Select
-            label="Warehouse"
-            required
-            placeholder="Select warehouse"
-            value={warehouseId}
-            onChange={(e) => setWarehouseId(e.target.value)}
-            options={(warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
-          />
-          <ProductPicker value={product} onChange={setProduct} />
-          <Input label="Quantity" type="number" required min="0.0001" step="0.0001" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-          <Input label="Reason" placeholder="e.g. Manual restock" value={reason} onChange={(e) => setReason(e.target.value)} />
-          <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </CardBody>
-      </Card>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          Cancel
-        </Button>
-        <Button disabled={!canSubmit} loading={mutation.isPending} onClick={() => mutation.mutate()}>
-          Receive Stock
-        </Button>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <PageHeader title="Receive stock" description="Count in the pieces that came without a purchase order: a restock, or what you already have." breadcrumbs={[{ label: "In stock", to: "/app/inventory" }, { label: "Receive" }]} />
+      {mutation.isError && (
+        <Alert variant="danger" title="Not everything was counted in">
+          {friendlyErrorMessage(mutation.error)} What is still in the list was not added.
+        </Alert>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+        <Card>
+          <CardHeader title="Pieces" />
+          <CardBody>
+            <PieceLines lines={lines} onChange={setLines} />
+          </CardBody>
+        </Card>
+        <Card className="lg:sticky lg:top-6">
+          <CardHeader title="Where and why" />
+          <CardBody className="flex flex-col gap-4">
+            <Select label="Warehouse" required value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} options={warehouses.options} />
+            <Input label="Reason" placeholder="New season, opening stock" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Textarea label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Button className="mt-1 w-full" disabled={!warehouseId || !count || lines.some((l) => !(Number(l.quantity) > 0))} loading={mutation.isPending} onClick={() => mutation.mutate()}>
+              Receive stock
+            </Button>
+            {count > 0 && <p className="text-center text-[13px] text-slate-500">{pieces(count)} will be added.</p>}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );

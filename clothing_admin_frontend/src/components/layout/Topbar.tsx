@@ -1,13 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { CircleHelp, ExternalLink, Menu, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { settingsApi } from "@/api/services/settings";
 import { ACTIONS } from "@/app/config/actions";
 import { Button } from "@/components/ui/Button";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
-import { PERMISSIONS } from "@/constants/permissions";
+import { useWebsite } from "@/hooks/useWebsite";
 import { useCan } from "@/permissions/useCan";
 
 import { COMMAND_KEY, openCommandPalette } from "./commandPaletteEvents";
@@ -21,7 +19,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const [help, setHelp] = useState(false);
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-surface px-3 md:px-6 print:hidden">
+    <header className="flex h-15 shrink-0 items-center gap-2 border-b border-slate-200 px-3 md:px-8 print:hidden">
       <button type="button" aria-label="Open menu" onClick={onOpenMobileNav} className={`${ICON_BUTTON} -ml-1 md:hidden`}>
         <Menu className="h-5 w-5" />
       </button>
@@ -30,7 +28,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         type="button"
         onClick={openCommandPalette}
         aria-keyshortcuts="Control+K /"
-        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-sm text-slate-500 transition-colors hover:border-slate-300 md:max-w-md"
+        className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 text-left text-sm text-slate-500 shadow-card transition-colors hover:border-slate-300 md:max-w-md"
       >
         <Search aria-hidden className="h-4 w-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
@@ -63,7 +61,7 @@ function NewMenu() {
     <Dropdown
       className="w-56"
       trigger={({ open, toggle }) => (
-        <Button variant="outline" onClick={toggle} aria-expanded={open} aria-label="Start something new" className="mr-1 px-2.5 sm:px-3">
+        <Button variant="outline" onClick={toggle} aria-expanded={open} aria-label="Start something new" className="mr-1 h-9 px-2.5 sm:px-3">
           <Plus className="h-4 w-4" /> <span className="hidden sm:inline">New</span>
         </Button>
       )}
@@ -87,14 +85,7 @@ function NewMenu() {
 
 /** Straight to the shop's own website, when it has one. */
 function WebsiteLink() {
-  const { can } = useCan();
-  const { data: stores } = useQuery({
-    queryKey: ["settings", "stores"],
-    queryFn: settingsApi.stores.list,
-    enabled: can(PERMISSIONS.store.view),
-    staleTime: 10 * 60_000,
-  });
-  const store = stores?.find((s) => s.is_active);
+  const store = useWebsite();
   if (!store) return null;
   return (
     <a href={`https://${store.domain}`} target="_blank" rel="noopener noreferrer" title={`Open ${store.domain}`} aria-label="Open the website" className={`${ICON_BUTTON} hidden sm:flex`}>

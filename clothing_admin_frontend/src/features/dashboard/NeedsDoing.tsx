@@ -63,15 +63,15 @@ export function NeedsDoing({ currency }: { currency: string }) {
           ))}
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-slate-100 border-t border-slate-100">
           {jobs.map((j) => (
             <li key={j.key}>
-              <Link to={j.to} className="group flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 focus-visible:-outline-offset-2 sm:px-5">
-                <span className={cn("min-w-8 rounded px-1.5 py-1 text-center text-sm font-semibold tabular-nums", j.urgent ? "bg-warning-100 text-warning-800" : "bg-slate-100 text-slate-700")}>
+              <Link to={j.to} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 sm:px-5">
+                <span className={cn("min-w-9 rounded-lg px-2 py-1.5 text-center text-sm font-semibold tabular-nums", j.urgent ? "bg-warning-100 text-warning-800" : "bg-slate-100 text-slate-700")}>
                   {formatNumber(j.n)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-slate-900">{j.n === 1 ? j.one : j.many}</span>
+                  <span className="block text-sm font-semibold text-slate-900 first-letter:uppercase">{j.n === 1 ? j.one : j.many}</span>
                   <span className="block text-[13px] text-slate-500">{j.why}</span>
                 </span>
                 <ChevronRight aria-hidden className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
@@ -85,9 +85,9 @@ export function NeedsDoing({ currency }: { currency: string }) {
           )}
           {held && held.parcels > 0 && (
             <li>
-              <Link to="/app/ecommerce/cash" className="group flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 focus-visible:-outline-offset-2 sm:px-5">
+              <Link to="/app/ecommerce/cash" className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 sm:px-5">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-slate-900">{formatMoney(held.amount, currency)} is with the courier</span>
+                  <span className="block text-sm font-semibold text-slate-900">{formatMoney(held.amount, currency)} is with the courier</span>
                   <span className="block text-[13px] text-slate-500">
                     {held.parcels} {held.parcels === 1 ? "parcel" : "parcels"}
                     {held.since && `, the oldest delivered ${formatRelative(held.since)}`}

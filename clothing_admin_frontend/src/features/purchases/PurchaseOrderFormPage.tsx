@@ -1,154 +1,96 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { purchasingApi } from "@/api/services/purchasing";
-import { warehousesApi } from "@/api/services/org";
+import { useTenant } from "@/app/providers/TenantProvider";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PieceLines, lineTotal, pieceCount, pieces, plainDecimal, type PieceLine } from "@/components/patterns/PieceLines";
+import { SupplierPicker } from "@/components/patterns/SupplierPicker";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Field";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { ProductPicker, type PickedProduct } from "@/components/patterns/ProductPicker";
-import { SupplierPicker } from "@/components/patterns/SupplierPicker";
+import { SumRow } from "@/components/ui/SumRow";
 import { useToast } from "@/components/ui/ToastProvider";
-import { useTenant } from "@/app/providers/TenantProvider";
+import { useWarehouses } from "@/hooks/useWarehouses";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatMoney } from "@/utils/format";
-import type { PurchaseOrderLineInput } from "@/types/purchasing";
-
-interface DraftLine extends PurchaseOrderLineInput {
-  product: PickedProduct;
-}
 
 export function PurchaseOrderFormPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const { tenant } = useTenant();
-
-  const { data: warehouses } = useQuery({ queryKey: ["warehouses", "options"], queryFn: () => warehousesApi.list({ page_size: 100 }) });
+  const warehouses = useWarehouses();
 
   const [supplier, setSupplier] = useState<{ id: string; name: string } | null>(null);
-  const [warehouseId, setWarehouseId] = useState("");
-  const [expectedDelivery, setExpectedDelivery] = useState("");
+  const [picked, setWarehouseId] = useState("");
+  const warehouseId = picked || warehouses.first;
+  const [expected, setExpected] = useState("");
   const [supplierReference, setSupplierReference] = useState("");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<DraftLine[]>([]);
-  const [pendingProduct, setPendingProduct] = useState<PickedProduct | null>(null);
-  const [pendingQty, setPendingQty] = useState("1");
-  const [pendingCost, setPendingCost] = useState("");
-
-  const addLine = () => {
-    if (!pendingProduct || Number(pendingQty) <= 0) return;
-    setLines((prev) => [
-      ...prev,
-      {
-        product: pendingProduct,
-        product_id: pendingProduct.id,
-        variant_id: pendingProduct.variant_id ?? undefined,
-        quantity: pendingQty,
-        unit_cost: pendingCost || undefined,
-      },
-    ]);
-    setPendingProduct(null);
-    setPendingQty("1");
-    setPendingCost("");
-  };
-  const removeLine = (i: number) => setLines((prev) => prev.filter((_, idx) => idx !== i));
+  const [lines, setLines] = useState<PieceLine[]>([]);
+  const count = pieceCount(lines);
 
   const mutation = useMutation({
     mutationFn: () =>
       purchasingApi.create({
         supplier_id: supplier!.id,
         warehouse_id: warehouseId,
-        expected_delivery_date: expectedDelivery || null,
+        expected_delivery_date: expected || null,
         supplier_reference: supplierReference,
         currency: tenant?.currency,
         notes,
-        lines: lines.map(({ product: _product, ...line }) => line),
+        lines: lines.map((l) => ({ product_id: l.product.id, variant_id: l.product.variant_id ?? undefined, quantity: l.quantity, unit_cost: l.price || undefined })),
       }),
     onSuccess: (po) => {
       void queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       push({ variant: "success", title: "Purchase order created", description: po.po_number });
       navigate(`/app/purchases/${po.id}`);
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't create purchase order", description: friendlyErrorMessage(err) }),
   });
 
-  const warehouseOptions = (warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }));
-  const canSubmit = !!supplier && !!warehouseId;
-
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title="New Purchase Order" breadcrumbs={[{ label: "Purchases", to: "/app/purchases" }, { label: "New" }]} />
-
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <PageHeader title="New purchase order" description="What you ask a supplier to send. Stock is added when it arrives." breadcrumbs={[{ label: "Purchases", to: "/app/purchases" }, { label: "New" }]} />
       {mutation.isError && <Alert variant="danger">{friendlyErrorMessage(mutation.error)}</Alert>}
-
-      <Card>
-        <CardHeader title="Order Details" />
-        <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <SupplierPicker value={supplier} onChange={setSupplier} />
-          <Select label="Warehouse" required placeholder="Select warehouse" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} options={warehouseOptions} />
-          <Input label="Expected Delivery" type="date" value={expectedDelivery} onChange={(e) => setExpectedDelivery(e.target.value)} />
-          <Input label="Supplier Reference" value={supplierReference} onChange={(e) => setSupplierReference(e.target.value)} />
-          <div className="sm:col-span-2">
-            <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Lines" />
-        <CardBody className="flex flex-col gap-3">
-          {lines.length > 0 && (
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-400">
-                <tr>
-                  <th className="py-1.5">Product</th>
-                  <th className="py-1.5">Qty</th>
-                  <th className="py-1.5">Unit Cost</th>
-                  <th className="py-1.5" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {lines.map((l, i) => (
-                  <tr key={i}>
-                    <td className="py-1.5">{l.product.name}</td>
-                    <td className="py-1.5">{l.quantity}</td>
-                    <td className="py-1.5">{l.unit_cost ? formatMoney(l.unit_cost, tenant?.currency) : "-"}</td>
-                    <td className="py-1.5 text-right">
-                      <button aria-label="Remove" title="Remove" type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-danger-600">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-dashed border-slate-300 p-3 sm:grid-cols-[1fr_100px_120px_auto]">
-            <ProductPicker value={pendingProduct} onChange={setPendingProduct} />
-            <Input label="Quantity" type="number" min="0" step="0.01" value={pendingQty} onChange={(e) => setPendingQty(e.target.value)} />
-            <Input label="Unit Cost" type="number" step="0.01" value={pendingCost} onChange={(e) => setPendingCost(e.target.value)} />
-            <div className="flex items-end">
-              <Button type="button" variant="outline" disabled={!pendingProduct} onClick={addLine}>
-                Add
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader title="Pieces" />
+            <CardBody>
+              <PieceLines lines={lines} onChange={setLines} priceLabel="Cost of one" startPrice={(p) => plainDecimal(p.cost_price)} currency={tenant?.currency} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Note to the supplier" />
+            <CardBody>
+              <Textarea aria-label="Note to the supplier" placeholder="Fabric, labels, packing" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </CardBody>
+          </Card>
+        </div>
+        <div className="flex flex-col gap-5 lg:sticky lg:top-6">
+          <Card>
+            <CardHeader title="From whom, to where" />
+            <CardBody className="flex flex-col gap-4">
+              <SupplierPicker value={supplier} onChange={setSupplier} />
+              <Select label="Arrives at" required value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} options={warehouses.options} />
+              <Input label="Expected on" type="date" value={expected} onChange={(e) => setExpected(e.target.value)} />
+              <Input label="Their number" hint="The quote or bill number the supplier gave you" value={supplierReference} onChange={(e) => setSupplierReference(e.target.value)} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardBody className="flex flex-col gap-2">
+              <SumRow label={count ? pieces(count) : "No pieces yet"} value="" />
+              <SumRow label="Total" value={formatMoney(String(lines.reduce((sum, l) => sum + lineTotal(l), 0)), tenant?.currency)} total />
+              <Button className="mt-3 w-full" disabled={!supplier || !warehouseId} loading={mutation.isPending} onClick={() => mutation.mutate()}>
+                Create purchase order
               </Button>
-            </div>
-          </div>
-        </CardBody>
-      </Card>
-
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate(-1)}>
-          Cancel
-        </Button>
-        <Button disabled={!canSubmit} loading={mutation.isPending} onClick={() => mutation.mutate()}>
-          Create Purchase Order
-        </Button>
+              {!supplier && <p className="text-center text-[13px] text-slate-500">Choose a supplier first.</p>}
+            </CardBody>
+          </Card>
+        </div>
       </div>
     </div>
   );

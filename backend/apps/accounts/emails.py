@@ -22,7 +22,7 @@ class AuthEmailService:
     def send_verification_email(user, token):
         link = f"{settings.FRONTEND_URL}/verify-email?uid={user.public_id}&token={token}"
         send_mail(
-            subject="Verify your ERPFORNEPAL account",
+            subject="Verify your ERP for Nepal account",
             message=(
                 f"Hi {user.first_name or user.email},\n\n"
                 f"Please verify your email address to finish setting up your account:\n\n"
@@ -39,7 +39,7 @@ class AuthEmailService:
     def send_password_reset_email(user, token):
         link = f"{settings.FRONTEND_URL}/reset-password?uid={user.public_id}&token={token}"
         send_mail(
-            subject="Reset your ERPFORNEPAL password",
+            subject="Reset your ERP for Nepal password",
             message=(
                 f"Hi {user.first_name or user.email},\n\n"
                 f"We received a request to reset your password. If this was you, "

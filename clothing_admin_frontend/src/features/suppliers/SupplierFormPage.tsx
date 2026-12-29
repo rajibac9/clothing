@@ -20,7 +20,7 @@ const SUPPLIER_TYPE_OPTIONS = [
   { value: "wholesaler", label: "Wholesaler" },
   { value: "distributor", label: "Distributor" },
   { value: "importer", label: "Importer" },
-  { value: "local_vendor", label: "Local Vendor" },
+  { value: "local_vendor", label: "Local seller" },
   { value: "other", label: "Other" },
 ];
 
@@ -95,39 +95,39 @@ export function SupplierFormPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title={isEdit ? "Edit Supplier" : "Add Supplier"} breadcrumbs={[{ label: "Suppliers", to: "/app/suppliers" }, { label: isEdit ? "Edit" : "New" }]} />
+      <PageHeader title={isEdit ? supplier!.name : "New supplier"} breadcrumbs={[{ label: "Suppliers", to: "/app/suppliers" }, { label: isEdit ? "Edit" : "New" }]} />
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Basic Information" />
+          <CardHeader title="Who" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Supplier Name" required error={errors.name?.message} {...register("name")} />
-            <Input label="Code" hint="Auto-generated if left blank" error={errors.code?.message} {...register("code")} />
-            <Select label="Type" placeholder="Select type" options={SUPPLIER_TYPE_OPTIONS} {...register("supplier_type")} />
-            <Input label="Legal Name" {...register("legal_name")} />
-            <Input label="Tax Number" {...register("tax_number")} />
-            <Input label="Currency" placeholder="e.g. NPR" maxLength={3} {...register("currency")} />
+            <Input label="Name" required error={errors.name?.message} {...register("name")} />
+            <Input label="Code" hint="Empty: made for you" error={errors.code?.message} {...register("code")} />
+            <Select label="Kind" placeholder="Not said" options={SUPPLIER_TYPE_OPTIONS} {...register("supplier_type")} />
+            <Input label="Registered name" {...register("legal_name")} />
+            <Input label="PAN or VAT number" {...register("tax_number")} />
+            <Input label="Currency" placeholder="NPR" maxLength={3} {...register("currency")} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Contact" />
+          <CardHeader title="How to reach and pay them" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input label="Email" type="email" error={errors.email?.message} {...register("email")} />
             <Input label="Phone" {...register("phone")} />
             <Input label="Website" {...register("website")} />
-            <Input label="Payment Terms" placeholder="e.g. Net 30" {...register("payment_terms")} />
+            <Input label="When you pay" placeholder="30 days after delivery" {...register("payment_terms")} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Notes" />
+          <CardHeader title="Worth remembering" />
           <CardBody className="flex flex-col gap-4">
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" {...register("is_preferred")} />
-              Preferred supplier
+              Ask this one first
             </label>
-            <Textarea label="Notes" {...register("notes")} />
+            <Textarea aria-label="Worth remembering" {...register("notes")} />
           </CardBody>
         </Card>
 
@@ -135,7 +135,7 @@ export function SupplierFormPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save Changes" : "Create Supplier"}</Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save" : "Create supplier"}</Button>
         </div>
       </form>
     </div>

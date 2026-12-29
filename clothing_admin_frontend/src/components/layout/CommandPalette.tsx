@@ -118,7 +118,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { can, canAny } = useCan();
-  const { role, tenant } = useTenant();
+  const { tenant } = useTenant();
   const shop = tenant?.id ?? "";
 
   const text = query.trim().toLowerCase();
@@ -128,10 +128,10 @@ function Palette({ onClose }: { onClose: () => void }) {
   const actions = useMemo(() => ACTIONS.filter((a) => can(a.permission)).map(({ label, icon, to }): Entry => ({ label, icon, to })), [can]);
   const pages = useMemo(
     () =>
-      visibleNavigation({ can, canAny }, role === "superadmin").flatMap((s): Entry[] =>
+      visibleNavigation({ can, canAny }).flatMap((s): Entry[] =>
         s.items ? s.items.map((i) => ({ label: i.label, hint: s.label, to: i.to, icon: s.icon })) : [{ label: s.label, to: s.to!, icon: s.icon }],
       ),
-    [can, canAny, role],
+    [can, canAny],
   );
   const recent = useMemo(() => readRecent(shop).map((r): Entry => ({ ...r, icon: Clock })), [shop]);
 
@@ -183,8 +183,8 @@ function Palette({ onClose }: { onClose: () => void }) {
   let row = -1;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:pt-[12vh]" onKeyDown={onKeyDown}>
-      <div className="absolute inset-0 bg-scrim/45" onClick={onClose} aria-hidden />
-      <div ref={box} role="dialog" aria-modal="true" aria-label="Search" className="relative flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-2xl">
+      <div className="absolute inset-0 animate-[appear_120ms_ease-out] bg-scrim/60" onClick={onClose} aria-hidden />
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Search" className="relative flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-raised shadow-pop animate-[rise_140ms_ease-out]">
         <div className="flex items-center gap-3 border-b border-slate-200 px-4">
           {waiting ? <Loader2 className="h-4.5 w-4.5 shrink-0 animate-spin text-slate-400" /> : <Search className="h-4.5 w-4.5 shrink-0 text-slate-400" />}
           <input
@@ -200,7 +200,7 @@ function Palette({ onClose }: { onClose: () => void }) {
               setAt(0);
             }}
             placeholder="Type a command or search…"
-            className="h-12 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:outline-none"
+            className="bare h-13 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:outline-none"
           />
           <button type="button" onClick={onClose} className="rounded border border-slate-200 px-1.5 text-[11px] text-slate-500 hover:bg-slate-100">
             Esc

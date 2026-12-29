@@ -15,10 +15,10 @@ const STYLES: Record<AlertVariant, { classes: string; icon: typeof Info }> = {
 export function Alert({ variant = "info", title, children }: { variant?: AlertVariant; title?: string; children: ReactNode }) {
   const { classes, icon: Icon } = STYLES[variant];
   return (
-    <div role="alert" className={cn("flex gap-3 rounded-lg border px-4 py-3 text-sm", classes)}>
+    <div role="alert" className={cn("flex gap-3 rounded-xl border px-4 py-3 text-sm", classes)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div>
-        {title && <p className="font-medium">{title}</p>}
+        {title && <p className="font-semibold">{title}</p>}
         <div className="text-sm opacity-90">{children}</div>
       </div>
     </div>

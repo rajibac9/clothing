@@ -32,11 +32,11 @@ export function SuppliersListPage() {
       onRowClick={(s) => navigate(`/app/suppliers/${s.id}`)}
       searchPlaceholder="Search by name, code, email..."
       emptyTitle="No suppliers yet"
-      emptyDescription="Add your first supplier to start creating purchase orders."
+      emptyDescription="Add the people you buy from. Then you can order from them and see what you still owe."
       headerAction={
         <Can code={PERMISSIONS.supplier.create}>
           <Button onClick={() => navigate("/app/suppliers/new")}>
-            <Plus className="h-4 w-4" /> Add Supplier
+            <Plus className="h-4 w-4" /> Add supplier
           </Button>
         </Can>
       }

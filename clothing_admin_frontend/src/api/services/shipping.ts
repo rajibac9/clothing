@@ -38,7 +38,7 @@ export const couriersApi = {
   },
   /** Where they can collect. Platform admins only: it lists every shop's. */
   async addresses(code: CourierCode): Promise<string[]> {
-    return (await apiClient.get<SuccessEnvelope<{ addresses: string[] }>>(`/couriers/${code}/addresses/`, { timeout: 60_000 })).data.data.addresses;
+    return (await apiClient.get<SuccessEnvelope<{ addresses: string[] }>>(`/platform/couriers/${code}/addresses/`, { timeout: 60_000 })).data.data.addresses;
   },
   async update(code: CourierCode, changes: Partial<Pick<ShopCourier, "is_active" | "pickup_address" | "source_branch">>): Promise<ShopCourier> {
     return (await apiClient.patch<SuccessEnvelope<ShopCourier>>(`/couriers/${code}/`, changes)).data.data;

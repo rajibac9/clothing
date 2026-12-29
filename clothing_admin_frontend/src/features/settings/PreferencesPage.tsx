@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { settingsApi } from "@/api/services/settings";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Field";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
@@ -21,7 +21,7 @@ interface UserPreference {
  * separately, self-scoped, no RBAC permission beyond tenant membership. */
 export function PreferencesPage() {
   const queryClient = useQueryClient();
-  const { isLoading, isError, draft, set, isDirty, save, isSaving } = useSettingsSection<UserPreference>(
+  const { isLoading, isError, draft, set, isDirty, save, isSaving, undo } = useSettingsSection<UserPreference>(
     ["settings", "preferences"],
     settingsApi.preferences.get,
     settingsApi.preferences.update,
@@ -37,12 +37,12 @@ export function PreferencesPage() {
   useEffect(() => () => latest.current && applyLook(latest.current), []);
 
   if (isLoading || !draft) return <FullPageSpinner />;
-  if (isError) return <Alert variant="danger">Couldn't load your preferences.</Alert>;
+  if (isError) return <Alert variant="danger">This didn't load.</Alert>;
 
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader title="My Preferences" description="How the app looks. Only for you." />
+        <CardHeader title="How it looks" description="Only for you. Your team keeps their own." />
         <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             label="Colours"
@@ -66,11 +66,7 @@ export function PreferencesPage() {
         </CardBody>
       </Card>
 
-      <div className="flex justify-end">
-        <Button disabled={!isDirty} loading={isSaving} onClick={() => save()}>
-          Save Changes
-        </Button>
-      </div>
+      <SaveBar show={isDirty} saving={isSaving} onSave={() => save()} onUndo={undo} />
     </div>
   );
 }

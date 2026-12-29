@@ -30,9 +30,9 @@ export function useSettingsSection<T extends object>(
     onSuccess: (saved) => {
       setDraft(saved);
       void queryClient.invalidateQueries({ queryKey });
-      push({ variant: "success", title: "Settings saved" });
+      push({ variant: "success", title: "Saved" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't save settings", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Not saved", description: friendlyErrorMessage(err) }),
   });
 
   const set = <K extends keyof T>(key: K, value: T[K]) => {
@@ -51,5 +51,7 @@ export function useSettingsSection<T extends object>(
     isDirty,
     save: (patch?: Partial<T>) => mutation.mutate(patch ?? (draft as Partial<T>)),
     isSaving: mutation.isPending,
+    /** Back to what the server has. */
+    undo: () => setDraft(query.data ?? null),
   };
 }

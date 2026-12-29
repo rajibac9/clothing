@@ -20,12 +20,12 @@ export function AccountingPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Accounting" description="Chart of accounts, journal entries, and financial reports." />
+      <PageHeader title="Accounting" description="The books of the shop. Sales, payments and expenses write themselves in." />
       <Tabs
         items={[
-          { key: "accounts", label: "Chart of Accounts" },
-          { key: "journals", label: "Journal Entries" },
-          { key: "fiscal-years", label: "Fiscal Years" },
+          { key: "accounts", label: "Accounts" },
+          { key: "journals", label: "Journal" },
+          { key: "fiscal-years", label: "Years" },
           { key: "reports", label: "Reports" },
         ]}
         active={tab}

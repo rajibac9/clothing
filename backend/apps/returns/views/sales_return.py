@@ -21,6 +21,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
@@ -49,7 +50,7 @@ class SalesReturnViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = SalesReturn.objects.select_related("sales_order", "warehouse").prefetch_related("lines__reason", "lines__sales_order_line")
+    queryset = SalesReturn.objects.select_related("sales_order", "warehouse").prefetch_related("lines__reason", *piece_prefetch("lines", "sales_order_line"))
     serializer_class = SalesReturnSerializer
     lookup_field = "public_id"
     lookup_value_regex = "[0-9a-fA-F-]{36}"

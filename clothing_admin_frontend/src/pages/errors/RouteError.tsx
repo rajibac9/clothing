@@ -1,24 +1,33 @@
-import { AlertOctagon } from "lucide-react";
+import { RotateCw, Unplug } from "lucide-react";
 import { useRouteError } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { cn } from "@/utils/cn";
 
-/** Route-level error boundary (spec section 48) -- never a stack trace
- * on screen, just a professional message and a way to recover. */
-export function RouteError() {
+/** A page that broke. Never a stack trace: what is safe, and a way on. `inside` a shell, the menu is still there. */
+export function RouteError({ inside }: { inside?: boolean }) {
   const error = useRouteError();
   if (import.meta.env.DEV) console.error(error);
 
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-danger-50">
-        <AlertOctagon className="h-7 w-7 text-danger-500" />
-      </div>
-      <h1 className="text-lg font-semibold text-slate-900">Something went wrong</h1>
-      <p className="max-w-sm text-sm text-slate-500">
-        An unexpected error occurred. Please try again -- if this keeps happening, contact support.
-      </p>
-      <Button onClick={() => window.location.assign("/app/dashboard")}>Return to dashboard</Button>
+    <div className={cn("flex flex-col justify-center", inside ? "min-h-96" : "min-h-dvh bg-slate-50")}>
+      <EmptyState
+        alone
+        icon={Unplug}
+        title="Something went wrong"
+        description="This page couldn't be shown. What you saved is safe."
+        action={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => window.location.assign("/")}>
+              Go to the start
+            </Button>
+            <Button onClick={() => window.location.reload()}>
+              <RotateCw className="h-4 w-4" /> Try again
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }

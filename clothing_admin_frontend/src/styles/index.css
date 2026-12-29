@@ -1,45 +1,82 @@
 @import "tailwindcss";
 
+/* Anek (Ek Type, SIL Open Font License): one design for Latin and Devanagari, and
+   the font of the shops' websites. The wide cut is for titles and big figures. */
+@font-face {
+  font-family: "Anek";
+  src: url("./fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek";
+  src: url("./fonts/anek-latin-ext.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Anek";
+  src: url("./fonts/anek-devanagari.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
 /*
  * Design tokens. Every colour in the app comes from here, as a full scale, so
  * a class like `border-brand-200` can never silently resolve to nothing.
  *
- * - `slate` is redefined as the app's one neutral: calmer than Tailwind's, and
- *   dark enough at 400 for small text to pass 4.5:1.
- * - `surface` is what cards and inputs are made of; `on-fill` is text on a
- *   solid coloured button. Never write `bg-white` or `text-white`: they do not
- *   follow the theme.
- * - success / warning / danger / info mean a state, never decoration.
+ * - `slate` is redefined as the app's one neutral, dark enough at 400 for small
+ *   text to pass 4.5:1.
+ * - Three heights: `slate-50` is the page, `surface` is what lies on it, `raised`
+ *   is what floats over that (menus, dialogs). `rail` is the menu beside the page.
+ * - `primary` is the one solid colour of a main button and `danger-fill` that of
+ *   a removing one, both with `on-primary`. `on-fill` is text on any other solid
+ *   colour. Never write `bg-white` or `text-white`: they do not follow the theme.
+ * - success / warning / danger / info mean a state, never decoration. Other
+ *   colour comes from the clothes and from each shop's own weave (ShopMark).
  *
  * The dark theme below changes the values only. No component knows about it.
  */
 @theme {
   --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-rail: #eef0f4;
+  --color-field: #ffffff;
   --color-on-fill: #ffffff;
-  --color-scrim: #15181b;
+  --color-scrim: #0f121a;
+  --color-primary: #2450cf;
+  --color-primary-hover: #1b41b1;
+  --color-on-primary: #ffffff;
+  --color-danger-fill: #c4322a;
+  --color-danger-fill-hover: #a42720;
 
-  --color-slate-50: #f6f7f7;
-  --color-slate-100: #eeefef;
-  --color-slate-200: #e1e3e4;
-  --color-slate-300: #cbced0;
-  --color-slate-400: #6a7076;
-  --color-slate-500: #5c6268;
-  --color-slate-600: #454a50;
-  --color-slate-700: #33373c;
-  --color-slate-800: #23272b;
-  --color-slate-900: #15181b;
+  --color-slate-50: #f6f7f9;
+  --color-slate-100: #eceef2;
+  --color-slate-200: #dfe2e8;
+  --color-slate-300: #c6cad3;
+  --color-slate-400: #666d7a;
+  --color-slate-500: #555c69;
+  --color-slate-600: #414753;
+  --color-slate-700: #2f343e;
+  --color-slate-800: #1f232b;
+  --color-slate-900: #12151b;
 
-  /* Indigo dye. */
-  --color-brand-50: #eef2fb;
-  --color-brand-100: #dde5f7;
-  --color-brand-200: #c0cdef;
-  --color-brand-300: #98ace2;
-  --color-brand-400: #6c85d0;
-  --color-brand-500: #4763bb;
-  --color-brand-600: #2f4b9b;
-  --color-brand-700: #263d80;
-  --color-brand-800: #1f3266;
-  --color-brand-900: #182750;
+  /* Cobalt. */
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dde8ff;
+  --color-brand-200: #bfd2fe;
+  --color-brand-300: #93b2fb;
+  --color-brand-400: #5f88f3;
+  --color-brand-500: #3a67e6;
+  --color-brand-600: #2450cf;
+  --color-brand-700: #1d41ac;
+  --color-brand-800: #1c388b;
+  --color-brand-900: #192f6c;
 
   --color-success-50: #edf7f0;
   --color-success-100: #d6ecdd;
@@ -81,45 +118,59 @@
   --color-info-700: #184e69;
   --color-info-800: #133d53;
 
-  --radius-md: 0.3125rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.625rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 
-  /* The device's own interface font: nothing to download, and it draws Nepali. */
-  --font-sans:
-    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Noto Sans Devanagari",
-    "Nirmala UI", sans-serif;
+  --shadow-card: 0 1px 2px rgb(18 21 27 / 0.05), 0 1px 1px rgb(18 21 27 / 0.03);
+  --shadow-pop: 0 12px 32px -8px rgb(18 21 27 / 0.2), 0 2px 6px rgb(18 21 27 / 0.08);
+  --shadow-btn: 0 1px 2px rgb(18 21 27 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14);
+
+  /* Anek is drawn a little small for its size. */
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.3125rem;
+
+  --font-sans: "Anek", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-surface: #1b1e22;
-  --color-on-fill: #111316;
+  --color-surface: #191c25;
+  --color-raised: #20242f;
+  --color-rail: #0c0e13;
+  --color-field: #12141c;
+  --color-on-fill: #11131a;
   --color-scrim: #000000;
+  --color-primary: #3565e8;
+  --color-primary-hover: #2a56d0;
+  --color-danger-fill: #cd3d35;
+  --color-danger-fill-hover: #b4322b;
 
-  --color-slate-50: #131517;
-  --color-slate-100: #25292e;
-  --color-slate-200: #2f343a;
-  --color-slate-300: #454b53;
-  --color-slate-400: #949ba2;
-  --color-slate-500: #a3aab0;
-  --color-slate-600: #bbc1c6;
-  --color-slate-700: #d2d6da;
-  --color-slate-800: #e3e6e8;
-  --color-slate-900: #f2f4f5;
+  --color-slate-50: #11131a;
+  --color-slate-100: #232733;
+  --color-slate-200: #2d323f;
+  --color-slate-300: #434a5a;
+  --color-slate-400: #8f97a6;
+  --color-slate-500: #a4abb8;
+  --color-slate-600: #bdc3ce;
+  --color-slate-700: #d6dae1;
+  --color-slate-800: #e7eaee;
+  --color-slate-900: #f6f7f9;
 
-  --color-brand-50: #202840;
-  --color-brand-100: #283355;
-  --color-brand-200: #344372;
-  --color-brand-300: #4d629f;
-  --color-brand-400: #6b84cf;
-  --color-brand-500: #8299e6;
-  --color-brand-600: #9bb0f1;
-  --color-brand-700: #b7c6f6;
-  --color-brand-800: #d0dafa;
-  --color-brand-900: #e6ecfd;
+  --color-brand-50: #1a2546;
+  --color-brand-100: #22315d;
+  --color-brand-200: #2e4481;
+  --color-brand-300: #41619f;
+  --color-brand-400: #5b84ee;
+  --color-brand-500: #7a9df5;
+  --color-brand-600: #9db8fa;
+  --color-brand-700: #bccffc;
+  --color-brand-800: #d5e1fd;
+  --color-brand-900: #ebf1fe;
 
   --color-success-50: #17281d;
   --color-success-100: #1d3525;
@@ -160,6 +211,11 @@
   --color-info-600: #87c0db;
   --color-info-700: #abd4e7;
   --color-info-800: #cce5f0;
+
+  /* On dark, height shows as light along the top edge. */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 16px 40px -8px rgb(0 0 0 / 0.65);
+  --shadow-btn: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 html,
@@ -172,20 +228,86 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
-/* Buttons are pressable: Tailwind 4 took the pointer away. */
-button:not(:disabled),
-summary,
-select:not(:disabled) {
-  cursor: pointer;
+@layer base {
+  /* Buttons are pressable: Tailwind 4 took the pointer away. */
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Focus is always visible. A page or a dialog that only holds the focus shows none
+     of its own (`outline-none`): this sits in the base layer so that it can say so. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
 }
 
-/* Focus is always visible, never suppressed. */
-:focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
+@layer base {
+  :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare) {
+    border: 1px solid var(--color-slate-300);
+    border-radius: var(--radius-lg);
+  }
 }
-:is(input, select, textarea):focus-visible {
-  outline-offset: -1px;
+
+/* Every text field, also one written by hand in a table: a little sunk into what it
+   lies on, and it answers with a coloured edge and a soft ring. `bare` opts out. */
+:is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare) {
+  background-color: var(--color-field);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare):focus {
+  outline: none;
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 22%, transparent);
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare)[aria-invalid="true"] {
+  border-color: var(--color-danger-500);
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare)[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger-500) 22%, transparent);
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare):disabled {
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-500);
+}
+@media (forced-colors: active) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea):not(.bare):focus {
+    outline: 2px solid;
+  }
+}
+
+/* Titles and big figures: the wide cut of Anek. */
+.wide {
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Figures line up in every table. */
@@ -201,19 +323,19 @@ table {
 /* --- Lists (components/tables/DataTable.tsx) --------------------------- */
 
 .data-table :is(th, td) {
-  padding: var(--row-y, 0.625rem) 0.75rem;
+  padding: var(--row-y, 0.75rem) 0.75rem;
 }
 .data-table :is(th, td):first-child {
-  padding-left: 1rem;
+  padding-left: 1.25rem;
 }
 .data-table :is(th, td):last-child {
-  padding-right: 1rem;
+  padding-right: 1.25rem;
 }
 .data-table th {
   padding-block: 0.5rem;
 }
 :root[data-density="compact"] {
-  --row-y: 0.3125rem;
+  --row-y: 0.375rem;
 }
 
 /* A small table written into a page: room between its columns, and on a phone
@@ -224,6 +346,7 @@ table {
   }
   @media (max-width: 639.98px) {
     :has(> table:not(.data-table)) {
+      position: relative; /* words only a screen reader hears are cut off here too */
       overflow-x: auto;
     }
     main table:not(.data-table) :is(th, td) {

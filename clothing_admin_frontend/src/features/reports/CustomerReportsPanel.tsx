@@ -2,41 +2,56 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { customerReportsApi } from "@/api/services/reports";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { Tabs } from "@/components/ui/Tabs";
-import { DEFAULT_PERIOD, PeriodFilter, periodToParams, type ReportPeriod } from "./shared/PeriodFilter";
-import { ReportStatGrid, ReportTable } from "./shared/ReportViews";
+import { Alert } from "@/components/ui/Alert";
+import { Figure, Figures } from "@/components/ui/Figures";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { PERMISSIONS } from "@/constants/permissions";
+import { friendlyErrorMessage } from "@/utils/apiError";
+import { formatNumber } from "@/utils/format";
+import { DEFAULT_PERIOD, FilterRow, PeriodFilter, periodToParams, type ReportPeriod } from "./shared/PeriodFilter";
+import { OneReport, type ReportView } from "./shared/ReportViews";
+
+const BUYERS: ReportView = {
+  key: "buyers",
+  label: "Buyers",
+  title: "Who bought",
+  load: customerReportsApi.salesReport,
+  columns: [
+    { key: "customer_name", label: "Customer" },
+    { key: "orders", label: "Orders", kind: "count" },
+    { key: "average_order", label: "Average order", kind: "money" },
+    { key: "returns", label: "Refunded", kind: "money", quiet: true },
+    { key: "net_spend", label: "Spent", kind: "money", bar: true },
+  ],
+  sort: "-net_spend",
+  empty: "Nobody bought in these days",
+  file: { path: "/reports/customers/sales/", name: "customers" },
+};
 
 export function CustomerReportsPanel() {
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
-  const [sub, setSub] = useState("top");
   const params = periodToParams(period);
-
-  const dashboard = useQuery({ queryKey: ["reports-customers-dashboard", params], queryFn: () => customerReportsApi.dashboard(params) });
-  const segments = useQuery({ queryKey: ["reports-customers-segments", params], queryFn: () => customerReportsApi.segments(params) });
-  const top = useQuery({ queryKey: ["reports-customers-top", params], queryFn: () => customerReportsApi.topCustomers(params), enabled: sub === "top" });
-  const sales = useQuery({ queryKey: ["reports-customers-sales", params], queryFn: () => customerReportsApi.salesReport(params), enabled: sub === "sales" });
+  const { data, error } = useQuery({ queryKey: ["report", "customers-summary", params], queryFn: () => customerReportsApi.dashboard(params) });
+  const n = (key: string) => formatNumber(Number(data?.[key] ?? 0));
 
   return (
-    <div className="flex flex-col gap-4">
-      <PeriodFilter value={period} onChange={setPeriod} />
-      <Card>
-        <CardHeader title="Customer Dashboard" />
-        <CardBody><ReportStatGrid data={dashboard.data} isLoading={dashboard.isLoading} error={dashboard.error} /></CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Segments" description="Simple, documented filters (spec section 39) -- never an AI segmentation engine." />
-        <CardBody><ReportStatGrid data={segments.data} isLoading={segments.isLoading} error={segments.error} /></CardBody>
-      </Card>
-
-      <Tabs items={[{ key: "top", label: "Top Customers" }, { key: "sales", label: "All Customer Sales" }]} active={sub} onChange={setSub} />
-
-      <Card>
-        <CardBody>
-          {sub === "top" && <ReportTable data={top.data} isLoading={top.isLoading} error={top.error} />}
-          {sub === "sales" && <ReportTable data={sales.data} isLoading={sales.isLoading} error={sales.error} />}
-        </CardBody>
-      </Card>
+    <div className="flex flex-col gap-5">
+      <FilterRow>
+        <PeriodFilter value={period} onChange={setPeriod} />
+      </FilterRow>
+      {error ? (
+        <Alert variant="danger">{friendlyErrorMessage(error)}</Alert>
+      ) : !data ? (
+        <Skeleton className="h-24" />
+      ) : (
+        <Figures className="lg:grid-cols-4">
+          <Figure label="Bought in these days" value={n("active_customers")} note={`Out of ${n("total_customers")} customers`} />
+          <Figure label="New" value={n("new_customers")} />
+          <Figure label="Came back" value={n("returning_customers")} note="Had bought before" />
+          <Figure label="Didn't buy" value={n("inactive_customers")} />
+        </Figures>
+      )}
+      <OneReport view={BUYERS} params={params} permission={PERMISSIONS.reportsCustomers.export} />
     </div>
   );
 }

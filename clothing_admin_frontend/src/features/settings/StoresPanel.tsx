@@ -1,19 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Globe, KeyRound, Plus, Trash2 } from "lucide-react";
+import { Copy, Globe, KeyRound, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { settingsApi } from "@/api/services/settings";
 import { useTenant } from "@/app/providers/TenantProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { MoreMenu } from "@/components/ui/MoreMenu";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate } from "@/utils/format";
@@ -22,6 +26,7 @@ import type { Store } from "@/types/settings";
 export function StoresPanel() {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const { can } = useCan();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
@@ -55,12 +60,11 @@ export function StoresPanel() {
   return (
     <Card>
       <CardHeader
-        title="Connected Stores"
-        description="Each website connected to this business."
+        title="Your websites"
         action={
           <Can code={PERMISSIONS.store.create}>
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus className="h-4 w-4" /> Connect Store
+              <Plus className="h-4 w-4" /> Connect a store
             </Button>
           </Can>
         }
@@ -70,7 +74,7 @@ export function StoresPanel() {
           <EmptyState
             icon={Globe}
             title="No stores connected"
-            description="Connect a website to start publishing products and syncing orders."
+            description="Connect your website, and its orders and products live here."
           />
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -81,15 +85,11 @@ export function StoresPanel() {
                   <p className="text-xs text-slate-500">{store.domain}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge status={store.is_active ? "success" : "neutral"}>{store.is_active ? "Active" : "Inactive"}</Badge>
-                  <Button size="sm" variant="outline" onClick={() => setCredentialsFor(store)}>
-                    <KeyRound className="h-3.5 w-3.5" /> API Keys
+                  <StatusBadge value={store.is_active ? "active" : "inactive"} />
+                  <Button variant="outline" onClick={() => setCredentialsFor(store)}>
+                    <KeyRound className="h-3.5 w-3.5" /> API keys
                   </Button>
-                  <Can code={PERMISSIONS.store.delete}>
-                    <button aria-label="Remove" title="Remove" type="button" onClick={() => setDeleteTarget(store)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </Can>
+                  <MoreMenu label={`More for ${store.name}`} actions={[can(PERMISSIONS.store.delete) && { label: "Disconnect", danger: true, onClick: () => setDeleteTarget(store) }]} />
                 </div>
               </li>
             ))}
@@ -100,7 +100,7 @@ export function StoresPanel() {
       <Modal
         open={creating}
         onClose={() => setCreating(false)}
-        title="Connect a Store"
+        title="Connect a store"
         footer={
           <>
             <Button variant="outline" onClick={() => setCreating(false)}>
@@ -114,7 +114,7 @@ export function StoresPanel() {
       >
         <div className="flex flex-col gap-4">
           {create.isError && <Alert variant="danger">{friendlyErrorMessage(create.error)}</Alert>}
-          <Input label="Store Name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Fancy Store" />
+          <Input label="Store name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Fancy Store" />
           <Input label="Domain" required value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="fancystore.com" />
         </div>
       </Modal>
@@ -158,12 +158,12 @@ function StoreCredentialsModal({ store, onClose }: { store: Store; onClose: () =
     mutationFn: (credentialId: string) => settingsApi.stores.revokeCredential(store.id, credentialId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["settings", "stores", store.id, "credentials"] });
-      push({ variant: "success", title: "Key revoked" });
+      push({ variant: "success", title: "The key no longer works" });
     },
   });
 
   return (
-    <Modal open onClose={onClose} title={`API Keys -- ${store.name}`} size="lg">
+    <Modal open onClose={onClose} title={`Keys of ${store.name}`} description="A key lets the website read products and send orders." size="lg">
       <div className="flex flex-col gap-4">
         {revealed && (
           <Alert variant="warning" title="Copy this now. It won't be shown again.">
@@ -185,13 +185,13 @@ function StoreCredentialsModal({ store, onClose }: { store: Store; onClose: () =
         <div className="flex justify-end">
           <Can code={PERMISSIONS.storeCredential.create}>
             <Button size="sm" loading={create.isPending} onClick={() => create.mutate()}>
-              <Plus className="h-4 w-4" /> Generate New Key
+              <Plus className="h-4 w-4" /> New key
             </Button>
           </Can>
         </div>
 
         {!credentials || credentials.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">No API keys yet.</p>
+          <NoneYet>No keys yet.</NoneYet>
         ) : (
           <ul className="divide-y divide-slate-100">
             {credentials.map((cred) => (
@@ -199,18 +199,18 @@ function StoreCredentialsModal({ store, onClose }: { store: Store; onClose: () =
                 <div>
                   <p className="font-mono text-slate-800">{cred.key_id}</p>
                   <p className="text-xs text-slate-400">
-                    Created {formatDate(cred.created_at)}
-                    {cred.revoked_at && ` -- Revoked ${formatDate(cred.revoked_at)}`}
+                    Made {formatDate(cred.created_at)}
+                    {cred.revoked_at && `, stopped ${formatDate(cred.revoked_at)}`}
                   </p>
                 </div>
                 {cred.is_active ? (
                   <Can code={PERMISSIONS.storeCredential.manage}>
                     <Button size="sm" variant="outline" onClick={() => revoke.mutate(cred.id)}>
-                      Revoke
+                      Stop it
                     </Button>
                   </Can>
                 ) : (
-                  <Badge status="neutral">Revoked</Badge>
+                  <Badge status="neutral">Stopped</Badge>
                 )}
               </li>
             ))}

@@ -27,6 +27,5 @@ site = [
 urlpatterns = [
     path("storefront/", include(site)),
     path("settings/website/", admin_views.WebsiteSettingsView.as_view(), name="settings-website"),
-    path("shops/", admin_views.ShopListView.as_view(), name="shop-list"),
     *router.urls,
 ]

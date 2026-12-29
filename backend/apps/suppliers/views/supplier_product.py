@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from common.mixins import SuccessEnvelopeMixin
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
@@ -31,7 +32,7 @@ class SupplierProductViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = SupplierProduct.objects.select_related("supplier", "product", "variant", "tenant")
+    queryset = SupplierProduct.objects.select_related("supplier", "product", "variant", "tenant").prefetch_related(*piece_prefetch(""))
     lookup_field = "public_id"
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]

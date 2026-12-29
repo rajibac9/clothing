@@ -17,7 +17,7 @@ const STATUS_OPTIONS = [
   { value: "submitted", label: "Submitted" },
   { value: "approved", label: "Approved" },
   { value: "sent", label: "Sent" },
-  { value: "partially_received", label: "Partially Received" },
+  { value: "partially_received", label: "Partly arrived" },
   { value: "received", label: "Received" },
   { value: "cancelled", label: "Cancelled" },
   { value: "closed", label: "Closed" },
@@ -29,18 +29,19 @@ export function PurchasesListPage() {
 
   return (
     <ResourceListPage<PurchaseOrder>
-      title="Purchase Orders"
-      description="Orders placed with your suppliers."
+      title="Purchases"
+      description="What you ordered from suppliers, and what has arrived."
       queryKey={`purchase-orders-${status}`}
       listFn={(params) => purchasingApi.list({ ...params, status: status || undefined })}
       rowKey={(o) => o.id}
       onRowClick={(o) => navigate(`/app/purchases/${o.id}`)}
       searchPlaceholder="Search by PO number, supplier..."
       emptyTitle="No purchase orders yet"
+      emptyDescription="Write down what you order from a supplier. When it arrives, one press puts it in stock."
       headerAction={
         <Can code={PERMISSIONS.purchaseOrder.create}>
           <Button onClick={() => navigate("/app/purchases/new")}>
-            <Plus className="h-4 w-4" /> New Purchase Order
+            <Plus className="h-4 w-4" /> New purchase
           </Button>
         </Can>
       }

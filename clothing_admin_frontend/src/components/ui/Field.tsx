@@ -20,15 +20,15 @@ export function FieldWrapper({ label, htmlFor, error, hint, required, children }
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-slate-800">
           {label}
           {required && <span className="text-danger-500"> *</span>}
         </label>
       )}
       {children}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && !error && <p className="text-[13px] leading-snug text-slate-500">{hint}</p>}
       {error && (
-        <p role="alert" className="text-xs text-danger-600">
+        <p role="alert" className="text-[13px] leading-snug text-danger-600">
           {error}
         </p>
       )}
@@ -37,7 +37,7 @@ export function FieldWrapper({ label, htmlFor, error, hint, required, children }
 }
 
 const baseInputClasses =
-  "h-9 w-full rounded-lg border border-slate-300 bg-surface px-3 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:hover:border-slate-300";
+  "h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-400 disabled:hover:border-slate-300";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -93,7 +93,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={fieldId}
           aria-invalid={!!error}
-          className={cn(baseInputClasses, "h-auto min-h-24 py-2", error && "border-danger-500", className)}
+          className={cn(baseInputClasses, "h-auto min-h-24 py-2.5", error && "border-danger-500", className)}
           {...props}
         />
       </FieldWrapper>

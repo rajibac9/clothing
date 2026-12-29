@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Layers, Package, Pencil, Printer, Shirt, Tag } from "lucide-react";
+import { CirclePause, CirclePlay, ImagePlus, Pencil, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { brandsApi, categoriesApi, productsApi, unitsApi } from "@/api/services/products";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Fact } from "@/components/ui/Fact";
+import { Figure, Figures } from "@/components/ui/Figures";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
@@ -16,7 +18,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
-import { formatDateTime, formatMoney, resolveMediaUrl } from "@/utils/format";
+import { formatDateTime, formatMoney, formatNumber, resolveMediaUrl } from "@/utils/format";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "./BarcodeLabelPrintModal";
 import { ProductImagesManager } from "./ProductImagesManager";
 import { ProductVariantsTab } from "./ProductVariantsTab";
@@ -55,21 +57,24 @@ export function ProductDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["products", id] });
       void queryClient.invalidateQueries({ queryKey: ["products"] });
       setConfirmDeactivate(false);
-      push({ variant: "success", title: "Product status updated" });
+      push({ variant: "success", title: "Saved" });
     },
   });
 
+  // The same answer the sizes tab shows for all warehouses.
+  const { data: matrix } = useQuery({ queryKey: ["product-matrix", id, ""], queryFn: () => productsApi.getMatrix(id!) });
+
   const categoryName = useMemo(
-    () => (categories?.results ?? []).find((c) => c.id === product?.category_id)?.name ?? "Uncategorized",
+    () => (categories?.results ?? []).find((c) => c.id === product?.category_id)?.name ?? "",
     [categories, product?.category_id],
   );
   const brandName = useMemo(
-    () => (brands?.results ?? []).find((b) => b.id === product?.brand_id)?.name ?? "No brand",
+    () => (brands?.results ?? []).find((b) => b.id === product?.brand_id)?.name ?? "",
     [brands, product?.brand_id],
   );
   const unitName = useMemo(() => {
     const u = (units?.results ?? []).find((item) => item.id === product?.unit_id);
-    return u ? `${u.name} (${u.code})` : "Not set";
+    return u ? `${u.name} (${u.code})` : "";
   }, [units, product?.unit_id]);
 
   const handleOpenPrintTags = async () => {
@@ -117,148 +122,97 @@ export function ProductDetailPage() {
   const marginPct = costNum > 0 && sellNum > 0 ? Math.round(((sellNum - costNum) / sellNum) * 100) : null;
   const discountPct = compareNum > sellNum && sellNum > 0 ? Math.round(((compareNum - sellNum) / compareNum) * 100) : null;
 
+  const selling = product.status === "active";
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={product.name}
-        breadcrumbs={[{ label: "Catalog", to: "/app/products" }, { label: product.name }]}
+        breadcrumbs={[{ label: "Products", to: "/app/products" }, { label: product.name }]}
+        description={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <StatusBadge value={product.status} />
+            <span>{[product.sku, categoryName, brandName].filter(Boolean).join(" · ")}</span>
+          </span>
+        }
+        mark={
+          <button
+            type="button"
+            onClick={() => setTab("images")}
+            aria-label={product.primary_image ? "See the photos" : "Add a photo"}
+            className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 text-slate-400 hover:border-slate-400"
+          >
+            {product.primary_image ? (
+              <img src={resolveMediaUrl(product.primary_image.image_url)} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <ImagePlus className="h-5 w-5" strokeWidth={1.5} />
+            )}
+          </button>
+        }
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Button variant="outline" onClick={() => void handleOpenPrintTags()}>
-              <Printer className="h-4 w-4" /> Print Hangtags
+              <Printer className="h-4 w-4" /> Print tags
             </Button>
-            <Can code={PERMISSIONS.productMedia.manage}>
-              <Button variant="outline" onClick={() => setTab("images")}>
-                <ImagePlus className="h-4 w-4" /> Photos ({product.images.length})
-              </Button>
-            </Can>
             <Can code={PERMISSIONS.product.update}>
-              <Button variant="outline" onClick={() => navigate(`/app/products/${id}/edit`)}>
-                <Pencil className="h-4 w-4" /> Edit Style
+              <Button onClick={() => navigate(`/app/products/${id}/edit`)}>
+                <Pencil className="h-4 w-4" /> Edit
               </Button>
             </Can>
             <Can code={PERMISSIONS.product.activate}>
-              <Button
-                variant={product.status === "active" ? "outline" : "primary"}
-                onClick={() => (product.status === "active" ? setConfirmDeactivate(true) : toggleActive.mutate())}
-              >
-                {product.status === "active" ? "Deactivate" : "Activate"}
-              </Button>
+              <MoreMenu
+                actions={[
+                  selling
+                    ? { label: "Stop selling it", icon: <CirclePause className="h-4 w-4" />, danger: true, onClick: () => setConfirmDeactivate(true) }
+                    : { label: "Start selling it", icon: <CirclePlay className="h-4 w-4" />, onClick: () => toggleActive.mutate() },
+                ]}
+              />
             </Can>
-          </div>
+          </>
         }
       />
 
-      <Card>
-        <CardBody className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <button
-              type="button"
-              onClick={() => setTab("images")}
-              title="Manage product photos"
-              className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 "
-            >
-              {product.primary_image ? (
-                <img
-                  src={resolveMediaUrl(product.primary_image.image_url)}
-                  alt={product.primary_image.alt_text || product.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <Package className="h-7 w-7 text-slate-400" />
-                </div>
-              )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                <ImagePlus className="h-5 w-5 text-white" />
-              </div>
-            </button>
-
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge value={product.status} />
-                {product.has_variants ? (
-                  <Badge status="info">Size × Color Matrix</Badge>
-                ) : (
-                  <Badge status="neutral">Single SKU</Badge>
-                )}
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
-                  SKU: {product.sku}
-                </span>
-                {product.barcode && (
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-500">
-                    Barcode: {product.barcode}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Tag className="h-3.5 w-3.5 text-slate-400" />
-                  <strong className="text-slate-800">{categoryName}</strong>
-                </span>
-                <span className="text-slate-300">•</span>
-                <span>
-                  Brand: <strong className="text-slate-800">{brandName}</strong>
-                </span>
-                <span className="text-slate-300">•</span>
-                <span>
-                  Unit: <strong className="text-slate-800">{unitName}</strong>
-                </span>
-              </div>
-
-              {product.attributes.length > 0 && (
-                <div className="mt-0.5 flex flex-wrap gap-1.5">
-                  {product.attributes.map((a) => (
-                    <span
-                      key={a.attribute_code}
-                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-700"
-                    >
-                      <span className="text-slate-400">{a.attribute_name}:</span>
-                      <span className="font-medium">{String(a.value)}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-            <div>
-              <p className="text-[11px] font-medium text-slate-400">Selling Price</p>
-              <p className="mt-0.5 text-lg font-semibold text-slate-900">{formatMoney(product.selling_price)}</p>
-              {discountPct !== null && (
-                <p className="text-[11px] font-medium text-warning-600">
-                  {discountPct}% off {formatMoney(product.compare_at_price!)}
-                </p>
-              )}
-            </div>
-            {product.cost_price !== undefined && (
-              <div>
-                <p className="text-[11px] font-medium text-slate-400">Cost &amp; Margin</p>
-                <p className="mt-0.5 text-lg font-semibold text-slate-800">{formatMoney(product.cost_price)}</p>
-                {marginPct !== null && (
-                  <p className="text-[11px] font-medium text-success-600">{marginPct}% gross margin</p>
-                )}
-              </div>
-            )}
-            <div className="col-span-2 sm:col-span-1">
-              <p className="text-[11px] font-medium text-slate-400">Tax Mode</p>
-              <p className="mt-0.5 text-sm font-medium text-slate-800">
-                {product.tax_inclusive ? "Tax Inclusive" : "Tax Exclusive"}
-              </p>
-              <p className="text-[11px] text-slate-400">Updated {formatDateTime(product.updated_at)}</p>
-            </div>
-          </div>
-        </CardBody>
-      </Card>
+      <Figures className="lg:grid-cols-4">
+        <Figure
+          label="Selling price"
+          value={formatMoney(product.selling_price)}
+          note={discountPct !== null ? `${discountPct}% off ${formatMoney(product.compare_at_price!)}` : product.tax_inclusive ? "VAT is in it" : "VAT is added"}
+        />
+        {product.cost_price !== undefined && (
+          <Figure
+            label="You keep per piece"
+            value={marginPct === null ? "-" : formatMoney(String(sellNum - costNum))}
+            note={marginPct === null ? "Add what you paid for it" : `${marginPct}% · it cost ${formatMoney(product.cost_price)}`}
+            warn={marginPct !== null && marginPct <= 0}
+          />
+        )}
+        <Figure
+          label="In stock"
+          value={matrix ? formatNumber(matrix.totals.total_on_hand) : "-"}
+          note={matrix && (Number(matrix.totals.total_reserved) > 0 ? `${formatNumber(matrix.totals.total_reserved)} kept for orders` : "all free to sell")}
+        />
+        <Figure
+          label="Sizes and colors"
+          value={matrix ? String(matrix.totals.total_variants) : "-"}
+          note={
+            matrix &&
+            (matrix.totals.out_of_stock_variants > 0
+              ? `${matrix.totals.out_of_stock_variants} sold out`
+              : matrix.totals.low_stock_variants > 0
+                ? `${matrix.totals.low_stock_variants} running low`
+                : matrix.totals.total_variants > 0
+                  ? "all in stock"
+                  : "sold as one piece")
+          }
+          tone={matrix?.totals.out_of_stock_variants ? "bad" : matrix?.totals.low_stock_variants ? "warn" : undefined}
+        />
+      </Figures>
 
       <Tabs
         items={[
-          { key: "variants", label: "Size × Color Matrix & Variants" },
-          { key: "overview", label: "Style Details" },
-          { key: "images", label: "Lookbook Photos", count: product.images.length },
-          { key: "attributes", label: "Clothing Specs", count: product.attributes.length },
+          { key: "variants", label: "Sizes & stock" },
+          { key: "images", label: "Photos", count: product.images.length },
+          { key: "overview", label: "Details" },
           { key: "website", label: "Website" },
         ]}
         active={tab}
@@ -268,34 +222,37 @@ export function ProductDetailPage() {
       {tab === "variants" && <ProductVariantsTab product={product} />}
 
       {tab === "overview" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[3fr_2fr]">
           <Card>
-            <CardHeader title="Style Information" />
-            <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Base SKU" value={product.sku} />
-              <Field label="Barcode" value={product.barcode || "—"} />
-              <Field label="Category" value={categoryName} />
-              <Field label="Brand / Label" value={brandName} />
-              <Field label="Unit of Measure" value={unitName} />
-              <Field label="Variant Mode" value={product.has_variants ? "Size × Color Matrix" : "Single SKU"} />
-              <Field label="Created" value={formatDateTime(product.created_at)} />
-              <Field label="Last Updated" value={formatDateTime(product.updated_at)} />
+            <CardHeader title="What it is" />
+            <CardBody className="flex flex-col gap-5">
+              {product.short_description || product.description ? (
+                <div className="flex max-w-[65ch] flex-col gap-2 text-sm">
+                  {product.short_description && <p className="font-medium text-slate-900">{product.short_description}</p>}
+                  {product.description && <p className="whitespace-pre-line text-slate-600">{product.description}</p>}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">No description yet. The website shows it under the photos, so two honest lines help.</p>
+              )}
+              {product.attributes.length > 0 && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-100 pt-5 sm:grid-cols-3">
+                  {product.attributes.map((a) => (
+                    <Fact key={a.attribute_code} label={a.attribute_name} value={String(a.value)} />
+                  ))}
+                </div>
+              )}
             </CardBody>
           </Card>
-
           <Card>
-            <CardHeader title="Pricing & Descriptions" />
-            <CardBody className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                {product.cost_price !== undefined && <Field label="Cost Price" value={formatMoney(product.cost_price)} />}
-                <Field label="Selling Price" value={formatMoney(product.selling_price)} />
-                <Field
-                  label="Compare-at Price"
-                  value={product.compare_at_price ? formatMoney(product.compare_at_price) : "—"}
-                />
-              </div>
-              <Field label="Short Tagline" value={product.short_description || "No tagline provided."} />
-              <Field label="Description & Care Notes" value={product.description || "No description provided."} />
+            <CardHeader title="In your books" />
+            <CardBody className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <Fact label="SKU" value={product.sku} />
+              <Fact label="Barcode" value={product.barcode} />
+              <Fact label="Category" value={categoryName} />
+              <Fact label="Brand" value={brandName} />
+              <Fact label="Counted in" value={unitName} />
+              <Fact label="Added" value={formatDateTime(product.created_at)} />
+              <Fact label="Last changed" value={formatDateTime(product.updated_at)} />
             </CardBody>
           </Card>
         </div>
@@ -307,57 +264,11 @@ export function ProductDetailPage() {
 
       {tab === "website" && <ProductWebsiteTab key={product.updated_at} product={product} />}
 
-      {tab === "attributes" && (
-        <Card>
-          <CardHeader
-            title="Clothing Specifications"
-            description="Fabric, fit, season, collection, and occasion details assigned to this style."
-            action={
-              <Can code={PERMISSIONS.product.update}>
-                <Button size="sm" variant="outline" onClick={() => navigate(`/app/products/${id}/edit`)}>
-                  <Pencil className="h-3.5 w-3.5" /> Edit Specifications
-                </Button>
-              </Can>
-            }
-          />
-          <CardBody>
-            {product.attributes.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-                <Shirt className="h-8 w-8 text-slate-300" />
-                <p className="text-sm font-medium text-slate-700">No clothing specifications assigned yet</p>
-                <p className="text-xs text-slate-500">
-                  Edit this style to tag its Fabric, Fit, Season, Gender, or Occasion.
-                </p>
-                <Can code={PERMISSIONS.product.update}>
-                  <Button size="sm" variant="outline" className="mt-1" onClick={() => navigate(`/app/products/${id}/edit`)}>
-                    <Layers className="h-3.5 w-3.5" /> Assign Specs
-                  </Button>
-                </Can>
-              </div>
-            ) : (
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {product.attributes.map((a) => (
-                  <div
-                    key={a.attribute_code}
-                    className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
-                  >
-                    <dt className="text-[11px] font-medium text-slate-400">
-                      {a.attribute_name}
-                    </dt>
-                    <dd className="mt-0.5 text-sm font-semibold text-slate-800">{String(a.value)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </CardBody>
-        </Card>
-      )}
-
       <ConfirmDialog
         open={confirmDeactivate}
-        title="Deactivate style?"
-        description={`"${product.name}" will no longer be available for sale in POS or Sales Orders until reactivated.`}
-        confirmLabel="Deactivate"
+        title={`Stop selling ${product.name}?`}
+        description="It disappears from the counter, from new orders and from the website. Its stock and its past orders stay, and you can start again any time."
+        confirmLabel="Stop selling"
         loading={toggleActive.isPending}
         onConfirm={() => toggleActive.mutate()}
         onCancel={() => setConfirmDeactivate(false)}
@@ -371,15 +282,6 @@ export function ProductDetailPage() {
           targets={printTargets}
         />
       )}
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[11px] font-medium text-slate-400">{label}</p>
-      <p className="mt-0.5 text-sm text-slate-800">{value}</p>
     </div>
   );
 }

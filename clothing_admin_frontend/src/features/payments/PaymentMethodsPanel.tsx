@@ -1,119 +1,122 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Banknote, CreditCard, Landmark, Plus, Smartphone, Wallet, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { paymentMethodsApi } from "@/api/services/payments";
-import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/patterns/Panel";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Switch } from "@/components/ui/Switch";
-import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
-import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { Can } from "@/permissions/Can";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { shortCode } from "@/utils/shortCode";
 
-const METHOD_TYPE_OPTIONS = [
-  { value: "cash", label: "Cash" },
-  { value: "card", label: "Card" },
-  { value: "bank_transfer", label: "Bank Transfer" },
-  { value: "mobile_wallet", label: "Mobile Wallet" },
-  { value: "other", label: "Other" },
+const KINDS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "cash", label: "Cash", icon: Banknote },
+  { value: "card", label: "Card", icon: CreditCard },
+  { value: "bank_transfer", label: "Bank transfer", icon: Landmark },
+  { value: "mobile_wallet", label: "Wallet or QR", icon: Smartphone },
+  { value: "other", label: "Something else", icon: Wallet },
 ];
 
+/** The ways to pay that staff can choose at the till and on an order. */
 export function PaymentMethodsPanel() {
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [methodType, setMethodType] = useState("cash");
-
-  const { data, isLoading } = useQuery({ queryKey: ["payment-methods"], queryFn: () => paymentMethodsApi.list({ page_size: 100 }) });
-
-  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["payment-methods"] });
-
-  const create = useMutation({
-    mutationFn: () => paymentMethodsApi.create({ name, code, method_type: methodType }),
-    onSuccess: () => {
-      invalidate();
-      push({ variant: "success", title: "Payment method created" });
-      setModalOpen(false);
-      setName("");
-      setCode("");
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't create method", description: friendlyErrorMessage(err) }),
-  });
+  const [adding, setAdding] = useState(false);
+  const { data } = useQuery({ queryKey: ["payment-methods"], queryFn: () => paymentMethodsApi.list({ page_size: 100 }) });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["payment-methods"] });
 
   const toggle = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) => (active ? paymentMethodsApi.deactivate(id) : paymentMethodsApi.activate(id)),
-    onSuccess: () => {
-      invalidate();
-      push({ variant: "success", title: "Payment method updated" });
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't update method", description: friendlyErrorMessage(err) }),
+    onSuccess: refresh,
+    onError: (err) => push({ variant: "error", title: "Couldn't change it", description: friendlyErrorMessage(err) }),
   });
 
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-3">
-        <div className="flex justify-end">
+    <>
+      <Panel
+        title="Ways to pay"
+        description="Staff choose one of these when they write down a payment."
+        icon={Wallet}
+        rows={data?.results}
+        empty={{ title: "No ways to pay yet" }}
+        action={
           <Can code={PERMISSIONS.paymentMethodAdmin.create}>
-            <Button size="sm" onClick={() => setModalOpen(true)}>
-              <Plus className="h-4 w-4" /> Add Method
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+              <Plus className="h-4 w-4" /> Add a way to pay
             </Button>
           </Can>
-        </div>
-
-        {isLoading ? (
-          <TableSkeleton cols={4} />
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
-              <tr>
-                <th className="py-1.5">Name</th>
-                <th className="py-1.5">Type</th>
-                <th className="py-1.5">Source</th>
-                <th className="py-1.5">Active</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data?.results.map((m) => (
-                <tr key={m.id}>
-                  <td className="py-1.5 font-medium text-slate-900">{m.name}</td>
-                  <td className="py-1.5 capitalize">{m.method_type.replace(/_/g, " ")}</td>
-                  <td className="py-1.5">{m.is_system ? <Badge status="info">System</Badge> : <Badge status="neutral">Custom</Badge>}</td>
-                  <td className="py-1.5">
-                    <Can code={PERMISSIONS.paymentMethodAdmin.update} fallback={<Badge status={m.is_active ? "success" : "neutral"}>{m.is_active ? "Active" : "Inactive"}</Badge>}>
-                      <Switch checked={m.is_active} onChange={() => toggle.mutate({ id: m.id, active: m.is_active })} label="" />
-                    </Can>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
-
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Payment Method"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button disabled={!name || !code} loading={create.isPending} onClick={() => create.mutate()}>Create</Button>
-          </>
         }
       >
-        <div className="flex flex-col gap-4">
-          <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Code" required hint="A short, unique identifier" value={code} onChange={(e) => setCode(e.target.value)} />
-          <Select label="Type" options={METHOD_TYPE_OPTIONS} value={methodType} onChange={(e) => setMethodType(e.target.value)} />
-        </div>
-      </Modal>
-    </Card>
+        <ul className="divide-y divide-slate-100">
+          {data?.results.map((m) => {
+            const kind = KINDS.find((k) => k.value === m.method_type) ?? KINDS[KINDS.length - 1];
+            return (
+              <li key={m.id} className="flex items-center gap-4 py-2 text-sm">
+                <kind.icon aria-hidden className="h-5 w-5 shrink-0 text-slate-400" strokeWidth={1.75} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-slate-900">{m.name}</p>
+                  {kind.value !== "other" && m.name.toLowerCase() !== kind.label.toLowerCase() && <p className="text-[13px] text-slate-500">{kind.label}</p>}
+                </div>
+                <Can code={PERMISSIONS.paymentMethodAdmin.update} fallback={<StatusBadge value={m.is_active ? "active" : "inactive"} />}>
+                  <Switch checked={m.is_active} onChange={() => toggle.mutate({ id: m.id, active: m.is_active })} label={`Use ${m.name}`} hideLabel />
+                </Can>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+      {adding && (
+        <AddModal
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            refresh();
+            setAdding(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function AddModal({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+  const { push } = useToast();
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState("mobile_wallet");
+  const saving = useMutation({
+    mutationFn: () => paymentMethodsApi.create({ name: name.trim(), code: shortCode(name), method_type: kind }),
+    onSuccess: () => {
+      onAdded();
+      push({ variant: "success", title: `${name.trim()} added` });
+    },
+    onError: (err) => push({ variant: "error", title: "Couldn't add it", description: friendlyErrorMessage(err) }),
+  });
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Add a way to pay"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!name.trim()} loading={saving.isPending} onClick={() => saving.mutate()}>
+            Add
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Input label="Name" required placeholder="Khalti" hint="Staff see this name. Adding it here doesn't take money by itself." value={name} onChange={(e) => setName(e.target.value)} />
+        <Select label="Kind" options={KINDS.map(({ value, label }) => ({ value, label }))} value={kind} onChange={(e) => setKind(e.target.value)} />
+      </div>
+    </Modal>
   );
 }

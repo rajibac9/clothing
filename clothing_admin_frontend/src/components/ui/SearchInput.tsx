@@ -17,7 +17,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-lg border border-slate-300 bg-surface pl-9 pr-3 text-sm placeholder:text-slate-400 focus-visible:border-brand-500"
+        className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm placeholder:text-slate-400 hover:border-slate-400"
       />
     </div>
   );

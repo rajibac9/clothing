@@ -1,17 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Lock, Plus, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 
 import { permissionsApi, rolesApi } from "@/api/services/roles";
-import { Badge } from "@/components/ui/Badge";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody } from "@/components/ui/Card";
+import { Panel } from "@/components/patterns/Panel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input, Textarea } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
+import { PermissionPicker } from "./PermissionPicker";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import type { Role } from "@/types/roles";
@@ -19,58 +21,61 @@ import type { Role } from "@/types/roles";
 export function RolesPanel() {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const { can } = useCan();
   const [editing, setEditing] = useState<Role | "new" | null>(null);
   const [deactivating, setDeactivating] = useState<Role | null>(null);
 
-  const { data, isLoading } = useQuery({ queryKey: ["roles"], queryFn: () => rolesApi.list() });
+  const { data } = useQuery({ queryKey: ["roles"], queryFn: () => rolesApi.list() });
 
   const deactivate = useMutation({
     mutationFn: (id: number) => rolesApi.deactivate(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["roles"] });
-      push({ variant: "success", title: "Role deactivated" });
+      push({ variant: "success", title: "The role is no longer used" });
       setDeactivating(null);
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't deactivate role", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Not changed", description: friendlyErrorMessage(err) }),
   });
 
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-3">
-        <div className="flex justify-end">
+    <>
+      <Panel
+        title="Roles"
+        description="What somebody with this role can see and do."
+        action={
           <Can code={PERMISSIONS.role.create}>
-            <Button size="sm" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> New Role</Button>
-          </Can>
-        </div>
-        {isLoading || !data ? (
-          <TableSkeleton cols={4} />
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Role</th><th className="py-1.5">Permissions</th><th className="py-1.5">Type</th><th className="py-1.5"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.results.map((r) => (
-                <tr key={r.id}>
-                  <td className="py-1.5 font-medium text-slate-900">{r.name} <span className="ml-1 text-xs text-slate-400">{r.code}</span></td>
-                  <td className="py-1.5">{r.permission_codes.length}</td>
-                  <td className="py-1.5">{r.is_system ? <Badge status="info">System</Badge> : <Badge status="neutral">Custom</Badge>}</td>
-                  <td className="py-1.5 text-right">
-                    {r.is_custom && (
-                      <div className="flex justify-end gap-3 text-xs font-medium">
-                        <Can code={PERMISSIONS.role.update}>
-                          <button type="button" onClick={() => setEditing(r)} className="text-brand-600 hover:underline">Edit</button>
-                        </Can>
-                        <Can code={PERMISSIONS.role.delete}>
-                          <button type="button" onClick={() => setDeactivating(r)} className="text-danger-600 hover:underline">Deactivate</button>
-                        </Can>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
+          <Button onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> Add role</Button>
+        </Can>
+        }
+        icon={ShieldCheck}
+        rows={data?.results}
+        empty={{ title: "No roles yet", description: "Give each person only what they need." }}
+      >
+        <ul className="-mx-4 -mb-4 divide-y divide-slate-100 border-t border-slate-100 sm:-mx-5 sm:-mb-5">
+          {data?.results.map((r) => (
+            <li key={r.id} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-slate-900">{r.name}</p>
+                <p className="text-[13px] text-slate-500">{r.description || (r.is_system ? "Comes with the app" : "Made by you")}</p>
+              </div>
+              <p className="hidden text-[13px] whitespace-nowrap text-slate-500 sm:block">{r.permission_codes.length} rights</p>
+              {r.is_custom ? (
+                <MoreMenu
+                  label={`More for ${r.name}`}
+                  actions={[
+                    can(PERMISSIONS.role.update) && { label: "Edit", onClick: () => setEditing(r) },
+                    can(PERMISSIONS.role.delete) && { label: "Stop using it", danger: true, onClick: () => setDeactivating(r) },
+                  ]}
+                />
+              ) : (
+                <span className="flex h-10 w-10 items-center justify-center text-slate-400" title="Comes with the app, and stays as it is">
+                  <Lock aria-label="Can't be changed" className="h-4 w-4" />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       {editing && (
         <RoleFormModal
@@ -85,32 +90,23 @@ export function RolesPanel() {
 
       <ConfirmDialog
         open={!!deactivating}
-        title="Deactivate this role?"
-        description="Members holding this role will lose the permissions it grants. This can be reversed by re-creating the role."
-        confirmLabel="Deactivate Role"
+        title="Stop using this role?"
+        description="Everybody who has it loses these rights at once."
+        confirmLabel="Stop using it"
         loading={deactivate.isPending}
         onCancel={() => setDeactivating(null)}
         onConfirm={() => deactivating && deactivate.mutate(deactivating.id)}
       />
-    </Card>
+    </>
   );
 }
 
 function RoleFormModal({ role, onClose, onSaved }: { role: Role | null; onClose: () => void; onSaved: () => void }) {
   const { push } = useToast();
-  const { data: permissions, isLoading } = useQuery({ queryKey: ["permissions"], queryFn: () => permissionsApi.list() });
+  const { data: permissions } = useQuery({ queryKey: ["permissions"], queryFn: () => permissionsApi.list() });
   const [name, setName] = useState(role?.name ?? "");
   const [description, setDescription] = useState(role?.description ?? "");
   const [selected, setSelected] = useState<Set<string>>(new Set(role?.permission_codes ?? []));
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, typeof permissions>();
-    for (const p of permissions ?? []) {
-      if (!map.has(p.module)) map.set(p.module, []);
-      map.get(p.module)!.push(p);
-    }
-    return map;
-  }, [permissions]);
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -124,48 +120,21 @@ function RoleFormModal({ role, onClose, onSaved }: { role: Role | null; onClose:
     onError: (err) => push({ variant: "error", title: "Couldn't save role", description: friendlyErrorMessage(err) }),
   });
 
-  const toggle = (code: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  };
-
   return (
     <Modal
       open
       onClose={onClose}
-      title={role ? "Edit Role" : "New Role"}
+      title={role ? "Edit role" : "New role"}
       size="lg"
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!name} loading={mutation.isPending} onClick={() => mutation.mutate()}>{role ? "Save Changes" : "Create Role"}</Button></>}
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!name} loading={mutation.isPending} onClick={() => mutation.mutate()}>{role ? "Save" : "Create role"}</Button></>}
     >
       <div className="flex flex-col gap-4">
-        <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-        <Textarea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <Input label="Name" placeholder="Weekend cashier" required value={name} onChange={(e) => setName(e.target.value)} />
+        <Input label="In a few words" value={description} onChange={(e) => setDescription(e.target.value)} />
 
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">Permissions ({selected.size} selected)</p>
-          {isLoading ? (
-            <TableSkeleton cols={1} rows={4} />
-          ) : (
-            <div className="flex max-h-80 flex-col gap-4 overflow-y-auto rounded-lg border border-slate-200 p-3">
-              {Array.from(grouped.entries()).map(([module, perms]) => (
-                <div key={module}>
-                  <p className="mb-1 text-xs font-semibold text-slate-400">{module}</p>
-                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                    {perms?.map((p) => (
-                      <label key={p.code} className="flex items-center gap-1.5 text-sm text-slate-700" title={p.description}>
-                        <input type="checkbox" checked={selected.has(p.code)} onChange={() => toggle(p.code)} />
-                        {p.resource}.{p.action}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <p className="mb-2 text-[13px] font-medium text-slate-700">What they can do</p>
+          {permissions ? <PermissionPicker permissions={permissions} selected={selected} onChange={setSelected} /> : <TableSkeleton cols={1} rows={4} />}
         </div>
       </div>
     </Modal>

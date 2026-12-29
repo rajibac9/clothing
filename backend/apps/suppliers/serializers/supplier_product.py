@@ -12,16 +12,18 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
 from apps.roles.engine import has_permission
 
 from ..models import SupplierProduct
 
 
-class SupplierProductSerializer(serializers.ModelSerializer):
+class SupplierProductSerializer(PieceFieldsMixin, serializers.ModelSerializer):
     id = serializers.UUIDField(source="public_id", read_only=True)
     supplier_id = serializers.UUIDField(source="supplier.public_id", read_only=True)
     supplier_name = serializers.CharField(source="supplier.name", read_only=True)
     product_id = serializers.UUIDField(source="product.public_id", read_only=True)
+    product_name = serializers.CharField(source="product.name", read_only=True)
     variant_id = serializers.SerializerMethodField()
     effective_currency = serializers.CharField(read_only=True)
 
@@ -32,6 +34,9 @@ class SupplierProductSerializer(serializers.ModelSerializer):
             "supplier_id",
             "supplier_name",
             "product_id",
+            "product_name",
+            "options",
+            "image_url",
             "variant_id",
             "supplier_sku",
             "supplier_barcode",

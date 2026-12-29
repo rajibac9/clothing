@@ -31,13 +31,14 @@ export function ExpensesListPage() {
   return (
     <ResourceListPage<Expense>
       title="Expenses"
-      description="Everything your business has spent."
+      description="What the shop spends, apart from buying stock."
       queryKey={`expenses-${status}-${branch}`}
       listFn={(params) => expensesApi.list({ ...params, status: status || undefined, branch: branch || undefined })}
       rowKey={(e) => e.id}
       onRowClick={(e) => navigate(`/app/expenses/${e.id}`)}
       searchPlaceholder="Search by expense number, description..."
-      emptyTitle="No expenses recorded yet"
+      emptyTitle="No expenses yet"
+      emptyDescription="Rent, bags, tea, a taxi to the courier: write it down here, and the reports show what you really earn."
       headerAction={
         <div className="flex items-center gap-2">
           <Can code={PERMISSIONS.expenseCategory.view}>
@@ -45,7 +46,7 @@ export function ExpensesListPage() {
           </Can>
           <Can code={PERMISSIONS.expense.create}>
             <Button onClick={() => navigate("/app/expenses/new")}>
-              <Plus className="h-4 w-4" /> New Expense
+              <Plus className="h-4 w-4" /> New expense
             </Button>
           </Can>
         </div>

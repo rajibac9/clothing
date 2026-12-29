@@ -3,12 +3,15 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from ..models import POSCart, POSCartItem
+from ..models.choices import TenderType
 
 
 class POSCartItemSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     product_id = serializers.UUIDField(source="product.public_id", read_only=True)
     product_name = serializers.CharField(source="product.name", read_only=True)
+    # Two sizes of one shirt are two lines: the cashier has to see which is which.
+    display_name = serializers.SerializerMethodField()
     variant_id = serializers.SerializerMethodField()
     is_price_overridden = serializers.SerializerMethodField()
     effective_unit_price = serializers.SerializerMethodField()
@@ -19,6 +22,7 @@ class POSCartItemSerializer(serializers.ModelSerializer):
             "id",
             "product_id",
             "product_name",
+            "display_name",
             "variant_id",
             "quantity",
             "unit_price_override",
@@ -31,6 +35,9 @@ class POSCartItemSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_display_name(self, obj):
+        return obj.variant.display_name if obj.variant_id else obj.product.name
 
     def get_variant_id(self, obj):
         return str(obj.variant.public_id) if obj.variant_id else None
@@ -123,5 +130,10 @@ class POSCartCreateSerializer(serializers.Serializer):
 
 class POSCartUpdateSerializer(serializers.Serializer):
     customer_id = serializers.UUIDField(required=False, allow_null=True)
-    tender_type = serializers.CharField(max_length=10, required=False)
+    tender_type = serializers.ChoiceField(choices=TenderType.choices, required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class POSCheckoutSerializer(serializers.Serializer):
+    tender_type = serializers.ChoiceField(choices=TenderType.choices, required=False)
+    coupon_code = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)

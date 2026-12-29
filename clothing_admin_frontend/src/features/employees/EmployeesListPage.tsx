@@ -37,6 +37,7 @@ export function EmployeesListPage() {
       onRowClick={(e) => navigate(`/app/employees/${e.id}`)}
       searchPlaceholder="Search by name, employee number..."
       emptyTitle="No employees yet"
+      emptyDescription="Add the people who work in the shop. A person who also uses this app gets their own login under Team and roles."
       headerAction={
         <div className="flex items-center gap-2">
           <Can code={PERMISSIONS.department.view}>
@@ -44,7 +45,7 @@ export function EmployeesListPage() {
           </Can>
           <Can code={PERMISSIONS.employee.create}>
             <Button onClick={() => navigate("/app/employees/new")}>
-              <Plus className="h-4 w-4" /> Add Employee
+              <Plus className="h-4 w-4" /> Add employee
             </Button>
           </Can>
         </div>

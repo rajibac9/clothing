@@ -58,7 +58,7 @@ export function EcommerceOrdersPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Website Orders" description="Call the shopper, confirm, then send it with a courier." />
+      <PageHeader title="Website orders" description="Call the shopper, confirm, then send it with a courier." />
       <Tabs
         items={[
           { key: "waiting", label: "Waiting for a call", count: counts.waiting },
@@ -84,7 +84,9 @@ export function EcommerceOrdersPage() {
           { key: "customer_name", header: "Shopper", render: (o) => o.customer_name },
           { key: "phone", header: "Phone", render: (o) => o.phone },
           { key: "zone_label", header: "Goes to", render: (o) => [o.shipping_address.area, o.shipping_address.district].filter(Boolean).join(", ") || o.zone_label },
-          { key: "total_amount", header: "Total", numeric: true, render: (o) => formatMoney(o.total_amount) },
+          tab === "back"
+            ? { key: "to_return", header: "To send back", numeric: true, render: (o) => <span className="font-semibold text-slate-900">{formatMoney(o.to_return)}</span> }
+            : { key: "total_amount", header: "Total", numeric: true, render: (o) => formatMoney(o.total_amount) },
           { key: "stage", header: "Status", render: (o) => <StageBadge order={o} /> },
           {
             key: "created_at",

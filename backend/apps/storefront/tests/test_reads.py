@@ -1,4 +1,5 @@
 import json
+import re
 from decimal import Decimal
 
 from django.db import connection
@@ -84,7 +85,7 @@ class CatalogueTests(APITestCase):
         small, medium = piece["variants"]
         self.assertEqual((small["available"], small["status"]), (2, "low_stock"))  # 5 on the shelf, 3 reserved
         self.assertEqual((medium["available"], medium["status"]), (5, "in_stock"))
-        raw = json.dumps(piece).lower()
+        raw = re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "", json.dumps(piece).lower())  # an id may hold any number
         for secret in ("cost", "777", "on_hand", "reserved", "warehouse", "back room", "400"):
             self.assertNotIn(secret, raw)
 

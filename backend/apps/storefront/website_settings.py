@@ -291,7 +291,10 @@ def _delivery(own):
 def describe(shop):
     own = shop.owner_settings
     report = catalogue.health(shop)
-    pieces = [{"slug": p["slug"], "name": p["name"]} for p in catalogue.list_pieces(shop)]
+    pieces = [
+        {"id": p["id"], "slug": p["slug"], "name": p["name"], "price": p["price"], "photo": (p["cutout"] or p["image"] or {}).get("url")}
+        for p in catalogue.list_pieces(shop)
+    ]
     sections = [name for name in WebsiteSettingsSerializer().fields if name != "brand_name_ne"]
     return {
         **{key: own.get(key) for key in sections},

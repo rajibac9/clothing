@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { couriersApi } from "@/api/services/shipping";
 import { useTenant } from "@/app/providers/TenantProvider";
@@ -10,8 +11,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input, Select } from "@/components/ui/Field";
-import { Switch } from "@/components/ui/Switch";
+import { Input } from "@/components/ui/Field";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/permissions/useCan";
@@ -42,7 +43,12 @@ function CourierCard({ courier: c, live }: { courier: ShopCourier; live: boolean
   const queryClient = useQueryClient();
   const { push } = useToast();
   const { can } = useCan();
-  const isPlatformAdmin = useTenant().role === "superadmin";
+  const { isPlatformAdmin, tenant } = useTenant();
+  const onPlatform = (
+    <Link to={`/platform/shops/${tenant?.id}`} className="font-medium text-brand-600 hover:underline">
+      Change it on the shop&rsquo;s page
+    </Link>
+  );
   const [address, setAddress] = useState(c.pickup_address);
   const [source, setSource] = useState(c.source_branch);
   const [calling, setCalling] = useState(false);
@@ -67,29 +73,18 @@ function CourierCard({ courier: c, live }: { courier: ShopCourier; live: boolean
       refresh();
     },
   });
-  const { data: addresses, error: addressError } = useQuery({
-    queryKey: ["courier-addresses", c.courier],
-    queryFn: () => couriersApi.addresses(c.courier),
-    enabled: c.lists_addresses && c.configured && isPlatformAdmin,
-  });
   const ready = c.configured && c.is_active;
   const changed = address !== c.pickup_address || source !== c.source_branch;
 
   return (
     <Card>
-      <CardHeader title={c.name} action={<Badge status={ready ? "success" : "neutral"}>{ready ? "In use" : c.configured ? "Off" : "Not connected"}</Badge>} />
+      <CardHeader title={c.name} action={ready ? <StatusBadge value="active" /> : <Badge status="neutral">{c.configured ? "Off" : "Not connected"}</Badge>} />
       <CardBody className="flex flex-col gap-4">
         {!c.configured && <p className="text-sm text-slate-600">The platform has no account key for {c.name} on this server yet.</p>}
-        {isPlatformAdmin ? (
-          <Switch
-            label="This shop sends with them"
-            description="Riders pay the cash they collect into the platform's account."
-            checked={c.is_active}
-            disabled={save.isPending}
-            onChange={(v) => save.mutate({ is_active: v })}
-          />
-        ) : (
-          !c.is_active && c.configured && <p className="text-sm text-slate-600">Ask the platform admin to switch {c.name} on for your shop.</p>
+        {!c.is_active && c.configured && (
+          <p className="text-sm text-slate-600">
+            {isPlatformAdmin ? <>Switched off. {onPlatform}</> : `Ask the platform admin to switch ${c.name} on for your shop.`}
+          </p>
         )}
         <form
           className="flex flex-col gap-4"
@@ -107,31 +102,19 @@ function CourierCard({ courier: c, live }: { courier: ShopCourier; live: boolean
               placeholder="Shop name, street, landmark"
               onChange={(e) => setAddress(e.target.value)}
             />
-          ) : !isPlatformAdmin ? (
-            <p className="text-sm text-slate-600">
-              {c.pickup_address ? <>The rider collects at <strong className="text-slate-900">{c.pickup_address}</strong>.</> : "The platform admin still has to choose where the rider collects."}
-            </p>
-          ) : addressError ? (
-            <Alert variant="warning" title={`${c.name} did not give its pickup addresses`}>
-              {friendlyErrorMessage(addressError)}
-            </Alert>
           ) : (
-            c.configured && (
-              <Select
-                label="Where the rider collects"
-                placeholder={addresses ? "Choose this shop's address" : "Asking them…"}
-                hint={`These are the addresses saved in the ${c.name} account. Add a new one on their website.`}
-                options={[...new Set([...(address ? [address] : []), ...(addresses ?? [])])].map((a) => ({ value: a, label: a }))}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-              />
-            )
+            <p className="text-sm text-slate-600">
+              {c.pickup_address ? <>The rider collects at <strong className="text-slate-900">{c.pickup_address}</strong>. </> : "The platform admin still has to choose where the rider collects. "}
+              {isPlatformAdmin && onPlatform}
+            </p>
           )}
           {c.needs_source_branch && c.configured && <BranchField courier={c.courier} value={source} onChange={setSource} label="The branch your parcels start from" />}
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={!changed || !can(PERMISSIONS.setting.update)} loading={save.isPending}>
-              Save
-            </Button>
+            {changed && can(PERMISSIONS.setting.update) && (
+              <Button type="submit" loading={save.isPending}>
+                Save
+              </Button>
+            )}
             {ready && can(PERMISSIONS.fulfillment.post) && (
               <Button type="button" variant="outline" disabled={!live || changed || !c.pickup_address} onClick={() => setCalling(true)}>
                 Ask for a pickup

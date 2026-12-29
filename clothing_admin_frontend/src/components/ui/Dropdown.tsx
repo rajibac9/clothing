@@ -34,7 +34,7 @@ export function Dropdown({ trigger, children, align = "right", className }: Drop
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = [...(panel.current?.querySelectorAll<HTMLElement>("button, a[href]") ?? [])];
+    const items = [...(panel.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]") ?? [])];
     if (!items.length) return;
     const at = items.indexOf(document.activeElement as HTMLElement);
     items[e.key === "ArrowDown" ? (at + 1) % items.length : at <= 0 ? items.length - 1 : at - 1].focus();
@@ -54,7 +54,7 @@ export function Dropdown({ trigger, children, align = "right", className }: Drop
         <div
           ref={panel}
           className={cn(
-            "absolute z-30 mt-1.5 max-w-[calc(100vw-1.5rem)] min-w-48 rounded-xl border border-slate-200 bg-surface py-1 shadow-lg",
+            "absolute z-30 mt-1.5 max-w-[calc(100vw-1.5rem)] min-w-48 animate-[rise_120ms_ease-out] rounded-xl border border-slate-200 bg-raised p-1 shadow-pop",
             align === "right" ? "right-0" : "left-0",
             className,
           )}
@@ -70,18 +70,22 @@ export function DropdownItem({
   children,
   onClick,
   danger,
+  disabled,
 }: {
   children: ReactNode;
   onClick?: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-100 focus-visible:-outline-offset-2",
+        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-100 focus-visible:-outline-offset-2",
         danger ? "text-danger-600" : "text-slate-700",
+        disabled && "pointer-events-none opacity-50",
       )}
     >
       {children}

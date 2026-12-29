@@ -28,17 +28,18 @@ export function ReturnsListPage() {
 
   return (
     <ResourceListPage<SalesReturn>
-      title="Sales Returns"
-      description="Products returned by customers."
+      title="Returns"
+      description="Pieces customers brought back."
       queryKey={`sales-returns-${status}`}
       listFn={(params) => returnsApi.list({ ...params, status: status || undefined })}
       rowKey={(r) => r.id}
       onRowClick={(r) => navigate(`/app/sales/returns/${r.id}`)}
       emptyTitle="No returns yet"
+      emptyDescription="When a customer brings something back, start here: the piece goes back in stock and the money back to them."
       headerAction={
         <Can code={PERMISSIONS.returnRecord.create}>
           <Button onClick={() => navigate("/app/sales/returns/new")}>
-            <Plus className="h-4 w-4" /> New Return
+            <Plus className="h-4 w-4" /> New return
           </Button>
         </Can>
       }

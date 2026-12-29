@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Barcode, Download, Minus, Plus, Printer, RefreshCw, Sparkles } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { variantsApi } from "@/api/services/products";
+import { QuantityStepper } from "@/components/patterns/PieceLines";
 import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Field";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { BarcodeLabelPreviewItem } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { formatNumber } from "@/utils/format";
 
 export interface PrintableLabelTarget {
   variant_id?: string | null;
@@ -33,10 +35,10 @@ interface BarcodeLabelPrintModalProps {
 type LabelTemplateId = "thermal_50x25" | "thermal_38x25" | "a4_24" | "a4_40";
 
 const TEMPLATE_OPTIONS: { value: LabelTemplateId; label: string }[] = [
-  { value: "thermal_50x25", label: "Thermal Roll — 50 × 25 mm (1-up)" },
-  { value: "thermal_38x25", label: "Thermal Roll — 38 × 25 mm (1-up)" },
-  { value: "a4_24", label: "A4 Sticker Sheet — 24 Labels (3 × 8)" },
-  { value: "a4_40", label: "A4 Sticker Sheet — 40 Labels (4 × 10)" },
+  { value: "thermal_50x25", label: "Label printer, 50 x 25 mm" },
+  { value: "thermal_38x25", label: "Label printer, 38 x 25 mm" },
+  { value: "a4_24", label: "A4 sheet, 24 stickers" },
+  { value: "a4_40", label: "A4 sheet, 40 stickers" },
 ];
 
 /**
@@ -175,13 +177,13 @@ export function BarcodeLabelPrintModal({ open, onClose, productId, targets }: Ba
     onSuccess: (_, mode) => {
       push({
         variant: "success",
-        title: mode === "print" ? "Barcode PDF opened for printing" : "Barcode PDF downloaded",
+        title: mode === "print" ? "The tags are open, ready to print" : "Tags saved",
       });
     },
     onError: (err) => {
       push({
         variant: "error",
-        title: "Couldn't generate barcode labels",
+        title: "Couldn't make the tags",
         description: friendlyErrorMessage(err),
       });
     },
@@ -205,229 +207,99 @@ export function BarcodeLabelPrintModal({ open, onClose, productId, targets }: Ba
     setQuantities(next);
   };
 
-  const samplePreviewItem = previewQuery.data?.items?.[0];
+  const sample = previewQuery.data?.items?.[0];
+  const parts: [string, boolean, (on: boolean) => void][] = [
+    ["Shop name", includeStoreName, setIncludeStoreName],
+    ["Size and color", includeAttributes, setIncludeAttributes],
+    ["SKU", includeSku, setIncludeSku],
+    ["Price", includePrice, setIncludePrice],
+  ];
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Print Barcode Labels"
-      description="Generate Code128 retail barcode tags for thermal label rolls or A4 sticker sheets."
+      title="Print price tags"
+      description="A tag with a barcode for each piece. Scan it at the till to sell the piece."
       size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
-            Close
+          <Button variant="outline" disabled={!totalLabels || downloadMutation.isPending} loading={downloadMutation.isPending && downloadMutation.variables === "download"} onClick={() => downloadMutation.mutate("download")}>
+            <Download className="h-4 w-4" /> Save as PDF
           </Button>
-          <Button
-            variant="outline"
-            disabled={totalLabels === 0 || downloadMutation.isPending}
-            loading={downloadMutation.isPending}
-            onClick={() => downloadMutation.mutate("download")}
-          >
-            <Download className="h-4 w-4" /> Download PDF ({totalLabels})
-          </Button>
-          <Button
-            disabled={totalLabels === 0 || downloadMutation.isPending}
-            loading={downloadMutation.isPending}
-            onClick={() => downloadMutation.mutate("print")}
-          >
-            <Printer className="h-4 w-4" /> Print Labels ({totalLabels})
+          <Button disabled={!totalLabels || downloadMutation.isPending} loading={downloadMutation.isPending && downloadMutation.variables === "print"} onClick={() => downloadMutation.mutate("print")}>
+            <Printer className="h-4 w-4" /> Print {formatNumber(totalLabels)} {totalLabels === 1 ? "tag" : "tags"}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         {previewQuery.isError && <Alert variant="danger">{friendlyErrorMessage(previewQuery.error)}</Alert>}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left column: Settings */}
-          <div className="flex flex-col gap-3 lg:col-span-7">
-            <Select
-              label="Label Paper / Printer Format"
-              value={template}
-              onChange={(e) => setTemplate(e.target.value as LabelTemplateId)}
-              options={TEMPLATE_OPTIONS}
-            />
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Printed Label Fields
-              </p>
-              <div className="grid grid-cols-2 gap-2 text-sm text-slate-700">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={includeStoreName}
-                    onChange={(e) => setIncludeStoreName(e.target.checked)}
-                  />
-                  Store Name
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={includeAttributes}
-                    onChange={(e) => setIncludeAttributes(e.target.checked)}
-                  />
-                  Size / Color
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={includeSku} onChange={(e) => setIncludeSku(e.target.checked)} />
-                  SKU Code
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={includePrice} onChange={(e) => setIncludePrice(e.target.checked)} />
-                  Selling Price
-                </label>
+        <div className="grid gap-6 sm:grid-cols-[1fr_15rem]">
+          <div className="flex flex-col gap-5">
+            <Select label="Paper" value={template} onChange={(e) => setTemplate(e.target.value as LabelTemplateId)} options={TEMPLATE_OPTIONS} />
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium text-slate-800">On the tag</legend>
+              <div className="grid grid-cols-2 gap-2.5 text-sm text-slate-700">
+                {parts.map(([label, on, change]) => (
+                  <label key={label} className="flex items-center gap-2">
+                    <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} /> {label}
+                  </label>
+                ))}
               </div>
-            </div>
+            </fieldset>
           </div>
 
-          {/* Right column: Live Tag Preview */}
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 lg:col-span-5">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <Barcode className="h-3.5 w-3.5" /> Live Tag Preview
-            </div>
+          <div className="flex min-h-40 items-center justify-center rounded-xl bg-slate-100 p-4">
             {previewQuery.isLoading ? (
-              <div className="flex h-32 items-center justify-center text-xs text-slate-400">
-                <RefreshCw className="mr-1.5 h-4 w-4 animate-spin" /> Preparing barcode preview...
-              </div>
-            ) : samplePreviewItem ? (
-              <div className="flex w-full max-w-[230px] flex-col items-center rounded-md border border-slate-300 bg-white px-3 py-2.5 text-center shadow-xs">
-                {includeStoreName && (
-                  <p className="w-full truncate text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                    {samplePreviewItem.store_name}
-                  </p>
-                )}
-                <p className="w-full truncate text-xs font-bold text-slate-900">
-                  {samplePreviewItem.product_name}
-                </p>
-                {(includeAttributes || includeSku) && (
-                  <p className="mb-1 w-full truncate text-[10px] text-slate-600">
-                    {[
-                      includeAttributes ? samplePreviewItem.variant_short : "",
-                      includeSku ? samplePreviewItem.sku : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" • ")}
-                  </p>
-                )}
-                <div className="my-0.5 flex w-full justify-center">
-                  {renderBarcodeBarsSvg(samplePreviewItem.barcode)}
-                </div>
-                <p className="font-mono text-[10px] tracking-widest text-slate-800">
-                  {samplePreviewItem.barcode}
-                </p>
-                {includePrice && (
-                  <p className="mt-0.5 text-xs font-extrabold text-slate-900">
-                    {samplePreviewItem.price_display}
-                  </p>
-                )}
+              <Skeleton className="h-28 w-full" />
+            ) : sample ? (
+              // Paper is white and its ink black, whatever the screen's theme is.
+              <div className="flex w-full flex-col items-center rounded-md bg-[#fff] px-3 py-2.5 text-center text-[#14161c] shadow-card">
+                {includeStoreName && <p className="w-full truncate text-[11px] font-semibold">{sample.store_name}</p>}
+                <p className="w-full truncate text-xs font-bold">{sample.product_name}</p>
+                {(includeAttributes || includeSku) && <p className="mb-1 w-full truncate text-[11px]">{[includeAttributes && sample.variant_short, includeSku && sample.sku].filter(Boolean).join(", ")}</p>}
+                <div className="my-0.5 flex w-full justify-center">{renderBarcodeBarsSvg(sample.barcode)}</div>
+                <p className="text-[11px] tracking-widest tabular-nums">{sample.barcode}</p>
+                {includePrice && <p className="mt-0.5 text-sm font-bold">{sample.price_display}</p>}
               </div>
             ) : (
-              <p className="text-xs text-slate-400">Set quantity &gt; 0 on at least one item to preview.</p>
+              <p className="text-center text-[13px] text-slate-500">Say how many below, and the tag shows here.</p>
             )}
           </div>
         </div>
 
-        {/* Quantities per variant/item */}
         <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-semibold text-slate-800">Items & Label Quantities</h4>
-              <Badge status="info">{totalLabels} total labels</Badge>
-            </div>
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-slate-900">How many of each</h3>
             <div className="flex flex-wrap items-center gap-1.5">
               <Button size="sm" variant="outline" onClick={() => setAllQuantities(1)}>
-                1 each
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setAllQuantities(5)}>
-                5 each
+                One each
               </Button>
               <Button size="sm" variant="outline" onClick={matchStockQuantities}>
-                <Sparkles className="h-3.5 w-3.5" /> Match On-Hand Stock
+                One for every piece
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setAllQuantities(0)}>
-                Clear
+                None
               </Button>
             </div>
           </div>
-
-          <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-3 py-2">Variant / Item</th>
-                  <th className="px-3 py-2">SKU</th>
-                  <th className="px-3 py-2">Barcode</th>
-                  <th className="px-3 py-2 text-right">On Hand</th>
-                  <th className="px-3 py-2 text-right">Labels to Print</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {targets.map((t) => {
-                  const key = t.variant_id || t.product_id;
-                  const qty = quantities[key] ?? 0;
-                  const resolvedItem = previewQuery.data?.items?.find(
-                    (i) => (i.variant_id || i.product_id) === key,
-                  );
-                  const barcodeText = resolvedItem?.barcode || t.barcode;
-
-                  return (
-                    <tr key={key} className="hover:bg-slate-50/70">
-                      <td className="px-3 py-2 font-medium text-slate-900">{t.label}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-slate-600">{t.sku}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-slate-600">
-                        {barcodeText ? (
-                          barcodeText
-                        ) : (
-                          <span className="text-warning-600">Auto-assigned on print</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-right text-xs text-slate-500">
-                        {t.on_hand_quantity !== undefined ? t.on_hand_quantity : "-"}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center justify-end gap-1">
-                          <button aria-label="One less" title="One less"
-                            type="button"
-                            onClick={() =>
-                              setQuantities((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] ?? 0) - 1) }))
-                            }
-                            className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-100"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <input
-                            type="number"
-                            min={0}
-                            max={500}
-                            value={qty}
-                            onChange={(e) =>
-                              setQuantities((prev) => ({
-                                ...prev,
-                                [key]: Math.max(0, Math.min(500, Number(e.target.value) || 0)),
-                              }))
-                            }
-                            className="h-7 w-16 rounded border border-slate-300 text-center text-xs font-medium"
-                          />
-                          <button aria-label="One more" title="One more"
-                            type="button"
-                            onClick={() =>
-                              setQuantities((prev) => ({ ...prev, [key]: Math.min(500, (prev[key] ?? 0) + 1) }))
-                            }
-                            className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-100"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
+            {targets.map((t) => {
+              const key = t.variant_id || t.product_id;
+              const code = previewQuery.data?.items?.find((i) => (i.variant_id || i.product_id) === key)?.barcode || t.barcode;
+              return (
+                <li key={key} className="flex items-center gap-4 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-slate-900">{t.label}</p>
+                    <p className="truncate text-[13px] text-slate-500">{[t.sku, code || "gets a barcode when you print", t.on_hand_quantity !== undefined && `${formatNumber(t.on_hand_quantity)} on the shelf`].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <QuantityStepper least={0} label={`Tags for ${t.label}`} value={String(quantities[key] ?? 0)} onChange={(v) => setQuantities((q) => ({ ...q, [key]: Math.max(0, Math.min(500, Math.round(Number(v)) || 0)) }))} />
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
     </Modal>

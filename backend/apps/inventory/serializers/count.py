@@ -1,17 +1,22 @@
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import StockCount, StockCountLine
 
 
-class StockCountLineSerializer(serializers.ModelSerializer):
+class StockCountLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
+    piece_holder = "item"
+
     product_id = serializers.SerializerMethodField()
     variant_id = serializers.SerializerMethodField()
     sku = serializers.CharField(source="item.sku", read_only=True)
+    product_base_name = serializers.CharField(source="item.product.name", read_only=True)
     product_name = serializers.CharField(source="item.display_name", read_only=True)
 
     class Meta:
         model = StockCountLine
-        fields = ["id", "product_id", "variant_id", "sku", "product_name", "counted_quantity", "expected_quantity", "difference"]
+        fields = ["id", "product_id", "variant_id", "sku", "product_name", "options", "image_url", "product_base_name", "counted_quantity", "expected_quantity", "difference"]
         read_only_fields = ["id", "product_id", "variant_id", "sku", "product_name", "expected_quantity", "difference"]
 
     def get_product_id(self, obj):

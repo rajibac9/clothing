@@ -1,5 +1,8 @@
 import { format, formatDistanceToNow, parseISO } from "date-fns";
 
+/** Nepal counts in lakhs: 12,34,567. `en-NP` groups in thousands, `en-IN` does it right. */
+const GROUPING = "en-IN";
+
 /**
  * Currency formatting only -- values themselves always come from the API
  * as decimal-safe strings/numbers already computed by the backend
@@ -10,7 +13,7 @@ export function formatMoney(value: string | number, currency = "NPR"): string {
   const amount = typeof value === "string" ? Number(value) : value;
   if (Number.isNaN(amount)) return "-";
   try {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(GROUPING, {
       style: "currency",
       currency,
       currencyDisplay: "narrowSymbol",
@@ -26,7 +29,7 @@ export function formatMoney(value: string | number, currency = "NPR"): string {
 
 export function formatNumber(value: string | number): string {
   const n = typeof value === "string" ? Number(value) : value;
-  return Number.isNaN(n) ? "-" : new Intl.NumberFormat("en-US").format(n);
+  return Number.isNaN(n) ? "-" : new Intl.NumberFormat(GROUPING).format(n);
 }
 
 export function formatDate(value: string | null | undefined, pattern = "MMM d, yyyy"): string {

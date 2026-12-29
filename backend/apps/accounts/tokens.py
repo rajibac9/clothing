@@ -35,6 +35,7 @@ from django.core import signing
 
 EMAIL_VERIFICATION_SALT = "apps.accounts.tokens.email_verification"
 PASSWORD_RESET_SALT = "apps.accounts.tokens.password_reset"
+INVITE_SALT = "apps.accounts.tokens.invite"
 
 
 def _password_fingerprint(user):
@@ -66,19 +67,28 @@ def make_password_reset_token(user):
     )
 
 
+def make_invite_token(user):
+    """The same as a reset token, but it lives for days: a new shop's owner may
+    not read the email at once. Only for an account that has no password yet."""
+    return signing.dumps({"uid": str(user.public_id), "pwd": _password_fingerprint(user)}, salt=INVITE_SALT)
+
+
 def read_password_reset_payload(token):
     """
     Decode a reset token's payload if the signature is valid and it's
-    within AUTH_PASSWORD_RESET_TOKEN_TIMEOUT — None otherwise.
+    within its lifetime — None otherwise. An invitation (make_invite_token)
+    is read here too: it sets the first password the same way.
 
     Split from the fingerprint check (password_reset_token_matches)
     because the caller doesn't know *which* user to check the
     fingerprint against until it reads the embedded `uid` back out.
     """
-    try:
-        return signing.loads(token, salt=PASSWORD_RESET_SALT, max_age=settings.AUTH_PASSWORD_RESET_TOKEN_TIMEOUT)
-    except signing.BadSignature:
-        return None
+    for salt, max_age in ((PASSWORD_RESET_SALT, settings.AUTH_PASSWORD_RESET_TOKEN_TIMEOUT), (INVITE_SALT, settings.AUTH_INVITE_TOKEN_TIMEOUT)):
+        try:
+            return signing.loads(token, salt=salt, max_age=max_age)
+        except signing.BadSignature:
+            continue
+    return None
 
 
 def password_reset_token_matches(payload, user):

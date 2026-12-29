@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { settingsApi } from "@/api/services/settings";
 import { warehousesApi } from "@/api/services/org";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
@@ -34,9 +34,9 @@ export function POSSettingsPage() {
     onSuccess: (saved) => {
       setDraft(saved);
       void queryClient.invalidateQueries({ queryKey: ["settings", "pos"] });
-      push({ variant: "success", title: "POS settings saved" });
+      push({ variant: "success", title: "Saved" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't save", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Not saved", description: friendlyErrorMessage(err) }),
   });
 
   return (
@@ -46,8 +46,7 @@ export function POSSettingsPage() {
           <BranchScopeSelector value={branch} onChange={setBranch} />
           {branch && (
             <p className="mt-2 text-xs text-slate-500">
-              You're editing this branch's own override. Clearing every field back to the business default isn't
-              exposed here yet -- ask an administrator if you need to remove an override entirely.
+              These are for this branch only. The other branches keep what is set for all.
             </p>
           )}
         </CardBody>
@@ -56,15 +55,15 @@ export function POSSettingsPage() {
       {isLoading || !draft ? (
         <FullPageSpinner />
       ) : isError ? (
-        <Alert variant="danger">Couldn't load POS settings.</Alert>
+        <Alert variant="danger">This didn't load.</Alert>
       ) : (
         <>
           <Card>
-            <CardHeader title="Defaults" />
+            <CardHeader title="The counter" />
             <CardBody className="flex flex-col gap-4">
               <Select
-                label="Default Warehouse"
-                placeholder="None"
+                label="It sells from"
+                placeholder="Asked each time"
                 value={draft.default_warehouse_id ?? ""}
                 onChange={(e) => setDraft({ ...draft, default_warehouse_id: e.target.value || null })}
                 options={(warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
@@ -73,21 +72,17 @@ export function POSSettingsPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Behavior" />
+            <CardHeader title="At the counter" />
             <CardBody className="divide-y divide-slate-100">
-              <Switch label="Auto-print receipt after sale" checked={draft.auto_print_receipt} onChange={(v) => setDraft({ ...draft, auto_print_receipt: v })} />
-              <Switch label="Ask for customer on every sale" checked={draft.ask_customer} onChange={(v) => setDraft({ ...draft, ask_customer: v })} />
-              <Switch label="Allow holding a sale" checked={draft.allow_hold_sale} onChange={(v) => setDraft({ ...draft, allow_hold_sale: v })} />
-              <Switch label="Allow discounts at POS" checked={draft.allow_discount} onChange={(v) => setDraft({ ...draft, allow_discount: v })} />
-              <Switch label="Allow returns at POS" checked={draft.allow_return} onChange={(v) => setDraft({ ...draft, allow_return: v })} />
+              <Switch label="Print the receipt after each sale" checked={draft.auto_print_receipt} onChange={(v) => setDraft({ ...draft, auto_print_receipt: v })} />
+              <Switch label="Ask who the customer is" checked={draft.ask_customer} onChange={(v) => setDraft({ ...draft, ask_customer: v })} />
+              <Switch label="A sale can wait while you serve somebody else" checked={draft.allow_hold_sale} onChange={(v) => setDraft({ ...draft, allow_hold_sale: v })} />
+              <Switch label="Discounts can be given" checked={draft.allow_discount} onChange={(v) => setDraft({ ...draft, allow_discount: v })} />
+              <Switch label="Returns can be taken" checked={draft.allow_return} onChange={(v) => setDraft({ ...draft, allow_return: v })} />
             </CardBody>
           </Card>
 
-          <div className="flex justify-end">
-            <Button loading={mutation.isPending} onClick={() => mutation.mutate(draft)}>
-              Save Changes
-            </Button>
-          </div>
+          <SaveBar show={JSON.stringify(draft) !== JSON.stringify(data)} saving={mutation.isPending} onSave={() => mutation.mutate(draft)} onUndo={() => setDraft(data ?? null)} />
         </>
       )}
     </div>

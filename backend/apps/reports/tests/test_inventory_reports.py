@@ -83,3 +83,19 @@ class StockMovementReportTests(TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["movement_type"], "opening")
         self.assertEqual(rows[0]["quantity_in"], Decimal("30.0000"))
+        self.assertEqual(rows[0]["warehouse_name"], warehouse.name)
+        self.assertTrue(rows[0]["product_name"])
+
+    def test_a_promised_piece_has_not_moved(self):
+        from apps.inventory.models import StockMovement, StockMovementType
+        from apps.warehouses.tests.factories import make_warehouse
+
+        tenant, owner, business = make_tenant_with_business()
+        warehouse = make_warehouse(business)
+        product = make_stocked_product(tenant, warehouse, quantity=Decimal("30"))
+        opening = StockMovement.objects.get(tenant=tenant, item__product=product)
+        StockMovement.objects.create(
+            tenant=tenant, item=opening.item, warehouse=warehouse, movement_type=StockMovementType.RESERVATION, quantity=Decimal("2"), occurred_at=opening.occurred_at
+        )
+        rows = stock_movement_report(tenant=tenant, period=resolve_period(tenant=tenant, preset="this_month"))
+        self.assertEqual([row["movement_type"] for row in rows], ["opening"])

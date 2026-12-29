@@ -1,16 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Barcode,
-  Check,
-  CheckCircle2,
-  Layers,
-  Package,
-  Plus,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, Search, Shirt } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { warehousesApi } from "@/api/services/org";
@@ -18,6 +7,7 @@ import { attributeOptionsApi, attributesApi, productsApi } from "@/api/services/
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -101,7 +91,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
     mutationFn: () => attributesApi.seedRetailPresets(),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["variant-attributes"] });
-      push({ variant: "success", title: "Clothing Size & Color presets loaded" });
+      push({ variant: "success", title: "The usual ones are back" });
     },
     onError: (err) =>
       push({ variant: "error", title: "Couldn't load presets", description: friendlyErrorMessage(err) }),
@@ -179,7 +169,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
       setStep(2);
     },
     onError: (err) =>
-      push({ variant: "error", title: "Couldn't preview combinations", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "That did not work", description: friendlyErrorMessage(err) }),
   });
 
   const createMutation = useMutation({
@@ -211,13 +201,13 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
       void queryClient.invalidateQueries({ queryKey: ["inventory-balances"] });
       push({
         variant: "success",
-        title: `Created ${res.created_count} variant${res.created_count === 1 ? "" : "s"}`,
+        title: `${res.created_count} added`,
         description: res.skipped_count > 0 ? `${res.skipped_count} already existing skipped.` : undefined,
       });
       onClose();
     },
     onError: (err) =>
-      push({ variant: "error", title: "Bulk variant creation failed", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "They were not added", description: friendlyErrorMessage(err) }),
   });
 
   const attributes = attributesQuery.data?.results ?? [];
@@ -244,7 +234,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
     setPreviewRows((prev) =>
       prev.map((row) => (row.already_exists || !row.selected ? row : { ...row, opening_stock: bulkStockInput })),
     );
-    push({ variant: "success", title: `Set opening stock to ${bulkStockInput} for ${selectedNewCount} variants` });
+    push({ variant: "success", title: `${bulkStockInput} of each` });
   };
 
   const toggleAllNew = (checked: boolean) => {
@@ -255,24 +245,23 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
     <Modal
       open={open}
       onClose={onClose}
-      title={`Generate Size & Color Variants — ${product.name}`}
-      description="Pick the colors & sizes you carry, set default prices and stock, then review before saving."
+      title={step === 1 ? "Which sizes and colors?" : "Is this right?"}
+      description={step === 1 ? `Press everything ${product.name} comes in.` : "Change a price or a number where one is different."}
       size="xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             {step === 1 ? (
               estimatedCombinations > 0 ? (
-                <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {estimatedCombinations} variant combination{estimatedCombinations === 1 ? "" : "s"} ready to review
+                <span>
+                  <strong className="text-slate-900">{estimatedCombinations}</strong> to make
                 </span>
               ) : (
-                <span>Select at least one Color or Size to continue</span>
+                <span>Choose at least one</span>
               )
             ) : (
               <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
-                <ArrowLeft className="h-4 w-4" /> Back to Selection
+                <ArrowLeft className="h-4 w-4" /> Back
               </Button>
             )}
           </div>
@@ -287,8 +276,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                 loading={previewMutation.isPending}
                 onClick={() => previewMutation.mutate()}
               >
-                Review {estimatedCombinations > 0 ? `${estimatedCombinations} ` : ""}Variant
-                {estimatedCombinations === 1 ? "" : "s"} <ArrowRight className="h-4 w-4" />
+                Next <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
               <Button
@@ -296,8 +284,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                 loading={createMutation.isPending}
                 onClick={() => createMutation.mutate()}
               >
-                <CheckCircle2 className="h-4 w-4" /> Create {selectedNewCount} Variant
-                {selectedNewCount === 1 ? "" : "s"}
+                {selectedNewCount === 1 ? "Add 1 size" : `Add ${selectedNewCount} sizes`}
               </Button>
             )}
           </div>
@@ -305,43 +292,6 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
       }
     >
       <div className="flex flex-col gap-5">
-        {/* Clean 2-Step Progress Bar */}
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5">
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className={`flex items-center gap-2 text-xs font-semibold transition-colors ${
-              step === 1 ? "text-brand-700" : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
-                step === 1
-                  ? "bg-brand-600 text-on-fill"
-                  : "bg-success-100 text-success-700"
-              }`}
-            >
-              {step === 2 ? <Check className="h-3.5 w-3.5" /> : "1"}
-            </span>
-            Choose Colors, Sizes &amp; Defaults
-          </button>
-          <div className="h-px flex-1 bg-slate-200" />
-          <div
-            className={`flex items-center gap-2 text-xs font-semibold ${
-              step === 2 ? "text-brand-700" : "text-slate-400"
-            }`}
-          >
-            <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
-                step === 2 ? "bg-brand-600 text-on-fill" : "bg-slate-200 text-slate-500"
-              }`}
-            >
-              2
-            </span>
-            Review SKUs, Stock &amp; Create
-          </div>
-        </div>
-
         {(previewMutation.isError || createMutation.isError) && (
           <Alert variant="danger">
             {friendlyErrorMessage(previewMutation.error || createMutation.error)}
@@ -353,21 +303,16 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
             {/* LEFT COLUMN: Color & Size Pickers */}
             <div className="flex flex-col gap-4 lg:col-span-7">
               {attributes.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center">
-                  <Layers className="mx-auto mb-2.5 h-8 w-8 text-slate-400" />
-                  <p className="text-sm font-semibold text-slate-900">No Size or Color options configured yet</p>
-                  <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
-                    Load standard clothing Sizes (XS–3XL, Free Size, Waist 28–42) and 17 Colors in one click.
-                  </p>
-                  <Button
-                    size="sm"
-                    className="mt-4"
-                    loading={seedPresetsMutation.isPending}
-                    onClick={() => seedPresetsMutation.mutate()}
-                  >
-                    <Sparkles className="h-4 w-4" /> Seed Clothing Size &amp; Color Presets
-                  </Button>
-                </div>
+                <EmptyState
+                  icon={Shirt}
+                  title="No sizes or colors yet"
+                  description="Start with the usual ones: XS to 3XL, waist 28 to 42, free size, and 17 colors."
+                  action={
+                    <Button loading={seedPresetsMutation.isPending} onClick={() => seedPresetsMutation.mutate()}>
+                      Add the usual ones
+                    </Button>
+                  }
+                />
               ) : (
                 attributes.map((attr) => {
                   const chosen = selectedOptions[attr.id] ?? [];
@@ -376,13 +321,11 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                   const isColor = isColorAttribute(attr.code) || isColorAttribute(attr.name);
 
                   return (
-                    <div key={attr.id} className="rounded-xl border border-slate-200 bg-surface p-4 ">
+                    <div key={attr.id} className="border-b border-slate-200 pb-5 last:border-0">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-semibold text-slate-900">{attr.name}</h4>
-                          <Badge status={chosen.length > 0 ? "info" : "neutral"}>
-                            {chosen.length} selected
-                          </Badge>
+                          <h3 className="text-base font-semibold text-slate-900">{attr.name}</h3>
+                          {chosen.length > 0 && <span className="text-[13px] text-slate-500">{chosen.length} chosen</span>}
                         </div>
                         <div className="flex flex-wrap items-center gap-1">
                           {isColor && (
@@ -423,7 +366,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {activeOpts.map((opt) => {
                           const isChecked = chosen.includes(opt.id);
                           const swatch = isColor ? getColorSwatchStyle(opt.value) : null;
@@ -431,11 +374,12 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                             <button
                               key={opt.id}
                               type="button"
+                              aria-pressed={isChecked}
                               onClick={() => toggleOption(attr.id, opt.id)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all ${
+                              className={`inline-flex h-10 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors ${
                                 isChecked
-                                  ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600/20"
-                                  : "border-slate-200 bg-surface text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                                  ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600"
+                                  : "border-slate-300 text-slate-700 hover:bg-slate-100"
                               }`}
                             >
                               {swatch && (
@@ -445,16 +389,15 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 />
                               )}
                               <span>{opt.value}</span>
-                              {isChecked && <Check className="h-3 w-3 text-brand-600" />}
                             </button>
                           );
                         })}
                       </div>
 
-                      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+                      <div className="mt-3 flex items-center gap-2">
                         <input
                           type="text"
-                          placeholder={`Add custom ${attr.name.toLowerCase()} (e.g. ${isSize ? "44, Kids M" : "Mustard, Teal"})...`}
+                          placeholder={`Another one: ${isSize ? "44, Kids M" : "Mustard, Teal"}`}
                           value={newOptionText[attr.id] ?? ""}
                           onChange={(e) => setNewOptionText((prev) => ({ ...prev, [attr.id]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -463,7 +406,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                               addOptionMutation.mutate({ attributeId: attr.id, value: newOptionText[attr.id]! });
                             }
                           }}
-                          className="h-8 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                          className="h-8 min-w-0 flex-1 px-2.5 text-sm"
                         />
                         <Button
                           size="sm"
@@ -482,15 +425,15 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
               )}
 
               {attributes.length > 0 && (
-                <div className="flex items-center justify-between px-1 text-xs text-slate-500">
-                  <span>Missing standard sizes or colors?</span>
+                <div className="flex items-center justify-between text-[13px] text-slate-500">
+                  <span>Some usual ones missing?</span>
                   <button
                     type="button"
                     disabled={seedPresetsMutation.isPending}
                     onClick={() => seedPresetsMutation.mutate()}
                     className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline"
                   >
-                    <Sparkles className="h-3.5 w-3.5" /> Reload Clothing Presets
+                    Bring them back
                   </button>
                 </div>
               )}
@@ -498,61 +441,22 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
 
             {/* RIGHT COLUMN: Live Summary & Defaults */}
             <div className="flex flex-col gap-4 lg:col-span-5">
-              {/* Live Summary Banner */}
-              <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-brand-700">
-                    Combinations Summary
-                  </span>
-                  <Badge status={estimatedCombinations > 0 ? "info" : "neutral"}>
-                    {estimatedCombinations} variant{estimatedCombinations === 1 ? "" : "s"}
-                  </Badge>
-                </div>
-                <p className="mt-1.5 text-xs text-slate-600">
-                  {estimatedCombinations > 0 ? (
-                    <>
-                      Generating{" "}
-                      <strong className="text-slate-900">{estimatedCombinations}</strong> unique SKU
-                      {estimatedCombinations === 1 ? "" : "s"}
-                      {Number(defaultOpeningStock) > 0 && (
-                        <>
-                          {" "}
-                          with{" "}
-                          <strong className="text-slate-900">
-                            {estimatedCombinations * Number(defaultOpeningStock)} pcs
-                          </strong>{" "}
-                          total opening stock
-                        </>
-                      )}
-                      .
-                    </>
-                  ) : (
-                    "Pick sizes and colors on the left to see how many variants will be generated."
-                  )}
-                </p>
-              </div>
-
               {/* Defaults Card */}
-              <div className="rounded-xl border border-slate-200 bg-surface p-4 ">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-slate-900">Default Pricing &amp; Stock</h4>
-                  {marginPercent !== null && (
-                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-[11px] font-semibold text-success-700">
-                      {marginPercent}% margin
-                    </span>
-                  )}
+                  <h3 className="text-base font-semibold text-slate-900">For each of them</h3>
+                  {marginPercent !== null && <span className="text-[13px] text-slate-500">You keep {marginPercent}%</span>}
                 </div>
 
                 <div className="flex flex-col gap-3">
                   <Input
-                    label="SKU Prefix"
-                    placeholder="e.g. DRESS-01"
+                    label="SKU starts with"
                     value={skuPrefix}
                     onChange={(e) => setSkuPrefix(e.target.value)}
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <Input
-                      label="Cost Price (Rs)"
+                      label="What you paid"
                       type="number"
                       min="0"
                       step="0.01"
@@ -561,7 +465,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                       onChange={(e) => setDefaultCostPrice(e.target.value)}
                     />
                     <Input
-                      label="Selling Price (Rs)"
+                      label="Selling price"
                       type="number"
                       min="0"
                       step="0.01"
@@ -571,14 +475,14 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     />
                   </div>
                   <Select
-                    label="Warehouse (Opening Stock)"
+                    label="Where they are"
                     value={warehouseId}
                     onChange={(e) => setWarehouseId(e.target.value)}
                     options={(warehousesQuery.data?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <Input
-                      label="Opening Stock / Variant"
+                      label="How many you have"
                       type="number"
                       min="0"
                       step="1"
@@ -586,7 +490,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                       onChange={(e) => setDefaultOpeningStock(e.target.value)}
                     />
                     <Input
-                      label="Low-Stock Alert At"
+                      label="Warn me at"
                       type="number"
                       min="0"
                       step="1"
@@ -595,7 +499,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     />
                   </div>
 
-                  <label className="mt-1 flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-700">
+                  <label className="mt-1 flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
                     <input
                       type="checkbox"
                       checked={autoBarcodes}
@@ -604,10 +508,10 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     />
                     <span>
                       <span className="flex items-center gap-1 font-semibold text-slate-900">
-                        <Barcode className="h-3.5 w-3.5 text-brand-600" /> Auto-generate 13-digit barcodes
+                        Give each one a barcode
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        Ready for instant hangtag printing and POS barcode scanning.
+                      <span className="text-[13px] text-slate-500">
+                        So you can print tags and scan them at the counter.
                       </span>
                     </span>
                   </label>
@@ -619,15 +523,11 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
           /* STEP 2: Full-width Review & Customize Matrix */
           <div className="flex flex-col gap-3">
             {/* Summary & Bulk Tools Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge status="success">{selectedNewCount} new selected</Badge>
-                {existingCount > 0 && <Badge status="neutral">{existingCount} already exist</Badge>}
-                {totalOpeningStock > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-                    <Package className="h-3.5 w-3.5 text-brand-600" /> {totalOpeningStock} pcs total stock
-                  </span>
-                )}
+                <span className="text-sm font-medium text-slate-900">{selectedNewCount} new</span>
+                {existingCount > 0 && <span className="text-sm text-slate-500">{existingCount} you already have</span>}
+                {totalOpeningStock > 0 && <span className="text-sm text-slate-500">{totalOpeningStock} pieces in all</span>}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -637,8 +537,8 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     type="text"
                     value={reviewSearch}
                     onChange={(e) => setReviewSearch(e.target.value)}
-                    placeholder="Filter variants..."
-                    className="h-8 w-40 rounded-lg border border-slate-200 bg-surface pl-8 pr-2.5 text-xs focus:border-brand-500 focus:outline-none"
+                    placeholder="Find one"
+                    className="h-8 w-40 rounded-lg border border-slate-200 bg-surface pl-8 pr-2.5 text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-surface p-1">
@@ -646,13 +546,13 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     type="number"
                     min="0"
                     step="1"
-                    placeholder="Stock for all"
+                    placeholder="How many of each"
                     value={bulkStockInput}
                     onChange={(e) => setBulkStockInput(e.target.value)}
-                    className="h-6 w-24 px-2 text-xs focus:outline-none"
+                    className="bare h-6 w-32 bg-transparent px-2 text-xs outline-none"
                   />
                   <Button size="sm" variant="outline" disabled={bulkStockInput === ""} onClick={applyBulkStock}>
-                    Apply
+                    Fill in
                   </Button>
                 </div>
               </div>
@@ -661,23 +561,23 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
             {/* Editable Table */}
             <div className="max-h-[46vh] overflow-auto rounded-xl border border-slate-200 bg-surface">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500">
+                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[13px] text-slate-500 [&_th]:font-medium">
                   <tr>
                     <th className="px-3 py-2.5">
                       <input
                         type="checkbox"
                         checked={selectedNewCount > 0 && selectedNewCount === previewRows.length - existingCount}
                         onChange={(e) => toggleAllNew(e.target.checked)}
-                        title="Select / deselect all new variants"
+                        aria-label="Choose all"
                       />
                     </th>
-                    <th className="px-3 py-2.5">Color / Size</th>
+                    <th className="px-3 py-2.5">Size and color</th>
                     <th className="px-3 py-2.5">SKU</th>
                     <th className="px-3 py-2.5">Barcode</th>
-                    <th className="px-3 py-2.5">Cost (Rs)</th>
-                    <th className="px-3 py-2.5">Selling (Rs)</th>
-                    <th className="px-3 py-2.5">Opening Stock</th>
-                    <th className="px-3 py-2.5">Reorder At</th>
+                    <th className="px-3 py-2.5">You paid</th>
+                    <th className="px-3 py-2.5">Price</th>
+                    <th className="px-3 py-2.5">How many</th>
+                    <th className="px-3 py-2.5">Warn at</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -694,7 +594,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                       >
                         <td className="px-3 py-2">
                           {row.already_exists ? (
-                            <Badge status="neutral">Exists</Badge>
+                            <Badge status="neutral">Have it</Badge>
                           ) : (
                             <input
                               type="checkbox"
@@ -728,7 +628,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, sku: e.target.value } : r)),
                               )
                             }
-                            className="h-8 w-36 rounded-md border border-slate-200 px-2 font-mono text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            className="h-8 w-36 px-2 font-mono text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -741,8 +641,8 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, barcode: e.target.value } : r)),
                               )
                             }
-                            placeholder={autoBarcodes ? "Auto" : "Optional"}
-                            className="h-8 w-32 rounded-md border border-slate-200 px-2 font-mono text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            placeholder={autoBarcodes ? "Made for you" : ""}
+                            className="h-8 w-32 px-2 font-mono text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -756,7 +656,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, cost_price: e.target.value } : r)),
                               )
                             }
-                            className="h-8 w-24 rounded-md border border-slate-200 px-2 text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            className="h-8 w-24 px-2 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -770,7 +670,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, selling_price: e.target.value } : r)),
                               )
                             }
-                            className="h-8 w-24 rounded-md border border-slate-200 px-2 text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            className="h-8 w-24 px-2 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -785,7 +685,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, opening_stock: e.target.value } : r)),
                               )
                             }
-                            className="h-8 w-20 rounded-md border border-slate-200 px-2 text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            className="h-8 w-20 px-2 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -800,7 +700,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                                 prev.map((r, i) => (i === idx ? { ...r, reorder_level: e.target.value } : r)),
                               )
                             }
-                            className="h-8 w-20 rounded-md border border-slate-200 px-2 text-xs focus:border-brand-500 focus:outline-none disabled:bg-slate-100"
+                            className="h-8 w-20 px-2 text-xs"
                           />
                         </td>
                       </tr>
@@ -821,7 +721,7 @@ function QuickChip({ label, onClick }: { label: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+      className="h-7 rounded-md px-2 text-[13px] font-medium text-brand-600 hover:bg-brand-50"
     >
       {label}
     </button>

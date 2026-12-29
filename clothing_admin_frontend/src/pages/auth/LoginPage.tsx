@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { z } from "zod";
 
 import { useAuth } from "@/auth/AuthContext";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
 import { AuthLayout } from "./AuthLayout";
@@ -19,8 +20,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function LoginPage() {
-  const { status, login } = useAuth();
-  const navigate = useNavigate();
+  const { status, user, login } = useAuth();
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -32,14 +32,14 @@ export function LoginPage() {
 
   // Back to the page they were on, with its search and filters.
   const from = (location.state as { from?: Location } | null)?.from;
-  const next = from ? `${from.pathname}${from.search}` : "/app/dashboard";
+  // Otherwise the platform's people start among the shops, everybody else in their own.
+  const next = from ? `${from.pathname}${from.search}` : user?.is_platform_admin ? "/platform" : "/app/dashboard";
   if (status === "authenticated") return <Navigate to={next} replace />;
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
     try {
       await login(values);
-      navigate(next, { replace: true });
     } catch (err) {
       setServerError(friendlyErrorMessage(err));
     }
@@ -67,13 +67,13 @@ export function LoginPage() {
           </Alert>
         )}
         <Input label="Email" type="email" autoComplete="email" autoFocus required error={errors.email?.message} {...register("email")} />
-        <Input label="Password" type="password" autoComplete="current-password" required error={errors.password?.message} {...register("password")} />
-        <Button type="submit" loading={isSubmitting} className="mt-1 h-10 w-full">
-          Sign in
-        </Button>
-        <Link to="/forgot-password" className="text-sm text-brand-600 hover:underline">
+        <PasswordInput label="Password" autoComplete="current-password" required error={errors.password?.message} {...register("password")} />
+        <Link to="/forgot-password" className="-mt-1 self-end text-sm text-brand-600 hover:underline">
           Forgot password?
         </Link>
+        <Button type="submit" loading={isSubmitting} className="w-full">
+          Sign in
+        </Button>
       </form>
     </AuthLayout>
   );

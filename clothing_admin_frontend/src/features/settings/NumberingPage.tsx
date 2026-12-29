@@ -18,19 +18,19 @@ import { friendlyErrorMessage } from "@/utils/apiError";
  * never renumber or collide with an already-issued number (Development
  * Rule 78). */
 const DOCUMENT_TYPES: { type: string; label: string; defaultPrefix: string }[] = [
-  { type: "sales_order", label: "Sales Order", defaultPrefix: "SO" },
-  { type: "sales_fulfillment", label: "Sales Fulfillment", defaultPrefix: "FUL" },
-  { type: "purchase_order", label: "Purchase Order", defaultPrefix: "PO" },
-  { type: "goods_receipt", label: "Goods Receipt", defaultPrefix: "GR" },
-  { type: "sales_return", label: "Sales Return", defaultPrefix: "RET" },
+  { type: "sales_order", label: "Sales order", defaultPrefix: "SO" },
+  { type: "sales_fulfillment", label: "Taken from the stock", defaultPrefix: "FUL" },
+  { type: "purchase_order", label: "Purchase order", defaultPrefix: "PO" },
+  { type: "goods_receipt", label: "Delivery from a supplier", defaultPrefix: "GR" },
+  { type: "sales_return", label: "Return", defaultPrefix: "RET" },
   { type: "expense", label: "Expense", defaultPrefix: "EXP" },
-  { type: "customer", label: "Customer Number", defaultPrefix: "CUS" },
+  { type: "customer", label: "Customer", defaultPrefix: "CUS" },
   { type: "payment", label: "Payment", defaultPrefix: "PAY" },
-  { type: "payment_transaction", label: "Payment Transaction", defaultPrefix: "TXN" },
-  { type: "refund_transaction", label: "Refund Transaction", defaultPrefix: "REF" },
-  { type: "journal_entry", label: "Journal Entry", defaultPrefix: "JE" },
-  { type: "employee", label: "Employee Number", defaultPrefix: "EMP" },
-  { type: "loyalty_account", label: "Loyalty Account", defaultPrefix: "LOY" },
+  { type: "payment_transaction", label: "One payment", defaultPrefix: "TXN" },
+  { type: "refund_transaction", label: "Money given back", defaultPrefix: "REF" },
+  { type: "journal_entry", label: "Journal entry", defaultPrefix: "JE" },
+  { type: "employee", label: "Employee", defaultPrefix: "EMP" },
+  { type: "loyalty_account", label: "Loyalty member", defaultPrefix: "LOY" },
 ];
 
 export function NumberingPage() {
@@ -49,25 +49,20 @@ export function NumberingPage() {
         delete next[variables.document_type];
         return next;
       });
-      push({ variant: "success", title: "Prefix updated" });
+      push({ variant: "success", title: "Saved" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't update prefix", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Not saved", description: friendlyErrorMessage(err) }),
   });
 
   if (isLoading) return <FullPageSpinner />;
-  if (isError) return <Alert variant="danger">Couldn't load numbering settings.</Alert>;
+  if (isError) return <Alert variant="danger">This didn't load.</Alert>;
 
   const currentPrefix = (type: string, fallback: string) => data?.find((r) => r.document_type === type)?.prefix ?? fallback;
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert variant="info" title="Safe to change anytime">
-        Changing a prefix never renumbers or collides with a document already issued -- the counter behind it is
-        independent of the prefix text.
-      </Alert>
-
       <Card>
-        <CardHeader title="Document Number Prefixes" />
+        <CardHeader title="How numbers begin" description="A sales order is SO-2026-000001. Change the letters whenever you like: what already has a number keeps it." />
         <CardBody className="flex flex-col divide-y divide-slate-100">
           {DOCUMENT_TYPES.map(({ type, label, defaultPrefix }) => {
             const current = currentPrefix(type, defaultPrefix);
@@ -80,12 +75,13 @@ export function NumberingPage() {
                   <Input
                     value={value}
                     maxLength={10}
-                    className="w-28"
+                    aria-label={`Letters for ${label}`}
+                    className="w-24 font-mono"
                     onChange={(e) => setEdits((prev) => ({ ...prev, [type]: e.target.value.toUpperCase() }))}
                   />
                   <Button
                     size="sm"
-                    variant="outline"
+                    className={dirty ? "" : "invisible"}
                     disabled={!dirty || !value}
                     loading={mutation.isPending}
                     onClick={() => mutation.mutate({ document_type: type, prefix: value })}

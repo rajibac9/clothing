@@ -10,6 +10,8 @@ export interface SalesReturnLine {
   sales_order_line_id: number;
   product_name: string;
   sku: string;
+  options?: string;
+  image_url?: string | null;
   reason_id: string;
   reason_name: string;
   quantity: string;

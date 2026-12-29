@@ -34,7 +34,7 @@ describe("<RequirePermission>", () => {
     expect(screen.queryByText("Employee List")).not.toBeInTheDocument();
     // AccessDenied's own heading -- asserting the fail-closed path
     // actually renders something, not just that it hides the content.
-    expect(screen.getByText(/access denied|don't have permission|403/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn't open to you/i)).toBeInTheDocument();
   });
 
   it("passes when the tenant holds ANY code in an array of alternatives", () => {
@@ -49,7 +49,7 @@ describe("<RequirePermission>", () => {
     mockUseTenant.mockReturnValue({ status: "loading", permissions: [] });
     renderWithRouter(<RequirePermission code="employees.employee.view">Employee List</RequirePermission>);
     expect(screen.queryByText("Employee List")).not.toBeInTheDocument();
-    expect(screen.queryByText(/access denied/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/isn't open to you/i)).not.toBeInTheDocument();
   });
 
   it("never grants access merely because an unrecognized code was checked", () => {

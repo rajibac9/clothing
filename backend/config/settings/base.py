@@ -99,6 +99,7 @@ LOCAL_APPS = [
     "apps.settings",
     "apps.storefront",
     "apps.shipping",
+    "apps.platform_admin",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -386,6 +387,7 @@ AUTH_EMAIL_VERIFICATION_TOKEN_TIMEOUT = env.int(
 AUTH_PASSWORD_RESET_TOKEN_TIMEOUT = env.int(
     "AUTH_PASSWORD_RESET_TOKEN_TIMEOUT", default=60 * 60  # 1 hour — shorter than verification: this one grants account takeover
 )
+AUTH_INVITE_TOKEN_TIMEOUT = env.int("AUTH_INVITE_TOKEN_TIMEOUT", default=60 * 60 * 24 * 7)  # a new shop's owner choosing the first password
 
 # -----------------------------------------------------------------------
 # Email
@@ -463,7 +465,7 @@ LOGGING = {
         },
         "file": {
             "level": LOG_LEVEL,
-            "class": "logging.handlers.RotatingFileHandler",
+            "class": "common.log_files.SharedRotatingFileHandler",
             "filename": LOG_DIR / "django.log",
             "maxBytes": 10 * 1024 * 1024,  # 10 MB
             "backupCount": 5,

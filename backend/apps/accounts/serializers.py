@@ -18,14 +18,16 @@ class UserSerializer(serializers.ModelSerializer):
     """The authenticated user's own safe profile — used by /me, and
     embedded in the login/register response. Never includes password,
     is_staff, is_superuser, or status: this is a profile, not an
-    authorization payload."""
+    authorization payload. `is_platform_admin` only tells the app which
+    screens to open with; the server checks every request itself."""
 
     id = serializers.UUIDField(source="public_id", read_only=True)
     email_verified = serializers.BooleanField(source="is_email_verified", read_only=True)
+    is_platform_admin = serializers.BooleanField(source="is_superuser", read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "email", "first_name", "last_name", "phone", "email_verified", "created_at"]
+        fields = ["id", "email", "first_name", "last_name", "phone", "email_verified", "is_platform_admin", "created_at"]
         read_only_fields = fields
 
 

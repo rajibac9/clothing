@@ -97,18 +97,26 @@ export function ExpenseFormPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <PageHeader title={isEdit ? "Edit Expense" : "New Expense"} breadcrumbs={[{ label: "Expenses", to: "/app/expenses" }, { label: isEdit ? "Edit" : "New" }]} />
+      <PageHeader title={isEdit ? "Edit expense" : "New expense"} breadcrumbs={[{ label: "Expenses", to: "/app/expenses" }, { label: isEdit ? "Edit" : "New" }]} />
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Details" />
+          <CardHeader title="How much" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Category" required placeholder="Select category" options={categoryOptions} error={errors.category_id?.message} {...register("category_id")} />
-            <Select label="Payee" placeholder="No payee" options={payeeOptions} {...register("payee_id")} />
+            <Input label="Amount without VAT" type="number" step="0.01" required error={errors.subtotal?.message} {...register("subtotal")} />
+            <Input label="VAT on it" type="number" step="0.01" {...register("tax_amount")} />
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="What for" />
+          <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Category" required placeholder="Rent, wages, packing" options={categoryOptions} error={errors.category_id?.message} {...register("category_id")} />
+            <Select label="Paid to" placeholder="Not said" options={payeeOptions} {...register("payee_id")} />
             <Select label="Branch" placeholder="No branch" options={branchOptions} {...register("branch_id")} />
             <Select label="Warehouse" placeholder="No warehouse" options={warehouseOptions} {...register("warehouse_id")} />
-            <Input label="Expense Date" type="date" required error={errors.expense_date?.message} {...register("expense_date")} />
-            <Input label="Reference Number" {...register("reference_number")} />
+            <Input label="Date" type="date" required error={errors.expense_date?.message} {...register("expense_date")} />
+            <Input label="Bill number" {...register("reference_number")} />
             <div className="sm:col-span-2">
               <Input label="Description" {...register("description")} />
             </div>
@@ -116,17 +124,9 @@ export function ExpenseFormPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Amount" />
-          <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Subtotal" type="number" step="0.01" required error={errors.subtotal?.message} {...register("subtotal")} />
-            <Input label="Tax Amount" type="number" step="0.01" {...register("tax_amount")} />
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="Notes" />
+          <CardHeader title="Note" />
           <CardBody>
-            <Textarea label="Notes" {...register("notes")} />
+            <Textarea aria-label="Note" {...register("notes")} />
           </CardBody>
         </Card>
 
@@ -134,7 +134,7 @@ export function ExpenseFormPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save Changes" : "Create Expense"}</Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>{isEdit ? "Save" : "Create expense"}</Button>
         </div>
       </form>
     </div>

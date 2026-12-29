@@ -182,7 +182,10 @@ def inventory_turnover(*, tenant, period, warehouse=None, branch=None):
 
 
 def stock_movement_report(*, tenant, period, product=None, warehouse=None):
-    qs = StockMovement.objects.filter(tenant=tenant, occurred_at__gte=period.start_at, occurred_at__lt=period.end_at).select_related(
+    # Promising a piece to an order, or letting it go, moves nothing off the shelf.
+    qs = StockMovement.objects.filter(
+        tenant=tenant, occurred_at__gte=period.start_at, occurred_at__lt=period.end_at, movement_type__in=StockMovementType.on_hand_types()
+    ).select_related(
         "item__product", "item__variant", "warehouse"
     ).order_by("occurred_at")
     if product is not None:
@@ -193,8 +196,10 @@ def stock_movement_report(*, tenant, period, product=None, warehouse=None):
     rows = []
     for movement in qs:
         rows.append({
-            "date": movement.occurred_at, "product_id": movement.item.product.public_id, "sku": movement.item.sku,
-            "warehouse_id": movement.warehouse.public_id, "movement_type": movement.movement_type,
+            "date": movement.occurred_at, "product_id": movement.item.product.public_id,
+            "product_name": movement.item.display_name, "sku": movement.item.sku,
+            "warehouse_id": movement.warehouse.public_id, "warehouse_name": movement.warehouse.name,
+            "movement_type": movement.movement_type,
             "quantity_in": movement.quantity if movement.quantity > 0 else Decimal("0"),
             "quantity_out": -movement.quantity if movement.quantity < 0 else Decimal("0"),
             "reference": f"{movement.reference_type}:{movement.reference_id}" if movement.reference_type else "",

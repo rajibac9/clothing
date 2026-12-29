@@ -18,6 +18,7 @@ from rest_framework.response import Response
 
 from common.mixins import SuccessEnvelopeMixin
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
@@ -36,7 +37,7 @@ class StockTransferViewSet(
     viewsets.GenericViewSet,
 ):
     queryset = StockTransfer.objects.select_related("source_warehouse", "destination_warehouse", "requested_by").prefetch_related(
-        "lines__item__product", "lines__item__variant"
+        *piece_prefetch("lines", "item")
     )
     lookup_field = "public_id"
     lookup_value_regex = "[0-9a-fA-F-]{36}"

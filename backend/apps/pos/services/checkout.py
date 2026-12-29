@@ -73,10 +73,15 @@ logger = logging.getLogger("erpfornepal.pos")
 
 
 @transaction.atomic
-def checkout_pos_cart(*, cart, actor, tenders=None, coupon_code=None):
+def checkout_pos_cart(*, cart, actor, tenders=None, coupon_code=None, tender_type=None):
     cart = POSCart.objects.select_for_update().get(pk=cart.pk)
     if cart.status != POSCartStatus.DRAFT:
         raise ApplicationError(f"Cannot check out a cart in status '{cart.status}'.")
+
+    # How they paid, said at the moment they pay: the cart itself says cash
+    # until somebody tells it otherwise, and the drawer is counted by it.
+    if tender_type:
+        cart.tender_type = tender_type
 
     items = list(cart.items.select_related("product", "variant").all())
     if not items:
@@ -167,7 +172,7 @@ def checkout_pos_cart(*, cart, actor, tenders=None, coupon_code=None):
     cart.status = POSCartStatus.COMPLETED
     cart.sales_order = sales_order
     cart.completed_at = timezone.now()
-    cart.save(update_fields=["status", "sales_order", "completed_at", "updated_at"])
+    cart.save(update_fields=["status", "tender_type", "sales_order", "completed_at", "updated_at"])
 
     logger.info(
         "pos.cart_checked_out",

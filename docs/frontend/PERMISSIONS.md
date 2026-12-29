@@ -33,6 +33,14 @@ code here doesn't match what the backend actually returns, the guarded
 UI simply stays hidden (the safe failure direction), and the fix is to
 update this file to match the backend, never the reverse.
 
+## Platform admins
+
+`user.is_platform_admin` (from `/auth/me/` and the login) decides which area the
+app opens with, and nothing else. Inside a shop such a person gets every
+permission code from `/tenants/current/`, so pages need no special case. What
+only the platform may do (switch couriers, enter statements, pause a shop) lives
+in `/platform`, not behind a condition in a shop's page.
+
 ## The one hard rule
 
 **Frontend permissions are UX protection, not security** (spec section

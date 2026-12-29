@@ -13,6 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from common.mixins import SuccessEnvelopeMixin
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
@@ -26,7 +27,7 @@ class StockMovementViewSet(
 ):
     queryset = StockMovement.objects.select_related(
         "warehouse", "item", "item__product", "item__variant", "unit", "performed_by"
-    ).all()
+    ).prefetch_related(*piece_prefetch("item"))
     serializer_class = StockMovementSerializer
     lookup_field = "public_id"
     lookup_value_regex = "[0-9a-fA-F-]{36}"

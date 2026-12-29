@@ -1,574 +1,220 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Banknote,
-  Barcode,
-  CheckCircle2,
-  CreditCard,
-  ExternalLink,
-  Minus,
-  Package,
-  Plus,
-  Printer,
-  Receipt,
-  Search,
-  ShoppingCart,
-  Smartphone,
-  Trash2,
-} from "lucide-react";
+import { Check, Minus, Plus, Printer, Receipt, Shirt, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { documentsApi } from "@/api/services/documents";
 import { posApi } from "@/api/services/pos";
 import { useTenant } from "@/app/providers/TenantProvider";
-import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Can } from "@/permissions/Can";
-import type { POSCart, POSSession } from "@/types/pos";
+import type { POSCart, POSCartItem, POSProductLookup, POSSession } from "@/types/pos";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatMoney, resolveMediaUrl } from "@/utils/format";
+import { formatMoney } from "@/utils/format";
+import { CounterPieces } from "./CounterPieces";
+import { PayDialog, WAYS_TO_PAY } from "./PayDialog";
+import { plainQuantity } from "./styles";
 
-interface CompletedSale {
-  salesOrderId: string;
-  orderNumber: string;
+interface FinishedSale {
+  orderId: string;
+  number: string;
   total: string;
-  tenderType: string;
-  cashReceived: number | null;
-  changeDue: number | null;
-  itemCount: number;
+  way: string;
+  change: number | null;
+  pieces: number;
 }
 
-const TENDER_OPTIONS = [
-  { value: "cash", label: "Cash", hint: "Notes & change", icon: Banknote },
-  { value: "card", label: "Card", hint: "Debit / Credit", icon: CreditCard },
-  { value: "mobile_wallet", label: "QR / Wallet", hint: "eSewa, Khalti, Fonepay", icon: Smartphone },
-] as const;
+type Paper = "sales_receipt" | "sales_invoice";
 
-function cleanQty(qty: string | number): string {
-  const n = Number(qty);
-  if (!Number.isFinite(n)) return String(qty);
-  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, "");
-}
+const count = (items: POSCartItem[]) => items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
+const pieces = (n: number) => `${plainQuantity(n)} ${n === 1 ? "piece" : "pieces"}`;
 
+/** The counter: pieces on the left, this sale on the right. */
 export function POSTerminal({ session }: { session: POSSession }) {
   const navigate = useNavigate();
   const { tenant } = useTenant();
   const queryClient = useQueryClient();
   const { push } = useToast();
   const currency = tenant?.currency ?? "NPR";
+  const money = (amount: string) => formatMoney(amount, currency);
 
-  const [query, setQuery] = useState("");
-  const debounced = useDebouncedValue(query, 200);
   const [cart, setCart] = useState<POSCart | null>(null);
-  const [payOpen, setPayOpen] = useState(false);
-  const [tenderType, setTenderType] = useState<string>("cash");
-  const [cashReceived, setCashReceived] = useState("");
-  const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
-  const [lastSale, setLastSale] = useState<CompletedSale | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [finished, setFinished] = useState<FinishedSale | null>(null);
+  const [last, setLast] = useState<FinishedSale | null>(null);
 
-  const { data: results, isFetching } = useQuery({
-    queryKey: ["pos-search", debounced],
-    queryFn: () => posApi.searchProducts(debounced),
-    enabled: debounced.length >= 1,
+  const registers = useQuery({ queryKey: ["pos-registers"], queryFn: posApi.listRegisters });
+  const warehouseId = registers.data?.find((r) => r.id === session.register_id)?.warehouse_id;
+
+  const add = useMutation({
+    mutationFn: async (piece: POSProductLookup) => {
+      const open = cart ?? (await posApi.createCart({ session_id: session.id }));
+      const same = open.items?.find((i) => i.product_id === piece.product_id && i.variant_id === piece.variant_id);
+      // The same shirt scanned twice is one line of two.
+      if (same) await posApi.updateItem(open.id, same.id, { quantity: String(Number(same.quantity) + 1) });
+      else await posApi.addItem(open.id, { product_id: piece.product_id, variant_id: piece.variant_id ?? undefined, quantity: "1" });
+      return posApi.getCart(open.id);
+    },
+    onSuccess: setCart,
+    onError: (err) => push({ variant: "error", title: "That was not added", description: friendlyErrorMessage(err) }),
   });
 
-  const ensureCartId = async (): Promise<string> => {
-    if (cart) return cart.id;
-    const created = await posApi.createCart({ session_id: session.id });
-    setCart(created);
-    return created.id;
-  };
-
-  const addProduct = useMutation({
-    mutationFn: async ({ productId, variantId }: { productId: string; variantId?: string | null }) => {
-      const cartId = await ensureCartId();
-      await posApi.addItem(cartId, {
-        product_id: productId,
-        variant_id: variantId ?? undefined,
-        quantity: "1",
-      });
-      return posApi.getCart(cartId);
+  const change = useMutation({
+    mutationFn: async ({ item, quantity }: { item: POSCartItem; quantity: number }) => {
+      if (quantity <= 0) await posApi.removeItem(cart!.id, item.id);
+      else await posApi.updateItem(cart!.id, item.id, { quantity: String(quantity) });
+      return posApi.getCart(cart!.id);
     },
-    onSuccess: (fresh) => {
-      setCart(fresh);
-      setQuery("");
-    },
-    onError: (err) => push({ variant: "error", title: "Couldn't add item", description: friendlyErrorMessage(err) }),
+    onSuccess: setCart,
+    onError: (err) => push({ variant: "error", title: "That was not changed", description: friendlyErrorMessage(err) }),
   });
 
-  const changeQty = useMutation({
-    mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
-      if (!cart) throw new Error("No active cart");
-      if (quantity <= 0) {
-        await posApi.removeItem(cart.id, itemId);
-      } else {
-        await posApi.updateItem(cart.id, itemId, { quantity: String(quantity) });
-      }
-      return posApi.getCart(cart.id);
-    },
-    onSuccess: (fresh) => setCart(fresh),
-    onError: (err) => push({ variant: "error", title: "Couldn't update cart", description: friendlyErrorMessage(err) }),
-  });
-
-  const printDocMutation = useMutation({
-    mutationFn: async ({ orderId, docType }: { orderId: string; docType: "sales_receipt" | "sales_invoice" }) => {
-      const doc = await documentsApi.generate(docType, orderId);
+  const print = useMutation({
+    mutationFn: async ({ orderId, paper }: { orderId: string; paper: Paper }) => {
+      const doc = await documentsApi.generate(paper, orderId);
       await documentsApi.openDocument(doc.id);
-      return docType;
     },
-    onSuccess: (docType) => {
-      push({
-        variant: "success",
-        title: docType === "sales_receipt" ? "Receipt opened for printing" : "A4 Invoice / Bill opened",
-      });
-    },
-    onError: (err) =>
-      push({ variant: "error", title: "Couldn't generate bill", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "The bill was not made", description: friendlyErrorMessage(err) }),
   });
+  const printing = (paper: Paper) => print.isPending && print.variables?.paper === paper;
 
   const checkout = useMutation({
-    mutationFn: () => posApi.checkout(cart!.id, tenderType),
-    onSuccess: (checkedOutCart) => {
-      const totalNum = Number(checkedOutCart.totals?.total ?? cart?.totals.total ?? 0);
-      const receivedNum = tenderType === "cash" && cashReceived ? Number(cashReceived) : null;
-      const changeNum = receivedNum !== null && receivedNum >= totalNum ? receivedNum - totalNum : null;
-      const pieces = (cart?.items ?? []).reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
-
-      if (checkedOutCart.sales_order_id) {
-        const saleInfo: CompletedSale = {
-          salesOrderId: checkedOutCart.sales_order_id,
-          orderNumber: checkedOutCart.order_number ?? "Sale",
-          total: checkedOutCart.totals?.total ?? cart?.totals.total ?? "0",
-          tenderType,
-          cashReceived: receivedNum,
-          changeDue: changeNum,
-          itemCount: pieces,
+    mutationFn: async ({ way, received }: { way: string; received: number | null }) => ({ paid: await posApi.checkout(cart!.id, way), way, received }),
+    onSuccess: ({ paid, way, received }) => {
+      const total = paid.totals?.total ?? cart!.totals.total;
+      if (paid.sales_order_id) {
+        const sale: FinishedSale = {
+          orderId: paid.sales_order_id,
+          number: paid.order_number ?? "",
+          total,
+          way: WAYS_TO_PAY.find((w) => w.value === way)?.label ?? way,
+          change: received === null ? null : received - Number(total),
+          pieces: count(cart!.items),
         };
-        setCompletedSale(saleInfo);
-        setLastSale(saleInfo);
-      } else {
-        push({ variant: "success", title: "Sale completed" });
-      }
-
+        setFinished(sale);
+        setLast(sale);
+      } else push({ variant: "success", title: "Sale finished" });
       setCart(null);
-      setPayOpen(false);
-      setCashReceived("");
-      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      void queryClient.invalidateQueries({ queryKey: ["sales-orders"] });
+      setPaying(false);
+      for (const key of ["dashboard", "sales-orders", "pos-search"]) void queryClient.invalidateQueries({ queryKey: [key] });
     },
-    onError: (err) => push({ variant: "error", title: "Payment failed", description: friendlyErrorMessage(err) }),
   });
 
   const items = cart?.items ?? [];
-  const totalPieces = items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
-  const cartTotalNum = Number(cart?.totals.total ?? 0);
-  const cashReceivedNum = Number(cashReceived);
-  const liveChange =
-    tenderType === "cash" && cashReceived !== "" && Number.isFinite(cashReceivedNum)
-      ? cashReceivedNum - cartTotalNum
-      : null;
-
-  const openPayModal = () => {
-    setTenderType("cash");
-    setCashReceived("");
-    setPayOpen(true);
+  const total = cart?.totals.total ?? "0";
+  const busy = add.isPending || change.isPending;
+  const pay = () => {
+    checkout.reset();
+    setPaying(true);
   };
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      {/* Top Counter Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-surface px-4 py-2.5 ">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-            <span className="h-2 w-2 rounded-full bg-success-500" />
-            {session.register_name}
-          </span>
-          <span className="text-slate-300">•</span>
-          <span className="text-slate-500">Cashier: {session.cashier_email}</span>
-        </div>
+    <div className="flex h-full flex-col gap-4 pb-20 lg:flex-row lg:gap-5 lg:pb-0">
+      <CounterPieces warehouseId={warehouseId} currency={currency} busy={busy} onPick={(piece) => add.mutate(piece)} />
 
-        <div className="flex items-center gap-2">
-          {lastSale && (
+      <section aria-label="This sale" className="flex w-full shrink-0 flex-col rounded-xl border border-slate-200 bg-surface shadow-card lg:w-[23rem] xl:w-[25rem]">
+        <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+          <div className="min-w-0">
+            <h2 className="wide text-lg leading-tight font-semibold text-slate-900">This sale</h2>
+            <p className="mt-0.5 truncate text-[13px] text-slate-500" title={session.cashier_email}>
+              {session.register_name}
+            </p>
+          </div>
+          {last && (
             <Can code={PERMISSIONS.document.generate}>
-              <Button
-                size="sm"
-                variant="outline"
-                loading={
-                  printDocMutation.isPending &&
-                  printDocMutation.variables?.orderId === lastSale.salesOrderId &&
-                  printDocMutation.variables?.docType === "sales_receipt"
-                }
-                onClick={() =>
-                  printDocMutation.mutate({ orderId: lastSale.salesOrderId, docType: "sales_receipt" })
-                }
-              >
-                <Receipt className="h-3.5 w-3.5 text-brand-600" /> Reprint Last ({lastSale.orderNumber})
+              <Button size="sm" variant="ghost" title={`Print the bill of ${last.number} again`} loading={!finished && printing("sales_receipt")} onClick={() => print.mutate({ orderId: last.orderId, paper: "sales_receipt" })}>
+                <Receipt className="h-4 w-4" /> Last bill
               </Button>
             </Can>
           )}
-        </div>
-      </div>
+        </header>
 
-      {/* Main Split Workspace */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-        {/* LEFT: Product Search & Grid */}
-        <div className="flex flex-1 flex-col gap-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && results && results[0]) {
-                  addProduct.mutate({
-                    productId: results[0].product_id,
-                    variantId: results[0].variant_id,
-                  });
-                }
-              }}
-              placeholder="Scan hangtag barcode or search style name, size, color, SKU..."
-              className="h-12 w-full rounded-xl border border-slate-200 bg-surface pl-10 pr-24 text-sm  focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            />
-            <span className="pointer-events-none absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
-              <Barcode className="h-3.5 w-3.5" /> Scan Ready
-            </span>
-          </div>
-
-          <div className="grid flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4">
-            {(results ?? []).map((p) => {
-              const stock = Number(p.available_quantity);
-              const isOut = !p.is_active || stock <= 0;
-              return (
-                <button
-                  key={p.variant_id ?? p.product_id}
-                  type="button"
-                  onClick={() => addProduct.mutate({ productId: p.product_id, variantId: p.variant_id })}
-                  disabled={isOut || addProduct.isPending}
-                  className="group flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-surface p-3 text-left  transition-all hover:border-brand-400 hover: disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {p.image_url ? (
-                    <img
-                      src={resolveMediaUrl(p.image_url)}
-                      alt={p.display_name}
-                      className="mb-1.5 aspect-square w-full rounded-lg bg-slate-100 object-cover transition-transform group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="mb-1.5 flex aspect-square w-full items-center justify-center rounded-lg bg-slate-50">
-                      <Package className="h-7 w-7 text-slate-300" />
-                    </div>
-                  )}
-                  <span className="line-clamp-2 text-sm font-semibold text-slate-900">{p.display_name}</span>
-                  <span className="font-mono text-[11px] text-slate-400">{p.sku}</span>
-                  <div className="mt-auto flex w-full items-center justify-between pt-1.5">
-                    <span className="text-sm font-bold text-brand-600">{formatMoney(p.unit_price, currency)}</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        stock <= 0
-                          ? "bg-danger-50 text-danger-700"
-                          : stock <= 3
-                            ? "bg-warning-50 text-warning-700"
-                            : "bg-success-50 text-success-700"
-                      }`}
-                    >
-                      {stock <= 0 ? "Out" : `${cleanQty(stock)} left`}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-
-            {debounced.length === 0 && (
-              <div className="col-span-full flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-16 text-center">
-                <Barcode className="h-9 w-9 text-slate-300" />
-                <p className="mt-2.5 text-sm font-semibold text-slate-700">Ready to ring up a sale</p>
-                <p className="mt-1 max-w-xs text-xs text-slate-400">
-                  Scan a clothing barcode hangtag or type any style name / SKU above to add items to the counter cart.
-                </p>
-              </div>
-            )}
-
-            {debounced.length >= 1 && !isFetching && (results ?? []).length === 0 && (
-              <div className="col-span-full">
-                <EmptyState title="No matching styles found" description="Try a different name, SKU, or barcode." />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT: Counter Cart */}
-        <div className="flex w-full flex-col rounded-xl border border-slate-200 bg-surface  lg:w-96">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <ShoppingCart className="h-4 w-4 text-brand-600" />
-              <h2 className="text-sm font-semibold text-slate-900">Counter Cart</h2>
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-100">
+          {!items.length ? (
+            <div className="flex h-full min-h-48 flex-col items-center justify-center gap-3 px-8 py-10 text-center">
+              <span aria-hidden className="flex h-14 w-20 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400">
+                <Shirt className="h-6 w-6" strokeWidth={1.5} />
+              </span>
+              <p className="text-sm text-slate-500">Scan a tag or tap a piece to start.</p>
             </div>
-            {items.length > 0 && (
-              <Badge status="info">
-                {totalPieces} pc{totalPieces === 1 ? "" : "s"}
-              </Badge>
-            )}
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-3">
-            {items.length === 0 ? (
-              <EmptyState title="Cart is empty" description="Scan a hangtag or click a style to add it." />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {items.map((item) => {
-                  const lineAmount = Number(item.effective_unit_price) * Number(item.quantity);
-                  return (
-                    <li
-                      key={item.id}
-                      className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-slate-900">{item.product_name}</p>
-                          <p className="text-xs text-slate-400">
-                            {formatMoney(item.effective_unit_price, currency)} each
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-sm font-semibold text-slate-900">
-                          {formatMoney(String(lineAmount), currency)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center rounded-lg border border-slate-200 bg-surface">
-                          <button aria-label="One less" title="One less"
-                            type="button"
-                            onClick={() => changeQty.mutate({ itemId: item.id, quantity: Number(item.quantity) - 1 })}
-                            className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-8 text-center text-xs font-semibold text-slate-900">
-                            {cleanQty(item.quantity)}
-                          </span>
-                          <button aria-label="One more" title="One more"
-                            type="button"
-                            onClick={() => changeQty.mutate({ itemId: item.id, quantity: Number(item.quantity) + 1 })}
-                            className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          title="Remove item"
-                          onClick={() => changeQty.mutate({ itemId: item.id, quantity: 0 })}
-                          className="rounded p-1 text-slate-400 hover:bg-danger-50 hover:text-danger-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          <div className="border-t border-slate-100 bg-slate-50/50 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Subtotal ({totalPieces} pcs)</span>
-              <span className="font-medium text-slate-700">{formatMoney(cart?.totals.subtotal ?? "0", currency)}</span>
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between text-slate-900">
-              <span className="text-sm font-semibold">Total Payable</span>
-              <span className="text-xl font-bold">{formatMoney(cart?.totals.total ?? "0", currency)}</span>
-            </div>
-            <Button className="mt-3 w-full justify-center" size="lg" disabled={items.length === 0} onClick={openPayModal}>
-              Charge {items.length > 0 ? formatMoney(cart?.totals.total ?? "0", currency) : ""}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Payment Modal with Visual Tender Tiles & Cash Change Calculator */}
-      <Modal
-        open={payOpen}
-        onClose={() => setPayOpen(false)}
-        title="Complete Payment"
-        description="Choose payment method and confirm to complete the sale and print the bill."
-        size="md"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setPayOpen(false)} disabled={checkout.isPending}>
-              Cancel
-            </Button>
-            <Button loading={checkout.isPending} onClick={() => checkout.mutate()}>
-              <CheckCircle2 className="h-4 w-4" /> Complete Sale &amp; Bill
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          {checkout.isError && <Alert variant="danger">{friendlyErrorMessage(checkout.error)}</Alert>}
-
-          <div className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3.5 text-on-fill">
-            <div>
-              <p className="text-xs text-slate-400">Amount Due ({totalPieces} pcs)</p>
-              <p className="text-2xl font-bold">{formatMoney(cart?.totals.total ?? "0", currency)}</p>
-            </div>
-            <Badge status="info">{session.register_name}</Badge>
-          </div>
-
-          <div>
-            <p className="mb-2 text-xs font-semibold text-slate-500">Payment Method</p>
-            <div className="grid grid-cols-3 gap-2">
-              {TENDER_OPTIONS.map((opt) => {
-                const Icon = opt.icon;
-                const active = tenderType === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setTenderType(opt.value)}
-                    className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-all ${
-                      active
-                        ? "border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-600/20"
-                        : "border-slate-200 bg-surface text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    <span className="text-xs font-semibold">{opt.label}</span>
-                    <span className="text-[10px] text-slate-400">{opt.hint}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {tenderType === "cash" && (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <Input
-                label={`Cash Received (${currency}) — Optional`}
-                type="number"
-                min="0"
-                step="1"
-                placeholder={String(Math.ceil(cartTotalNum))}
-                value={cashReceived}
-                onChange={(e) => setCashReceived(e.target.value)}
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {[cartTotalNum, 500, 1000, 2000, 5000]
-                  .filter((v, i, arr) => v >= cartTotalNum && arr.indexOf(v) === i)
-                  .slice(0, 4)
-                  .map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setCashReceived(String(amt))}
-                      className="rounded-md border border-slate-200 bg-surface px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 hover:text-brand-700"
-                    >
-                      {amt === cartTotalNum ? "Exact" : formatMoney(String(amt), currency)}
-                    </button>
-                  ))}
-              </div>
-              {liveChange !== null && (
-                <div
-                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold ${
-                    liveChange >= 0 ? "bg-success-50 text-success-800" : "bg-warning-50 text-warning-800"
-                  }`}
-                >
-                  <span>{liveChange >= 0 ? "Change to Return" : "Short By"}</span>
-                  <span className="text-sm">{formatMoney(String(Math.abs(liveChange)), currency)}</span>
-                </div>
-              )}
-            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {items.map((item) => (
+                <CartLine key={item.id} item={item} money={money} busy={busy} onChange={(quantity) => change.mutate({ item, quantity })} />
+              ))}
+            </ul>
           )}
         </div>
-      </Modal>
 
-      {/* Sale Complete + 1-Click Bill / Receipt Printing Modal */}
+        <footer className="border-t border-slate-200 p-5">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="text-sm text-slate-500">{items.length ? pieces(count(items)) : "Total"}</span>
+            <span className="wide text-3xl leading-none font-semibold text-slate-900">{money(total)}</span>
+          </p>
+          <Button className="mt-4 hidden w-full lg:inline-flex" size="lg" disabled={!items.length || busy} onClick={pay}>
+            Take payment
+          </Button>
+        </footer>
+      </section>
+
+      {/* On a phone the sale is below the pieces: the total and the button stay in reach. */}
+      {items.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-slate-200 bg-raised px-4 py-3 shadow-pop lg:hidden">
+          <p className="leading-tight">
+            <span className="block text-[13px] text-slate-500">{pieces(count(items))}</span>
+            <span className="text-lg font-semibold text-slate-900">{money(total)}</span>
+          </p>
+          <Button size="lg" disabled={busy} onClick={pay}>
+            Take payment
+          </Button>
+        </div>
+      )}
+
+      {paying && cart && (
+        <PayDialog total={total} currency={currency} error={checkout.error} loading={checkout.isPending} onClose={() => setPaying(false)} onPay={(way, received) => checkout.mutate({ way, received })} />
+      )}
+
       <Modal
-        open={Boolean(completedSale)}
-        onClose={() => setCompletedSale(null)}
-        title="Sale Completed"
+        open={!!finished}
+        onClose={() => setFinished(null)}
+        title="Sale finished"
         size="md"
         footer={
-          <div className="flex w-full items-center justify-between">
-            {completedSale && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  const orderId = completedSale.salesOrderId;
-                  setCompletedSale(null);
-                  navigate(`/app/sales/${orderId}`);
-                }}
-              >
-                <ExternalLink className="h-3.5 w-3.5" /> View Order
-              </Button>
-            )}
-            <Button onClick={() => setCompletedSale(null)}>Start Next Sale</Button>
+          <div className="flex w-full items-center justify-between gap-2">
+            <Button variant="ghost" onClick={() => navigate(`/app/sales/${finished!.orderId}`)}>
+              Open the order
+            </Button>
+            <Button onClick={() => setFinished(null)}>Next sale</Button>
           </div>
         }
       >
-        {completedSale && (
-          <div className="flex flex-col items-center gap-4 py-2 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success-100 text-success-600">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-
+        {finished && (
+          <div className="flex flex-col gap-5">
             <div>
-              <p className="text-xs font-semibold text-slate-400">
-                Bill #{completedSale.orderNumber}
+              <p className="flex items-center gap-1.5 text-sm font-medium text-success-600">
+                <Check aria-hidden className="h-4 w-4" /> Paid, {finished.way.toLowerCase()}
               </p>
-              <p className="mt-1 text-3xl font-bold text-slate-900">
-                {formatMoney(completedSale.total, currency)}
+              <p className="wide mt-1 text-4xl leading-tight font-semibold text-slate-900">{money(finished.total)}</p>
+              <p className="mt-1 text-sm text-slate-500">
+                {finished.number} · {pieces(finished.pieces)}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {completedSale.itemCount} pc{completedSale.itemCount === 1 ? "" : "s"} • Paid via{" "}
-                <span className="font-medium capitalize text-slate-700">
-                  {completedSale.tenderType.replace(/_/g, " ")}
-                </span>
-              </p>
-              {completedSale.changeDue !== null && completedSale.changeDue > 0 && (
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1 text-xs font-semibold text-success-700">
-                  Change Returned: {formatMoney(String(completedSale.changeDue), currency)}
-                </div>
-              )}
             </div>
-
+            {finished.change !== null && finished.change > 0 && (
+              <p className="flex items-baseline justify-between rounded-lg bg-success-50 px-4 py-3">
+                <span className="text-sm text-slate-700">Give back</span>
+                <span className="wide text-2xl font-semibold text-success-700">{money(String(finished.change))}</span>
+              </p>
+            )}
             <Can code={PERMISSIONS.document.generate}>
-              <div className="mt-2 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Button
-                  size="lg"
-                  className="w-full justify-center"
-                  loading={
-                    printDocMutation.isPending &&
-                    printDocMutation.variables?.orderId === completedSale.salesOrderId &&
-                    printDocMutation.variables?.docType === "sales_receipt"
-                  }
-                  onClick={() =>
-                    printDocMutation.mutate({ orderId: completedSale.salesOrderId, docType: "sales_receipt" })
-                  }
-                >
-                  <Receipt className="h-4 w-4" /> Print Receipt (80mm)
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button size="lg" variant="outline" loading={printing("sales_receipt")} onClick={() => print.mutate({ orderId: finished.orderId, paper: "sales_receipt" })}>
+                  <Receipt className="h-4 w-4" /> Small bill (80 mm)
                 </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full justify-center"
-                  loading={
-                    printDocMutation.isPending &&
-                    printDocMutation.variables?.orderId === completedSale.salesOrderId &&
-                    printDocMutation.variables?.docType === "sales_invoice"
-                  }
-                  onClick={() =>
-                    printDocMutation.mutate({ orderId: completedSale.salesOrderId, docType: "sales_invoice" })
-                  }
-                >
-                  <Printer className="h-4 w-4" /> Print A4 Bill
+                <Button size="lg" variant="outline" loading={printing("sales_invoice")} onClick={() => print.mutate({ orderId: finished.orderId, paper: "sales_invoice" })}>
+                  <Printer className="h-4 w-4" /> Full page (A4)
                 </Button>
               </div>
             </Can>
@@ -576,5 +222,46 @@ export function POSTerminal({ session }: { session: POSSession }) {
         )}
       </Modal>
     </div>
+  );
+}
+
+function CartLine({ item, money, busy, onChange }: { item: POSCartItem; money: (amount: string) => string; busy: boolean; onChange: (quantity: number) => void }) {
+  const quantity = Number(item.quantity);
+  const options = item.display_name.startsWith(`${item.product_name} - `) ? item.display_name.slice(item.product_name.length + 3) : "";
+  return (
+    <li className="px-5 py-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm leading-snug font-medium text-slate-900">{item.product_name}</p>
+          <p className="mt-0.5 text-[13px] text-slate-500">
+            {options && <>{options} · </>}
+            {money(item.effective_unit_price)}
+          </p>
+        </div>
+        <p className="shrink-0 text-sm font-semibold text-slate-900">{money(String(Number(item.effective_unit_price) * quantity))}</p>
+      </div>
+      <div className="mt-2.5 flex items-center justify-between">
+        <div className="flex items-center rounded-lg border border-slate-300">
+          <Step label={`One less ${item.display_name}`} disabled={busy} onClick={() => onChange(quantity - 1)}>
+            <Minus className="h-4 w-4" />
+          </Step>
+          <span className="min-w-8 text-center text-sm font-semibold text-slate-900">{plainQuantity(item.quantity)}</span>
+          <Step label={`One more ${item.display_name}`} disabled={busy} onClick={() => onChange(quantity + 1)}>
+            <Plus className="h-4 w-4" />
+          </Step>
+        </div>
+        <Step label={`Remove ${item.display_name}`} disabled={busy} onClick={() => onChange(0)}>
+          <X className="h-4 w-4" />
+        </Step>
+      </div>
+    </li>
+  );
+}
+
+function Step({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
+      {children}
+    </button>
   );
 }

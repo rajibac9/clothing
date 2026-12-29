@@ -89,14 +89,14 @@ export function PromotionFormPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <PageHeader title="New Promotion" breadcrumbs={[{ label: "Promotions", to: "/app/promotions" }, { label: "New" }]} />
+      <PageHeader title="New promotion" description="Money off every order that fits. For a code shoppers type, add a coupon to it afterwards." breadcrumbs={[{ label: "Promotions", to: "/app/promotions" }, { label: "New" }]} />
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Details" />
+          <CardHeader title="Name" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Name" required error={errors.name?.message} {...register("name")} />
-            <Input label="Code" hint="Optional -- shown to customers if set" {...register("code")} />
+            <Input label="Name" placeholder="Tihar 10%" required error={errors.name?.message} {...register("name")} />
+            <Input label="Code" hint="You can leave this empty" {...register("code")} />
             <div className="sm:col-span-2">
               <Textarea label="Description" {...register("description")} />
             </div>
@@ -107,29 +107,29 @@ export function PromotionFormPage() {
           <CardHeader title="Discount" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select
-              label="Type"
+              label="How"
               options={[
-                { value: "percentage_discount", label: "Percentage Discount" },
-                { value: "fixed_amount_discount", label: "Fixed Amount Discount" },
+                { value: "percentage_discount", label: "A part of the price (%)" },
+                { value: "fixed_amount_discount", label: "An amount in rupees" },
               ]}
               {...register("promotion_type")}
             />
             {promotionType === "percentage_discount" ? (
-              <Input label="Percentage" type="number" step="0.01" required error={errors.percentage?.message} {...register("percentage")} />
+              <Input label="Percent off" type="number" step="0.01" required error={errors.percentage?.message} {...register("percentage")} />
             ) : (
-              <Input label="Fixed Amount" type="number" step="0.01" required error={errors.percentage?.message} {...register("fixed_amount")} />
+              <Input label="Rupees off" type="number" step="0.01" required error={errors.percentage?.message} {...register("fixed_amount")} />
             )}
-            <Input label="Minimum Order Amount" type="number" step="0.01" {...register("minimum_order_amount")} />
+            <Input label="Only for orders from" type="number" step="0.01" {...register("minimum_order_amount")} />
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Limits & Schedule" />
+          <CardHeader title="When, and how often" />
           <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Total Usage Limit" type="number" hint="Blank = unlimited" {...register("usage_limit")} />
-            <Input label="Usage Limit Per Customer" type="number" hint="Blank = unlimited" {...register("usage_limit_per_customer")} />
-            <Input label="Starts At" type="datetime-local" required error={errors.start_at?.message} {...register("start_at")} />
-            <Input label="Ends At" type="datetime-local" hint="Blank = no end date" {...register("end_at")} />
+            <Input label="Times it can be used" type="number" hint="Empty: as often as you like" {...register("usage_limit")} />
+            <Input label="Times for one customer" type="number" hint="Empty: as often as they like" {...register("usage_limit_per_customer")} />
+            <Input label="Starts" type="datetime-local" required error={errors.start_at?.message} {...register("start_at")} />
+            <Input label="Ends" type="datetime-local" hint="Empty: until you stop it" {...register("end_at")} />
           </CardBody>
         </Card>
 
@@ -137,7 +137,7 @@ export function PromotionFormPage() {
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>Create Promotion</Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>Create promotion</Button>
         </div>
       </form>
     </div>

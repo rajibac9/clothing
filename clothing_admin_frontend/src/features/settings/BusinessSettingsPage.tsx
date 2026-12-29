@@ -4,6 +4,7 @@ import { useState } from "react";
 import { settingsApi } from "@/api/services/settings";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Field";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
@@ -14,7 +15,7 @@ import { useSettingsSection } from "./useSettingsSection";
 import type { BusinessSettings } from "@/types/settings";
 
 export function BusinessSettingsPage() {
-  const { isLoading, isError, original, draft, set, isDirty, save, isSaving } = useSettingsSection<BusinessSettings>(
+  const { isLoading, isError, original, draft, set, isDirty, save, isSaving, undo } = useSettingsSection<BusinessSettings>(
     ["settings", "business"],
     settingsApi.business.get,
     settingsApi.business.update,
@@ -25,7 +26,7 @@ export function BusinessSettingsPage() {
   const { data: currencies } = useQuery({ queryKey: ["settings", "currencies"], queryFn: settingsApi.currencies.list });
 
   if (isLoading || !draft) return <FullPageSpinner />;
-  if (isError) return <Alert variant="danger">Couldn't load business settings.</Alert>;
+  if (isError) return <Alert variant="danger">This didn't load.</Alert>;
 
   const onSave = async () => {
     await save();
@@ -35,48 +36,44 @@ export function BusinessSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader title="Business Profile" description="Shown on invoices, receipts, and your storefronts." />
+        <CardHeader title="Your business" description="Shown on bills, receipts and your website." />
         <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Business Name" value={draft.name} onChange={(e) => set("name", e.target.value)} disabled />
-          <Input label="Display Name" value={draft.display_name} onChange={(e) => set("display_name", e.target.value)} />
-          <Input label="Support Email" type="email" value={draft.support_email} onChange={(e) => set("support_email", e.target.value)} />
-          <Input label="Alternate Phone" value={draft.alternate_phone} onChange={(e) => set("alternate_phone", e.target.value)} />
-          <Input label="Facebook URL" value={draft.facebook_url} onChange={(e) => set("facebook_url", e.target.value)} />
-          <Input label="Instagram URL" value={draft.instagram_url} onChange={(e) => set("instagram_url", e.target.value)} />
+          <Input label="Registered name" hint="This can't be changed here" value={draft.name} onChange={(e) => set("name", e.target.value)} disabled />
+          <Input label="Name shoppers see" value={draft.display_name} onChange={(e) => set("display_name", e.target.value)} />
+          <Input label="Email for customers" type="email" value={draft.support_email} onChange={(e) => set("support_email", e.target.value)} />
+          <Input label="Second phone" value={draft.alternate_phone} onChange={(e) => set("alternate_phone", e.target.value)} />
+          <Input label="Facebook page" value={draft.facebook_url} onChange={(e) => set("facebook_url", e.target.value)} />
+          <Input label="Instagram page" value={draft.instagram_url} onChange={(e) => set("instagram_url", e.target.value)} />
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Currency" description="The base currency your accounting and reports are recorded in." />
+        <CardHeader title="Currency" description="What your prices, bills and reports are in." />
         <CardBody className="flex flex-col gap-4">
           <Can
             code={PERMISSIONS.setting.manage}
             fallback={
               <Alert variant="info">
-                Current currency: <strong>{draft.currency}</strong>. Only a Store Owner can change the base currency.
+                It is <strong>{draft.currency}</strong>. Only the owner of the shop can change it.
               </Alert>
             }
           >
             <Select
-              label="Base Currency"
+              label="Currency"
               value={draft.currency}
               onChange={(e) => set("currency", e.target.value)}
               options={(currencies ?? []).map((c) => ({ value: c.code, label: `${c.code} - ${c.name}` }))}
             />
-            {draft.currency !== undefined && (
-              <Alert variant="warning" title="Changing this is restricted">
-                The base currency can only be changed before your first sale, purchase, or journal entry is recorded.
-              </Alert>
-            )}
+            <p className="text-[13px] text-slate-500">It can only be changed before the first sale or purchase.</p>
           </Can>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Display Format" />
+        <CardHeader title="Dates and numbers" />
         <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Select
-            label="Date Format"
+            label="Dates"
             value={draft.date_format ?? ""}
             onChange={(e) => set("date_format", e.target.value)}
             options={[
@@ -86,7 +83,7 @@ export function BusinessSettingsPage() {
             ]}
           />
           <Select
-            label="Time Format"
+            label="Time"
             value={draft.time_format ?? ""}
             onChange={(e) => set("time_format", e.target.value)}
             options={[
@@ -95,7 +92,7 @@ export function BusinessSettingsPage() {
             ]}
           />
           <Select
-            label="Number Format"
+            label="Numbers"
             value={draft.number_format ?? ""}
             onChange={(e) => set("number_format", e.target.value)}
             options={[
@@ -107,15 +104,7 @@ export function BusinessSettingsPage() {
         </CardBody>
       </Card>
 
-      <div className="flex justify-end">
-        <Button
-          disabled={!isDirty}
-          loading={isSaving}
-          onClick={() => (original && draft.currency !== original.currency ? setConfirmCurrency(true) : onSave())}
-        >
-          Save Changes
-        </Button>
-      </div>
+      <SaveBar show={isDirty} saving={isSaving} onSave={() => (original && draft.currency !== original.currency ? setConfirmCurrency(true) : void onSave())} onUndo={undo} />
 
       {confirmCurrency && (
         <ConfirmCurrencyChange
@@ -132,13 +121,13 @@ export function BusinessSettingsPage() {
 
 function ConfirmCurrencyChange({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   return (
-    <Alert variant="warning" title="Confirm changes">
+    <Alert variant="warning" title="Change the currency of the whole shop?">
       <div className="mt-2 flex gap-2">
         <Button size="sm" onClick={onConfirm}>
-          Save anyway
+          Yes, change it
         </Button>
         <Button size="sm" variant="outline" onClick={onCancel}>
-          Review again
+          No
         </Button>
       </div>
     </Alert>

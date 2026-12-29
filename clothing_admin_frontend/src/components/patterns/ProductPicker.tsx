@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Layers, Package, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useState } from "react";
 
 import { productsApi, variantsApi } from "@/api/services/products";
+import { Button } from "@/components/ui/Button";
 import { FieldWrapper } from "@/components/ui/Field";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { getColorSwatchStyle, isColorAttribute } from "@/features/products/colorSwatches";
+import { PieceName } from "./PieceName";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import type { Product } from "@/types/products";
-import { formatMoney, resolveMediaUrl } from "@/utils/format";
+import type { Product, ProductVariant } from "@/types/products";
+import { formatMoney } from "@/utils/format";
 
 export interface PickedProductOrVariant {
   id: string;
@@ -32,7 +35,7 @@ interface ProductPickerProps {
 /** A searchable product & variant picker backed by the real product/variant
  * endpoints. When a product with variants (Size/Color) is chosen, prompts
  * the user to pick the exact variant with color swatches and selling price. */
-export function ProductPicker({ label = "Product / Variant", value, onChange, error }: ProductPickerProps) {
+export function ProductPicker({ label = "Product", value, onChange, error }: ProductPickerProps) {
   const [query, setQuery] = useState("");
   const [pendingParent, setPendingParent] = useState<Product | null>(null);
   const debounced = useDebouncedValue(query, 250);
@@ -49,48 +52,29 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
     enabled: Boolean(pendingParent),
   });
 
-  if (value) {
-    const colorAttr = value.attributes?.find((a) => isColorAttribute(a.attribute_name));
-    const swatch = colorAttr ? getColorSwatchStyle(colorAttr.option_value) : null;
+  const choose = (product: Product, variant?: ProductVariant) => {
+    onChange({
+      id: product.id,
+      variant_id: variant?.id,
+      name: variant?.display_name ?? product.name,
+      sku: variant?.sku ?? product.sku,
+      selling_price: variant?.effective_selling_price || product.selling_price,
+      cost_price: variant?.effective_cost_price ?? product.cost_price,
+      image_url: variant?.primary_image?.image_url ?? product.primary_image?.image_url ?? null,
+      attributes: variant?.attributes.map((a) => ({ attribute_name: a.attribute_name, option_value: a.option_value })),
+    });
+    setPendingParent(null);
+    setQuery("");
+  };
 
+  if (value) {
     return (
       <FieldWrapper label={label} error={error}>
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50/40 px-3 py-2 text-sm">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {value.image_url ? (
-              <img
-                src={resolveMediaUrl(value.image_url)}
-                alt={value.name}
-                className="h-7 w-7 shrink-0 rounded object-cover"
-              />
-            ) : (
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-surface ring-1 ring-slate-200">
-                <Package className="h-3.5 w-3.5 text-slate-400" />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                {swatch && (
-                  <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${swatch.isLight ? "border border-slate-300" : ""}`}
-                    style={{ background: swatch.background }}
-                  />
-                )}
-                <span className="truncate font-medium text-slate-900">{value.name}</span>
-              </div>
-              {value.sku && <span className="font-mono text-[11px] text-slate-500">{value.sku}</span>}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPendingParent(null);
-              onChange(null);
-            }}
-            className="shrink-0 text-xs font-semibold text-brand-600 hover:underline"
-          >
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-300 px-3 py-2">
+          <PieceName name={value.name} sku={value.sku} image={value.image_url} />
+          <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
             Change
-          </button>
+          </Button>
         </div>
       </FieldWrapper>
     );
@@ -99,90 +83,40 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
   if (pendingParent) {
     const variants = (variantsQuery.data?.results ?? []).filter((v) => v.status === "active");
     return (
-      <FieldWrapper label={`${label} — Select Size / Color for "${pendingParent.name}"`} error={error}>
-        <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-3">
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-              <Layers className="h-3.5 w-3.5 text-brand-600" /> Choose Size &amp; Color:
-            </span>
-            <button
-              type="button"
-              onClick={() => setPendingParent(null)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
-            >
-              <ArrowLeft className="h-3 w-3" /> Back to search
-            </button>
+      <FieldWrapper label={label} error={error}>
+        <div className="rounded-lg border border-slate-300 p-3">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <PieceName name={pendingParent.name} options="Which one?" image={pendingParent.primary_image?.image_url} />
+            <Button type="button" size="sm" variant="ghost" onClick={() => setPendingParent(null)}>
+              <ArrowLeft className="h-3.5 w-3.5" /> Back
+            </Button>
           </div>
-          {variantsQuery.isLoading ? (
-            <p className="py-2 text-xs text-slate-500">Loading sizes &amp; colors...</p>
+          {!variantsQuery.data ? (
+            <Skeleton className="h-14" />
           ) : variants.length === 0 ? (
-            <div className="flex items-center justify-between text-xs text-slate-600">
-              <span>No active variants found on this style.</span>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange({
-                    id: pendingParent.id,
-                    name: pendingParent.name,
-                    sku: pendingParent.sku,
-                    selling_price: pendingParent.selling_price,
-                    cost_price: pendingParent.cost_price,
-                    image_url: pendingParent.primary_image?.image_url ?? null,
-                  });
-                  setPendingParent(null);
-                }}
-                className="font-semibold text-brand-600 hover:underline"
-              >
-                Use Base Style
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+              <span>None of its sizes is on sale now.</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => choose(pendingParent)}>
+                Add it without a size
+              </Button>
             </div>
           ) : (
-            <div className="grid max-h-52 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+            <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
               {variants.map((v) => {
-                const colorAttr = v.attributes.find(
-                  (a) => isColorAttribute(a.attribute_code) || isColorAttribute(a.attribute_name),
-                );
-                const swatch = colorAttr ? getColorSwatchStyle(colorAttr.option_value) : null;
+                const color = v.attributes.find((a) => isColorAttribute(a.attribute_code) || isColorAttribute(a.attribute_name));
+                const swatch = color ? getColorSwatchStyle(color.option_value) : null;
                 return (
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => {
-                      onChange({
-                        id: pendingParent.id,
-                        variant_id: v.id,
-                        name: v.display_name,
-                        sku: v.sku,
-                        selling_price: v.effective_selling_price || pendingParent.selling_price,
-                        cost_price: v.effective_cost_price ?? pendingParent.cost_price,
-                        image_url: v.primary_image?.image_url ?? pendingParent.primary_image?.image_url ?? null,
-                        attributes: v.attributes.map((a) => ({
-                          attribute_name: a.attribute_name,
-                          option_value: a.option_value,
-                        })),
-                      });
-                      setPendingParent(null);
-                      setQuery("");
-                    }}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/40"
+                    onClick={() => choose(pendingParent, v)}
+                    className="flex flex-col items-start gap-0.5 rounded-lg border border-slate-300 px-3 py-2 text-left transition-colors hover:border-brand-500 hover:bg-brand-50"
                   >
-                    <div className="flex min-w-0 items-center gap-2">
-                      {swatch && (
-                        <span
-                          className={`h-3 w-3 shrink-0 rounded-full ${swatch.isLight ? "border border-slate-300" : ""}`}
-                          style={{ background: swatch.background }}
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-slate-900">
-                          {v.attributes.map((a) => a.option_value).join(" / ") || v.display_name}
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-slate-400">{v.sku}</p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold text-slate-700">
-                      {formatMoney(v.effective_selling_price || pendingParent.selling_price)}
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                      {swatch && <span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-slate-300" style={{ background: swatch.background }} />}
+                      {v.attributes.map((a) => a.option_value).join(" / ") || "One size"}
                     </span>
+                    <span className="text-[13px] text-slate-500">{formatMoney(v.effective_selling_price || pendingParent.selling_price)}</span>
                   </button>
                 );
               })}
@@ -196,67 +130,22 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
   return (
     <FieldWrapper label={label} error={error}>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search style name, SKU, or scan barcode..."
-          className="h-10 w-full rounded-lg border border-slate-300 bg-surface pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-        />
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input type="text" aria-label={label} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or SKU..." className="h-10 w-full pr-3 pl-9" />
         {debounced.length >= 1 && (
-          <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-surface py-1 shadow-xl">
-            {isFetching && !(data?.results?.length) ? (
-              <p className="px-3 py-2 text-xs text-slate-400">Searching catalog...</p>
-            ) : !data?.results?.length ? (
-              <p className="px-3 py-2 text-xs text-slate-500">No active styles found for "{debounced}".</p>
+          <div className="absolute z-30 mt-1.5 max-h-96 w-full overflow-y-auto rounded-xl border border-slate-200 bg-raised p-1 shadow-pop">
+            {!data?.results.length ? (
+              <p className="px-3 py-2.5 text-sm text-slate-500">{isFetching ? "Looking..." : `Nothing on sale matches “${debounced}”.`}</p>
             ) : (
               data.results.map((p) => (
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => {
-                    if (p.has_variants) {
-                      setPendingParent(p);
-                    } else {
-                      onChange({
-                        id: p.id,
-                        name: p.name,
-                        sku: p.sku,
-                        selling_price: p.selling_price,
-                        cost_price: p.cost_price,
-                        image_url: p.primary_image?.image_url ?? null,
-                      });
-                      setQuery("");
-                    }
-                  }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-slate-50"
+                  onClick={() => (p.has_variants ? setPendingParent(p) : choose(p))}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-slate-100"
                 >
-                  {p.primary_image ? (
-                    <img
-                      src={resolveMediaUrl(p.primary_image.image_url)}
-                      alt={p.name}
-                      className="h-9 w-9 shrink-0 rounded-md border border-slate-200 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100">
-                      <Package className="h-4 w-4 text-slate-400" />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
-                      {p.has_variants && (
-                        <span className="shrink-0 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
-                          Size / Color
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate font-mono text-xs text-slate-400">{p.sku}</p>
-                  </div>
-                  <span className="shrink-0 text-xs font-semibold text-slate-700">
-                    {formatMoney(p.selling_price)}
-                  </span>
+                  <PieceName name={p.name} options={p.has_variants ? "Sizes and colors" : undefined} sku={p.sku} image={p.primary_image?.image_url} />
+                  <span className="shrink-0 text-sm font-medium text-slate-700">{formatMoney(p.selling_price)}</span>
                 </button>
               ))
             )}

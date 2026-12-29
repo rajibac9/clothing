@@ -94,7 +94,7 @@ export const PERMISSIONS = {
     export: "inventory.stock.export",
   },
   inventoryTransfer: { view: "inventory.transfer.view", create: "inventory.transfer.create", approve: "inventory.transfer.approve" },
-  inventoryCount: { view: "inventory.count.view", create: "inventory.count.create" },
+  inventoryCount: { view: "inventory.count.view", create: "inventory.count.create", finalize: "inventory.count.finalize" },
   inventorySettings: { manage: "inventory.settings.manage" },
   supplier: { view: "suppliers.supplier.view", create: "suppliers.supplier.create", update: "suppliers.supplier.update", delete: "suppliers.supplier.delete" },
   supplierContact: { view: "suppliers.contact.view", create: "suppliers.contact.create", update: "suppliers.contact.update", delete: "suppliers.contact.delete" },

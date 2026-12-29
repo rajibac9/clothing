@@ -1,6 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { ListParams, PaginatedResponse, SuccessEnvelope } from "@/types/api";
-import type { OnlineOrder, ShopRow, WebsiteChoices, WebsiteSettings } from "@/types/website";
+import type { OnlineOrder, WebsiteChoices, WebsiteSettings } from "@/types/website";
 
 export const websiteApi = {
   async get(): Promise<WebsiteSettings> {
@@ -36,9 +36,3 @@ export const onlineOrdersApi = {
 };
 
 /** Platform administrators only; the backend refuses everyone else. */
-export const shopsApi = {
-  async list(params?: ListParams): Promise<PaginatedResponse<ShopRow>> {
-    const res = await apiClient.get<PaginatedResponse<ShopRow>>("/shops/", { params });
-    return res.data;
-  },
-};

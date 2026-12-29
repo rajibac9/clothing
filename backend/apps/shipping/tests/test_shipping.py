@@ -399,10 +399,10 @@ class CourierTests(ShippingCase):
 
     def test_the_platform_picks_the_pickup_address_from_their_list(self):
         admin = User.objects.create_superuser(email="platform@example.com", password="x-long-password-1")
-        self.assertEqual(self.call("get", "couriers/pickndrop/addresses/").status_code, 403)
-        listed = self.call("get", "couriers/pickndrop/addresses/", user=admin).data["data"]["addresses"]
+        self.assertEqual(self.call("get", "platform/couriers/pickndrop/addresses/").status_code, 403)
+        listed = self.call("get", "platform/couriers/pickndrop/addresses/", user=admin).data["data"]["addresses"]
         self.assertEqual(listed, ["Jhamsikhel", "Kalo Dhaago, Jhamsikhel Road", "Patan"])
-        self.assertEqual(self.call("get", "couriers/ncm/addresses/", user=admin).data["data"]["addresses"], [])
+        self.assertEqual(self.call("get", "platform/couriers/ncm/addresses/", user=admin).data["data"]["addresses"], [])
         self.assertSays(self.call("patch", "couriers/pickndrop/", {"pickup_address": "Patan"}), 400, "platform admin")
         self.assertEqual(self.call("patch", "couriers/pickndrop/", {"pickup_address": "Jhamsikhel"}).status_code, 200)  # as it was
         self.assertSays(self.call("patch", "couriers/pickndrop/", {"pickup_address": "patan"}, user=admin), 400, "no such pickup")

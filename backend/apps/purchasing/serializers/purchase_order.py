@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
 from apps.roles.engine import has_permission
 
 from ..models import PurchaseOrder, PurchaseOrderLine
@@ -19,7 +20,7 @@ LINE_COST_FIELDS = ("unit_cost", "discount_amount", "tax_amount", "line_subtotal
 PO_COST_FIELDS = ("currency", "subtotal", "discount_amount", "tax_amount", "shipping_amount", "other_charges", "total_amount")
 
 
-class PurchaseOrderLineSerializer(serializers.ModelSerializer):
+class PurchaseOrderLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     product_id = serializers.UUIDField(source="product.public_id", read_only=True)
     product_name = serializers.CharField(source="product.name", read_only=True)
@@ -35,6 +36,8 @@ class PurchaseOrderLineSerializer(serializers.ModelSerializer):
             "product_id",
             "product_name",
             "variant_id",
+            "options",
+            "image_url",
             "supplier_product_id",
             "description",
             "supplier_sku",

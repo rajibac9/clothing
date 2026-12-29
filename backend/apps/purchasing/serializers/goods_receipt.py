@@ -2,10 +2,12 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import GoodsReceipt, GoodsReceiptLine
 
 
-class GoodsReceiptLineSerializer(serializers.ModelSerializer):
+class GoodsReceiptLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     purchase_order_line_id = serializers.IntegerField(read_only=True)
     product_id = serializers.UUIDField(source="product.public_id", read_only=True)
@@ -21,6 +23,8 @@ class GoodsReceiptLineSerializer(serializers.ModelSerializer):
             "product_id",
             "product_name",
             "variant_id",
+            "options",
+            "image_url",
             "quantity",
             "unit_code",
             "notes",

@@ -1,97 +1,44 @@
-import { Skeleton } from "@/components/ui/Skeleton";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Alert } from "@/components/ui/Alert";
-import { friendlyErrorMessage } from "@/utils/apiError";
-import { cn } from "@/utils/cn";
-import { formatMoney } from "@/utils/format";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
-type ReportRow = Record<string, string | number | boolean | null | undefined>;
+import type { Row } from "@/api/services/reports";
+import { Tabs } from "@/components/ui/Tabs";
+import { ReportCard } from "./ReportCard";
+import { ReportTable, type ReportColumn } from "./ReportTable";
 
-function humanizeKey(key: string): string {
-  return key
-    .replace(/_id$/, "")
-    .replace(/_/g, " ")
-    .replace(/^./, (c) => c.toUpperCase())
-    .replace(/\b(sku|cogs|vat|pos)\b/gi, (w) => w.toUpperCase());
+export type ReportParams = Record<string, string | undefined>;
+
+export interface ReportView {
+  key: string;
+  /** On the row of choices. */
+  label: string;
+  title: string;
+  description?: string;
+  load: (params: ReportParams) => Promise<Row[]>;
+  columns: ReportColumn[];
+  sort?: string;
+  empty: string;
+  /** Where the same rows come from as a file. */
+  file?: { path: string; name: string };
 }
 
-// The backend sends bare figures; the name says what each one is.
-const MONEY = /(^|_)(sales|revenue|amount|profit|cost|cogs|discounts?|tax|charges|value|expenses?|refund(ed)?|spent|average_order|average_order_value|paid|outstanding|balance|subtotal|cash|salary|assets|liabilities|equity|income)$|cost_of_goods_sold/;
-const COUNTS = /(^|_)(orders?|units?|items|count|quantity|points)(_|$)|_sold$|cancelled/;
-const PERCENT = /percent|margin|_rate$/;
-
-export function formatFigure(key: string, value: unknown): string {
-  const n = typeof value === "number" ? value : typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : null;
-  if (n === null) return formatCell(value);
-  if (PERCENT.test(key)) return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n)}%`;
-  if (MONEY.test(key) && !/^(units|items|orders|quantity)/.test(key)) return formatMoney(n);
-  if (typeof value === "string" && !COUNTS.test(key) && !value.includes(".")) return value; // a code or a phone number
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
-}
-const isFigure = (value: unknown) => typeof value === "number" || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value));
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "-";
-  if (typeof value === "number") return new Intl.NumberFormat("en-US").format(value);
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>);
-    if (entries.length === 0) return "-";
-    return entries.map(([k, v]) => `${k}: ${String(v)}`).join(", ");
-  }
-  return String(value);
-}
-
-/** A flat dict of scalars (every *_dashboard/*_summary selector in
- * apps.reports returns exactly this shape) rendered as a stat-card grid
- * -- no report-specific component needed for the common case. `period`
- * is always skipped since it's shown by the page's own PeriodFilter. */
-export function ReportStatGrid({ data, isLoading, error }: { data: ReportRow | undefined; isLoading: boolean; error?: unknown }) {
-  if (isLoading) return <Skeleton className="h-24" />;
-  if (error) return <Alert variant="danger">{friendlyErrorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-24" />;
-  const entries = Object.entries(data).filter(([k]) => k !== "period");
-  if (!entries.length) return <EmptyState title="No data for this period" />;
-
+/** Several ways to look at the same days: a row of choices and the one chosen. */
+export function ReportViews({ views, params, permission }: { views: ReportView[]; params: ReportParams; permission: string }) {
+  const [key, setKey] = useState(views[0].key);
+  const view = views.find((v) => v.key === key) ?? views[0];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-      {entries.map(([key, value]) => (
-        <div key={key}>
-          <dt className="text-[13px] text-slate-500">{humanizeKey(key)}</dt>
-          <dd className="mt-0.5 text-lg font-semibold text-slate-900">{formatFigure(key, value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-col gap-3">
+      <Tabs inner items={views.map((v) => ({ key: v.key, label: v.label }))} active={view.key} onChange={setKey} />
+      <OneReport key={view.key} view={view} params={params} permission={permission} />
+    </div>
   );
 }
 
-/** A list of flat-dict rows (every "_report", "top_", and "_by_"
- * selector) rendered as a table whose columns are derived from the
- * first row's own keys -- honest for a generic fallback: every
- * category's own real backend data, displayed without a bespoke column
- * mapping per report. */
-export function ReportTable({ data, isLoading, error, emptyTitle = "No results for this period" }: { data: ReportRow[] | undefined; isLoading: boolean; error?: unknown; emptyTitle?: string }) {
-  if (isLoading) return <Skeleton className="h-40" />;
-  if (error) return <Alert variant="danger">{friendlyErrorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-40" />;
-  if (!data.length) return <EmptyState title={emptyTitle} />;
-
-  const columns = Object.keys(data[0]).filter((k) => !k.endsWith("_id"));
-
+export function OneReport({ view, params, permission }: { view: ReportView; params: ReportParams; permission: string }) {
+  const { data, error } = useQuery({ queryKey: ["report", view.key, params], queryFn: () => view.load(params) });
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Report">
-      <table className="w-full text-left text-sm">
-        <thead className="text-xs text-slate-500">
-          <tr>{columns.map((c) => <th key={c} className={cn("py-2 pr-4 font-medium whitespace-nowrap", isFigure(data[0][c]) && "text-right")}>{humanizeKey(c)}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {data.map((row, i) => (
-            <tr key={i}>
-              {columns.map((c) => <td key={c} className={cn("py-2 pr-4", isFigure(row[c]) && "text-right")}>{formatFigure(c, row[c])}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ReportCard title={view.title} description={view.description} file={view.file && data?.length ? { ...view.file, params, permission } : undefined}>
+      <ReportTable rows={data} error={error} columns={view.columns} sort={view.sort} empty={view.empty} />
+    </ReportCard>
   );
 }

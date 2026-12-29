@@ -8,16 +8,16 @@ import { useAuth } from "@/auth/AuthContext";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Figure, Figures } from "@/components/ui/Figures";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/permissions/useCan";
 import { flattenRecentActivity, type BusinessDashboard } from "@/types/reports";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { cn } from "@/utils/cn";
 import { formatMoney, formatNumber, formatRelative } from "@/utils/format";
 
 import { NeedsDoing } from "./NeedsDoing";
-import { SalesOverTime } from "./SalesOverTime";
+import { SalesOverTime, WhereTheyOrdered } from "./SalesOverTime";
 
 /** The day at a glance: what to do first, then how the shop is doing. */
 export function DashboardPage() {
@@ -25,6 +25,7 @@ export function DashboardPage() {
   const { tenant } = useTenant();
   const { can } = useCan();
   const seesReports = can(PERMISSIONS.reportsDashboard.view);
+  const seesSales = can(PERMISSIONS.reportsSales.view);
   const currency = tenant?.currency ?? "NPR";
 
   const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: reportsApi.dashboard, enabled: seesReports });
@@ -37,13 +38,19 @@ export function DashboardPage() {
           {friendlyErrorMessage(error)}
         </Alert>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <NeedsDoing currency={currency} />
-        {seesReports && (isLoading ? <Skeleton className="h-64" /> : data && <Figures data={data} currency={currency} />)}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {seesReports && (isLoading ? <Skeleton className="h-52" /> : data && <Numbers data={data} currency={currency} />)}
+          {seesSales && <SalesOverTime currency={currency} />}
+        </div>
+        <div className="flex flex-col gap-5 max-lg:order-first">
+          <NeedsDoing currency={currency} />
+          <div className="max-lg:hidden">{seesSales && <WhereTheyOrdered currency={currency} />}</div>
+        </div>
       </div>
-      {can(PERMISSIONS.reportsSales.view) && <SalesOverTime currency={currency} />}
+      <div className="lg:hidden">{seesSales && <WhereTheyOrdered currency={currency} />}</div>
       {seesReports && data && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-5 lg:grid-cols-2">
           <TopProducts rows={data.top_products} currency={currency} />
           <RecentActivity currency={currency} />
         </div>
@@ -52,14 +59,14 @@ export function DashboardPage() {
   );
 }
 
-function Figures({ data, currency }: { data: BusinessDashboard; currency: string }) {
+function Numbers({ data, currency }: { data: BusinessDashboard; currency: string }) {
   const money = (v: string | undefined) => formatMoney(v ?? "0", currency);
   const { today, monthly, inventory, customers } = data;
   const growth = monthly.growth_percent === null ? null : Number(monthly.growth_percent);
   const owed = data.receivables_payables;
 
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200">
+    <Figures className="xl:grid-cols-3">
       <Figure label="Sold today" value={money(today.sales)} note={`${today.orders} ${today.orders === 1 ? "order" : "orders"}`} />
       <Figure
         label="Sold this month"
@@ -84,17 +91,7 @@ function Figures({ data, currency }: { data: BusinessDashboard; currency: string
       ) : (
         <Figure label="Customers" value={formatNumber(customers.total)} note={`${formatNumber(customers.new)} new this month`} />
       )}
-    </dl>
-  );
-}
-
-function Figure({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "good" | "bad" }) {
-  return (
-    <div className="bg-surface px-4 py-3 sm:px-5">
-      <dt className="text-[13px] text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-lg font-semibold text-slate-900 sm:text-xl">{value}</dd>
-      {note && <dd className={cn("text-[13px]", tone === "good" ? "text-success-600" : tone === "bad" ? "text-danger-600" : "text-slate-500")}>{note}</dd>}
-    </div>
+    </Figures>
   );
 }
 
@@ -105,10 +102,16 @@ function TopProducts({ rows, currency }: { rows: BusinessDashboard["top_products
       {rows.length === 0 ? (
         <CardBody className="text-sm text-slate-500">Nothing sold yet this month.</CardBody>
       ) : (
-        <ol className="divide-y divide-slate-100 text-sm">
+        <ol className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
           {rows.map((p) => (
-            <li key={p.product_id ?? p.product_name} className="flex items-baseline gap-3 px-4 py-2.5 sm:px-5">
-              <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{p.product_name}</span>
+            <li key={p.product_id ?? p.product_name} className="flex items-baseline gap-3 px-4 py-3 sm:px-5">
+              {p.product_id ? (
+                <Link to={`/app/products/${p.product_id}`} className="min-w-0 flex-1 truncate font-medium text-slate-900 hover:underline">
+                  {p.product_name}
+                </Link>
+              ) : (
+                <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{p.product_name}</span>
+              )}
               <span className="text-slate-500">{formatNumber(p.units_sold ?? 0)} sold</span>
               <span className="w-28 text-right font-medium tabular-nums text-slate-900">{formatMoney(p.net_sales ?? "0", currency)}</span>
             </li>
@@ -128,9 +131,9 @@ function RecentActivity({ currency }: { currency: string }) {
       {items.length === 0 ? (
         <CardBody className="text-sm text-slate-500">Nothing has happened yet.</CardBody>
       ) : (
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
           {items.map((item) => (
-            <li key={item.description} className="flex items-baseline gap-3 px-4 py-2.5 sm:px-5">
+            <li key={item.description} className="flex items-baseline gap-3 px-4 py-3 sm:px-5">
               {item.to ? (
                 <Link to={item.to} className="min-w-0 flex-1 truncate font-medium text-slate-900 hover:text-brand-600 hover:underline">
                   {item.description}

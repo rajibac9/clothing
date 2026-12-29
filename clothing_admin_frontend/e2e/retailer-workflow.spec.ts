@@ -32,6 +32,7 @@ const CATEGORY_NAME = `E2E Category ${RUN_ID}`;
 
 test.describe.serial("Retailer end-to-end workflow", () => {
   test("login, build a catalog, sell a product, take payment, and see it reflected everywhere", async ({ page }) => {
+    test.setTimeout(120_000); // a whole working day in one test
     page.on("response", (res) => {
       const u = res.url();
       if (u.includes("/auth/token/refresh") || u.includes("/auth/me") || u.includes("/customers/") || res.status() >= 400) {
@@ -47,32 +48,32 @@ test.describe.serial("Retailer end-to-end workflow", () => {
 
     // ---- Create Branch -------------------------------------------------
     await page.goto("/app/settings/branches");
-    await page.getByRole("button", { name: "New Branch" }).click();
+    await page.getByRole("button", { name: "New branch" }).click();
     await page.getByLabel("Name").fill(BRANCH_NAME);
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText(BRANCH_NAME).first()).toBeVisible();
 
     // ---- Create Warehouse ----------------------------------------------
     await page.goto("/app/inventory/warehouses");
-    await page.getByRole("button", { name: "New Warehouse" }).click();
+    await page.getByRole("button", { name: "New warehouse" }).click();
     await page.getByLabel("Name").fill(WAREHOUSE_NAME);
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText(WAREHOUSE_NAME).first()).toBeVisible();
 
     // ---- Create Category -------------------------------------------------
     await page.goto("/app/products/categories");
-    await page.getByRole("button", { name: "Add Category" }).click();
-    await page.getByLabel("Name").fill(CATEGORY_NAME);
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Add category" }).first().click();
+    await page.getByRole("dialog").getByLabel("Name").fill(CATEGORY_NAME);
+    await page.getByRole("dialog").getByRole("button", { name: "Add category" }).click();
     await expect(page.getByText(CATEGORY_NAME).first()).toBeVisible();
 
     // ---- Create Product --------------------------------------------------
     await page.goto("/app/products/new");
-    await page.getByLabel("Product Name").fill(PRODUCT_NAME);
+    await page.getByLabel("Product name").fill(PRODUCT_NAME);
     await page.getByLabel("SKU").fill(PRODUCT_SKU);
-    await page.getByLabel(/^Selling Price/).fill("25.00");
+    await page.getByLabel(/^Selling price/).fill("25.00");
     await page.getByLabel("Status").selectOption({ label: "Active" });
-    await page.getByRole("button", { name: "Create Product" }).click();
+    await page.getByRole("button", { name: "Create product" }).click();
     await expect(page).toHaveURL(/\/app\/products\/[0-9a-f-]{36}$/);
     await expect(page.getByText(PRODUCT_NAME).first()).toBeVisible();
 
@@ -80,9 +81,9 @@ test.describe.serial("Retailer end-to-end workflow", () => {
     await page.goto("/app/inventory/receive");
     await page.getByLabel("Warehouse").selectOption({ label: WAREHOUSE_NAME });
     await page.getByPlaceholder("Search by name or SKU...").fill(PRODUCT_SKU);
-    await page.getByText(PRODUCT_NAME, { exact: false }).first().click();
-    await page.getByLabel("Quantity").fill("50");
-    await page.getByRole("button", { name: "Receive Stock" }).click();
+    await page.getByRole("button", { name: PRODUCT_NAME }).first().click();
+    await page.getByLabel(`How many of ${PRODUCT_NAME}`).fill("50");
+    await page.getByRole("main").getByRole("button", { name: /^Receive|^Put/ }).click();
     await expect(page).toHaveURL(/\/app\/inventory$/);
 
     const stockBeforeSale = await inventoryBalance(page, PRODUCT_SKU);
@@ -90,9 +91,9 @@ test.describe.serial("Retailer end-to-end workflow", () => {
 
     // ---- Create Customer -----------------------------------------------
     await page.goto("/app/customers/new");
-    await page.getByLabel("First Name").fill(CUSTOMER_NAME);
-    await page.getByLabel("Last Name").fill("Customer");
-    await page.getByRole("button", { name: "Create Customer" }).click();
+    await page.getByLabel("First name").fill(CUSTOMER_NAME);
+    await page.getByLabel("Last name").fill("Customer");
+    await page.getByRole("button", { name: "Create customer" }).click();
     await expect(page).toHaveURL(/\/app\/customers\/[0-9a-f-]{36}$/);
 
     // ---- Make a Sale -----------------------------------------------------
@@ -101,28 +102,28 @@ test.describe.serial("Retailer end-to-end workflow", () => {
     await page.getByText(CUSTOMER_NAME, { exact: false }).first().click();
     await page.getByLabel("Warehouse").selectOption({ label: WAREHOUSE_NAME });
     await page.getByPlaceholder("Search by name or SKU...").fill(PRODUCT_SKU);
-    await page.getByText(PRODUCT_NAME, { exact: false }).first().click();
-    await page.getByRole("button", { name: "Add" }).click();
-    await page.getByRole("button", { name: "Create Order" }).click();
+    await page.getByRole("button", { name: PRODUCT_NAME }).first().click();
+    await page.getByRole("button", { name: "Save as a draft" }).click();
     await expect(page).toHaveURL(/\/app\/sales\/[0-9a-f-]{36}$/);
 
     // Confirm the order -- this is the transition that locks pricing;
     // fulfilling it is what actually moves stock (Phase 12's own
     // separation between "confirmed" and "fulfilled").
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText("confirmed", { exact: false })).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("button", { name: "Confirm the order" }).click();
+    await dialog.getByRole("button", { name: "Confirm the order" }).click();
 
-    await page.getByRole("button", { name: "Fulfill", exact: true }).click();
-    await page.getByRole("spinbutton").first().fill("1");
-    await page.getByRole("button", { name: /Fulfill & Post/i }).click();
-    await expect(page.getByText(/fulfilled/i)).toBeVisible();
+    await page.getByRole("button", { name: "Take from stock" }).first().click();
+    await dialog.getByRole("button", { name: "Take from stock" }).click();
+    await expect(page.getByRole("cell", { name: /^FUL-/ })).toBeVisible();
 
     // ---- Receive Payment -------------------------------------------------
-    await page.getByRole("button", { name: "Record Payment" }).click();
+    await page.getByRole("button", { name: "Record payment" }).click();
     await expect(page).toHaveURL(/\/app\/payments\/[0-9a-f-]{36}$/);
-    await page.getByRole("button", { name: "Record Payment" }).click();
-    await page.getByLabel("Payment Method").selectOption({ index: 1 });
-    await page.getByRole("button", { name: "Confirm Payment" }).click();
+    await expect(page.getByRole("heading", { name: /^Payment for/ })).toBeVisible(); // the address changes before the page does
+    await page.getByRole("button", { name: "Record payment" }).click();
+    await dialog.getByLabel("Payment method").selectOption({ label: "Cash" });
+    await dialog.getByRole("button", { name: "Confirm payment" }).click();
     await expect(page.getByText(/paid/i).first()).toBeVisible();
 
     // ---- Inventory decreased ----------------------------------------
@@ -131,7 +132,7 @@ test.describe.serial("Retailer end-to-end workflow", () => {
 
     // ---- Dashboard updates -------------------------------------------
     await page.goto("/app/dashboard");
-    await expect(page.getByText(/today's sales|sales/i).first()).toBeVisible();
+    await expect(page.getByText(/^Sold today/).first()).toBeVisible();
 
     // ---- Report updates --------------------------------------------------
     await page.goto("/app/reports");
@@ -148,7 +149,7 @@ async function inventoryBalance(page: import("@playwright/test").Page, sku: stri
   // Not /search/i -- that also matches the topbar's own global search
   // input ("Search products, customers, invoices...") and would be a
   // strict-mode violation (two matches).
-  await page.getByPlaceholder("Search by product, SKU...").fill(sku);
+  await page.getByPlaceholder("Search product, SKU, barcode...").fill(sku);
   // Product.sku is normalized to uppercase on save (apps/products/models/
   // product.py), so the row's accessible name won't match the
   // lower/mixed-case RUN_ID this spec generates unless matched case-insensitively.

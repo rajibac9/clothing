@@ -1,32 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
-import { useState } from "react";
+import { Users, X } from "lucide-react";
 
 import { membershipsApi, rolesApi } from "@/api/services/roles";
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardBody } from "@/components/ui/Card";
+import { Panel } from "@/components/patterns/Panel";
 import { Select } from "@/components/ui/Field";
-import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
-import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
+import { statusLabel } from "@/utils/statusVariant";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useTenant } from "@/app/providers/TenantProvider";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { NoneYet } from "@/components/ui/NoneYet";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate } from "@/utils/format";
 
-/** Assigns/removes Phase 04 RBAC roles per member -- distinct from the
- * Phase 02 owner/member flag shown in the "Base Role" column, which
- * this page never edits (see apps.roles.models's own docstring on why
- * both fields exist). */
+/** Who works in the shop, and which roles each of them has. */
 export function TeamPanel() {
   const { tenant } = useTenant();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [assigningId, setAssigningId] = useState<number | null>(null);
+  const { can } = useCan();
 
-  const { data: members, isLoading } = useQuery({ queryKey: ["tenant-members", tenant?.id], queryFn: () => membershipsApi.list(tenant!.id), enabled: !!tenant });
+  const { data: members } = useQuery({ queryKey: ["tenant-members", tenant?.id], queryFn: () => membershipsApi.list(tenant!.id), enabled: !!tenant });
   const { data: roles } = useQuery({ queryKey: ["roles", "options"], queryFn: () => rolesApi.list() });
 
   const assign = useMutation({
@@ -34,7 +28,6 @@ export function TeamPanel() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["tenant-members"] });
       push({ variant: "success", title: "Role assigned" });
-      setAssigningId(null);
     },
     onError: (err) => push({ variant: "error", title: "Couldn't assign role", description: friendlyErrorMessage(err) }),
   });
@@ -48,60 +41,54 @@ export function TeamPanel() {
     onError: (err) => push({ variant: "error", title: "Couldn't remove role", description: friendlyErrorMessage(err) }),
   });
 
-  const roleOptions = (roles?.results ?? []).map((r) => ({ value: r.code, label: r.name }));
+  const canAssign = can(PERMISSIONS.assignment.manage);
+  const roleName = (code: string) => roles?.results.find((r) => r.code === code)?.name ?? statusLabel(code.toLowerCase());
 
   return (
-    <Card>
-      <CardBody>
-        {isLoading ? (
-          <TableSkeleton cols={4} />
-        ) : !members?.results.length ? (
-          <NoneYet>No team members yet.</NoneYet>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Member</th><th className="py-1.5">Base Role</th><th className="py-1.5">RBAC Roles</th><th className="py-1.5">Status</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {members.results.map((m) => (
-                <tr key={m.id}>
-                  <td className="py-1.5">
-                    <p className="font-medium text-slate-900">{m.user.first_name} {m.user.last_name}</p>
-                    <p className="text-xs text-slate-400">{m.user.email}</p>
-                  </td>
-                  <td className="py-1.5 capitalize">{m.role}</td>
-                  <td className="py-1.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {m.rbac_roles.map((code) => (
-                        <Badge key={code} status="neutral">
-                          {code}
-                          <Can code={PERMISSIONS.assignment.manage}>
-                            <button type="button" onClick={() => remove.mutate({ membershipId: m.id, code })} aria-label={`Remove ${code}`}>
-                              <X className="h-3 w-3" />
-                            </button>
-                          </Can>
-                        </Badge>
-                      ))}
-                      <Can code={PERMISSIONS.assignment.manage}>
-                        {assigningId === m.id ? (
-                          <Select
-                            className="h-7 w-40 text-xs"
-                            placeholder="Assign role..."
-                            options={roleOptions.filter((o) => !m.rbac_roles.includes(o.value))}
-                            value=""
-                            onChange={(e) => e.target.value && assign.mutate({ membershipId: m.id, code: e.target.value })}
-                          />
-                        ) : (
-                          <button type="button" onClick={() => setAssigningId(m.id)} className="text-xs font-medium text-brand-600 hover:underline">+ Add</button>
-                        )}
-                      </Can>
-                    </div>
-                  </td>
-                  <td className="py-1.5"><StatusBadge value={m.status} /> <span className="ml-1 text-xs text-slate-400">since {formatDate(m.joined_at)}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
-    </Card>
+    <Panel title="Team" icon={Users} rows={members?.results} empty={{ title: "Nobody works here yet" }}>
+      <ul className="-mx-4 -mb-4 divide-y divide-slate-100 border-t border-slate-100 sm:-mx-5 sm:-mb-5">
+        {members?.results.map((m) => {
+          const name = `${m.user.first_name} ${m.user.last_name}`.trim() || m.user.email;
+          const left = (roles?.results ?? []).filter((r) => r.is_active && !m.rbac_roles.includes(r.code));
+          return (
+            <li key={m.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5 sm:px-5">
+              <div className="min-w-48 flex-1">
+                <p className="font-medium text-slate-900">
+                  {name}
+                  {m.role === "owner" && <span className="ml-2 text-[13px] font-normal text-slate-500">Owner</span>}
+                </p>
+                <p className="text-[13px] text-slate-500">
+                  {m.user.email}, since {formatDate(m.joined_at)}
+                </p>
+              </div>
+              {m.status !== "active" && <StatusBadge value={m.status} />}
+              <div className="flex flex-wrap items-center gap-2">
+                {m.rbac_roles.map((code) => (
+                  <span key={code} className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 pr-1 pl-2.5 text-[13px] font-medium text-slate-700 last:pr-2.5">
+                    {roleName(code)}
+                    {canAssign && (
+                      <button type="button" onClick={() => remove.mutate({ membershipId: m.id, code })} aria-label={`Take the role ${roleName(code)} from ${name}`} title="Take it away" className="flex h-6 w-6 items-center justify-center rounded text-slate-500 hover:text-danger-600">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {canAssign && left.length > 0 && (
+                  <Select
+                    aria-label={`Give ${name} a role`}
+                    className="w-36"
+                    placeholder="Add a role"
+                    options={left.map((r) => ({ value: r.code, label: r.name }))}
+                    value=""
+                    disabled={assign.isPending}
+                    onChange={(e) => e.target.value && assign.mutate({ membershipId: m.id, code: e.target.value })}
+                  />
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }

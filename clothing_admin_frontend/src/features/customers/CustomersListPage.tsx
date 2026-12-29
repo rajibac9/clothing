@@ -32,7 +32,7 @@ export function CustomersListPage() {
       onRowClick={(c) => navigate(`/app/customers/${c.id}`)}
       searchPlaceholder="Search by name, email, phone..."
       emptyTitle="No customers yet"
-      emptyDescription="Customers are added automatically from sales, or you can add one directly."
+      emptyDescription="Everybody who orders on the website is added by themselves. Add the others when they buy in the shop."
       headerAction={
         <div className="flex items-center gap-2">
           <Can code={PERMISSIONS.customerGroup.view}>
@@ -40,7 +40,7 @@ export function CustomersListPage() {
           </Can>
           <Can code={PERMISSIONS.customer.create}>
             <Button onClick={() => navigate("/app/customers/new")}>
-              <Plus className="h-4 w-4" /> Add Customer
+              <Plus className="h-4 w-4" /> Add customer
             </Button>
           </Can>
         </div>

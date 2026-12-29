@@ -62,16 +62,16 @@ export function SalesListPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Sales Orders"
+        title="Orders"
         description="Every order, wherever the customer placed it."
         action={
           <Can code={PERMISSIONS.order.create}>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate("/app/sales/chat")}>
-              <Plus className="h-4 w-4" /> Chat Order
+              <Plus className="h-4 w-4" /> Chat order
             </Button>
             <Button onClick={() => navigate("/app/sales/new")}>
-              <Plus className="h-4 w-4" /> New Order
+              <Plus className="h-4 w-4" /> New order
             </Button>
           </div>
         </Can>

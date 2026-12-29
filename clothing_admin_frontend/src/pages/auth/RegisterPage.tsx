@@ -8,6 +8,7 @@ import { authApi } from "@/api/services/auth";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
 
 import { AuthLayout } from "./AuthLayout";
@@ -85,12 +86,12 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {serverError && <Alert variant="danger" title="Couldn't create your account">{serverError}</Alert>}
           <div className="grid grid-cols-2 gap-3">
-            <Input label="First Name" required error={errors.first_name?.message} {...register("first_name")} />
-            <Input label="Last Name" required error={errors.last_name?.message} {...register("last_name")} />
+            <Input label="First name" required error={errors.first_name?.message} {...register("first_name")} />
+            <Input label="Last name" required error={errors.last_name?.message} {...register("last_name")} />
           </div>
           <Input label="Email" type="email" autoComplete="email" required error={errors.email?.message} {...register("email")} />
-          <Input label="Password" type="password" autoComplete="new-password" required hint="At least 8 characters" error={errors.password?.message} {...register("password")} />
-          <Button type="submit" loading={isSubmitting} className="w-full">Create Account</Button>
+          <PasswordInput label="Password" autoComplete="new-password" required hint="At least 8 characters" error={errors.password?.message} {...register("password")} />
+          <Button type="submit" loading={isSubmitting} className="w-full">Create account</Button>
         </form>
     </AuthLayout>
   );

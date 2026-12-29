@@ -24,6 +24,8 @@ export interface POSProductLookup {
   variant_id: string | null;
   product_name: string;
   display_name: string;
+  /** "M / Navy"; empty for a piece without sizes or colours. */
+  options: string;
   sku: string;
   barcode: string;
   unit_price: string;
@@ -38,6 +40,7 @@ export interface POSCartItem {
   id: number;
   product_id: string;
   product_name: string;
+  display_name: string;
   variant_id: string | null;
   quantity: string;
   unit_price_override: string | null;

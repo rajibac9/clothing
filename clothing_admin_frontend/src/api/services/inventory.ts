@@ -1,7 +1,7 @@
 import { apiClient } from "@/api/client";
 import type { ListParams, PaginatedResponse, SuccessEnvelope } from "@/types/api";
 import type { InventoryBalance, StockCommandInput, StockMovement, StockTransfer } from "@/types/inventory";
-import type { StockCount } from "@/types/inventory-count";
+import type { CountItem, StockCount } from "@/types/inventory-count";
 
 export const inventoryApi = {
   async listBalances(params?: ListParams): Promise<PaginatedResponse<InventoryBalance>> {
@@ -64,5 +64,25 @@ export const inventoryApi = {
   async listCounts(params?: ListParams): Promise<PaginatedResponse<StockCount>> {
     const res = await apiClient.get<PaginatedResponse<StockCount>>("/inventory/counts/", { params });
     return res.data;
+  },
+  async getCount(id: string): Promise<StockCount> {
+    const res = await apiClient.get<SuccessEnvelope<StockCount>>(`/inventory/counts/${id}/`);
+    return res.data.data;
+  },
+  async createCount(input: { warehouse_id: string; notes: string; items: CountItem[] }): Promise<StockCount> {
+    const res = await apiClient.post<SuccessEnvelope<StockCount>>("/inventory/counts/", input);
+    return res.data.data;
+  },
+  async writeCounted(id: string, lines: (CountItem & { counted_quantity: string })[]): Promise<StockCount> {
+    const res = await apiClient.post<SuccessEnvelope<StockCount>>(`/inventory/counts/${id}/count-lines/`, { lines });
+    return res.data.data;
+  },
+  async finishCount(id: string): Promise<StockCount> {
+    const res = await apiClient.post<SuccessEnvelope<StockCount>>(`/inventory/counts/${id}/finalize/`);
+    return res.data.data;
+  },
+  async cancelCount(id: string): Promise<StockCount> {
+    const res = await apiClient.post<SuccessEnvelope<StockCount>>(`/inventory/counts/${id}/cancel/`);
+    return res.data.data;
   },
 };

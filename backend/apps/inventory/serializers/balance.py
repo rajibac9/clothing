@@ -11,10 +11,14 @@ serializer in this app).
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
+
 from ..models import InventoryBalance
 
 
-class InventoryBalanceSerializer(serializers.ModelSerializer):
+class InventoryBalanceSerializer(PieceFieldsMixin, serializers.ModelSerializer):
+    piece_holder = "item"
+
     id = serializers.UUIDField(source="public_id", read_only=True)
     warehouse_id = serializers.UUIDField(source="warehouse.public_id", read_only=True)
     warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
@@ -50,6 +54,8 @@ class InventoryBalanceSerializer(serializers.ModelSerializer):
             "category_name",
             "brand_name",
             "variant_attributes",
+            "options",
+            "image_url",
             "unit_code",
             "on_hand_quantity",
             "reserved_quantity",

@@ -48,7 +48,7 @@ export function VerifyEmailPage() {
   if (status === "success") {
     return (
       <AuthLayout title="Email verified" description="You can sign in now.">
-        <Link to="/login" className="flex h-10 items-center justify-center rounded-lg bg-brand-600 text-sm font-medium text-on-fill hover:bg-brand-700">
+        <Link to="/login" className="flex h-10 items-center justify-center rounded-lg bg-primary text-sm font-medium text-on-primary hover:bg-primary-hover">
           Sign in
         </Link>
       </AuthLayout>

@@ -176,7 +176,7 @@ function Row({ parcel: p, line, onTick, onChange }: { parcel: CashParcel; line?:
       </td>
       <td className="py-2 pr-3">{p.state === "returned" ? "Came back" : p.delivered_at ? formatDate(p.delivered_at) : "On the way"}</td>
       <td className="py-2 pr-3 text-right">{formatMoney(p.cash_due)}</td>
-      <td className="py-1.5 pr-3 text-right">
+      <td className="py-2.5 pr-3 text-right">
         {line && <input aria-label={`Received for ${name}`} inputMode="decimal" className={SMALL} value={line.received} onChange={(e) => onChange({ received: e.target.value, shortfall: "" })} />}
         {line && shortBy(p, line) > 0 && (
           <select aria-label={`The rest of ${name}`} className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-surface px-2 text-sm" value={line.shortfall} onChange={(e) => onChange({ shortfall: e.target.value as Shortfall })}>
@@ -190,7 +190,7 @@ function Row({ parcel: p, line, onTick, onChange }: { parcel: CashParcel; line?:
         )}
         {problem && <span className="mt-1 block text-xs text-danger-600">{problem}</span>}
       </td>
-      <td className="py-1.5 text-right">{line && <input aria-label={`Fee for ${name}`} inputMode="decimal" className={SMALL} value={line.fee} onChange={(e) => onChange({ fee: e.target.value })} />}</td>
+      <td className="py-2.5 text-right">{line && <input aria-label={`Fee for ${name}`} inputMode="decimal" className={SMALL} value={line.fee} onChange={(e) => onChange({ fee: e.target.value })} />}</td>
     </tr>
   );
 }

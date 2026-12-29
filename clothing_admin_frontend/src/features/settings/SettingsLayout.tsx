@@ -2,53 +2,67 @@ import { NavLink, Outlet } from "react-router-dom";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PERMISSIONS } from "@/constants/permissions";
-import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import { cn } from "@/utils/cn";
 
-const SECTIONS = [
-  { to: "/app/settings", label: "Overview", end: true },
-  { to: "/app/settings/business", label: "Business" },
-  { to: "/app/settings/branches", label: "Branches", permission: PERMISSIONS.branch.view },
-  { to: "/app/inventory/warehouses", label: "Warehouses", permission: PERMISSIONS.warehouse.view },
-  { to: "/app/settings/sales", label: "Sales" },
-  { to: "/app/settings/purchase", label: "Purchase" },
-  { to: "/app/settings/pos", label: "POS" },
-  { to: "/app/settings/tax", label: "Tax" },
-  { to: "/app/settings/documents", label: "Documents" },
-  { to: "/app/settings/numbering", label: "Numbering", permission: PERMISSIONS.setting.manage },
-  { to: "/app/settings/ecommerce", label: "E-commerce", permission: PERMISSIONS.store.view },
-  { to: "/app/settings/preferences", label: "My Preferences", noPermission: true },
+const GROUPS: { title: string; pages: { to: string; label: string; end?: boolean; permission?: string }[] }[] = [
+  {
+    title: "The shop",
+    pages: [
+      { to: "/app/settings", label: "Overview", end: true },
+      { to: "/app/settings/business", label: "Business" },
+      { to: "/app/settings/branches", label: "Branches", permission: PERMISSIONS.branch.view },
+      { to: "/app/inventory/warehouses", label: "Warehouses", permission: PERMISSIONS.warehouse.view },
+    ],
+  },
+  {
+    title: "Selling and buying",
+    pages: [
+      { to: "/app/settings/sales", label: "Sales" },
+      { to: "/app/settings/pos", label: "Point of sale" },
+      { to: "/app/settings/purchase", label: "Buying" },
+      { to: "/app/settings/ecommerce", label: "Online stores", permission: PERMISSIONS.store.view },
+    ],
+  },
+  {
+    title: "Bills",
+    pages: [
+      { to: "/app/settings/tax", label: "VAT" },
+      { to: "/app/settings/documents", label: "What bills show" },
+      { to: "/app/settings/numbering", label: "Numbers", permission: PERMISSIONS.setting.manage },
+    ],
+  },
+  { title: "You", pages: [{ to: "/app/settings/preferences", label: "How it looks" }] },
 ];
 
-/** Every section its own small GET/PATCH pair (Phase 24 spec section 59)
- * -- the frontend mirrors that with one route per section rather than
- * one giant settings form. */
 export function SettingsLayout() {
+  const { can } = useCan();
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title="Settings" description="Configure how your business runs." />
-      <div className="flex flex-col gap-6 md:flex-row">
-        <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto md:w-48 md:flex-col">
-          {SECTIONS.map((section) => {
-            const link = (
-              <NavLink
-                key={section.to}
-                to={section.to}
-                end={section.end}
-                className={({ isActive }) =>
-                  cn(
-                    "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium",
-                    isActive ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100",
-                  )
-                }
-              >
-                {section.label}
-              </NavLink>
-            );
-            return section.noPermission || !section.permission ? link : <Can key={section.to} code={section.permission}>{link}</Can>;
-          })}
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Settings" />
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+        <nav aria-label="Settings" className="flex shrink-0 flex-row gap-1 overflow-x-auto [scrollbar-width:none] lg:w-48 lg:flex-col lg:gap-5">
+          {GROUPS.map((group) => (
+            <div key={group.title} className="flex flex-row gap-1 lg:flex-col lg:gap-0.5">
+              <p className="hidden px-3 pb-1 text-xs font-medium text-slate-500 lg:block">{group.title}</p>
+              {group.pages
+                .filter((page) => !page.permission || can(page.permission))
+                .map((page) => (
+                  <NavLink
+                    key={page.to}
+                    to={page.to}
+                    end={page.end}
+                    className={({ isActive }) =>
+                      cn("rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors", isActive ? "bg-slate-200/70 font-semibold text-slate-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")
+                    }
+                  >
+                    {page.label}
+                  </NavLink>
+                ))}
+            </div>
+          ))}
         </nav>
-        <div className="min-w-0 flex-1">
+        <div className="max-w-3xl min-w-0 flex-1">
           <Outlet />
         </div>
       </div>

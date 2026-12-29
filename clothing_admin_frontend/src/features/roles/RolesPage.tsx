@@ -17,7 +17,7 @@ export function RolesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Roles & Permissions" description="Control what each team member can see and do." />
+      <PageHeader title="Team and roles" description="Who works here, and what each of them can see and do." />
       <Tabs items={[{ key: "roles", label: "Roles" }, { key: "team", label: "Team" }]} active={tab} onChange={setTab} />
 
       {tab === "roles" && (

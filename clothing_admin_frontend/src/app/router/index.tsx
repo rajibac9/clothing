@@ -1,7 +1,9 @@
 import { lazy } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 
+import { TenantProvider } from "@/app/providers/TenantProvider";
 import { AppShell } from "@/components/layout/AppShell";
+import { PlatformShell } from "@/components/layout/PlatformShell";
 import { PERMISSIONS } from "@/constants/permissions";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -42,6 +44,8 @@ const TransferFormPage = page(() => import("@/features/inventory/TransferFormPag
 const TransferDetailPage = page(() => import("@/features/inventory/TransferDetailPage"), "TransferDetailPage");
 const ReceiveStockPage = page(() => import("@/features/inventory/ReceiveStockPage"), "ReceiveStockPage");
 const WarehousesListPage = page(() => import("@/features/inventory/WarehousesListPage"), "WarehousesListPage");
+const StockCountFormPage = page(() => import("@/features/inventory/StockCountFormPage"), "StockCountFormPage");
+const StockCountPage = page(() => import("@/features/inventory/StockCountPage"), "StockCountPage");
 const StockCountsListPage = page(() => import("@/features/inventory/StockCountsListPage"), "StockCountsListPage");
 
 const SalesListPage = page(() => import("@/features/sales/SalesListPage"), "SalesListPage");
@@ -106,7 +110,13 @@ const EcommerceStoresPage = page(() => import("@/features/ecommerce/EcommerceSto
 const EcommerceOrdersPage = page(() => import("@/features/ecommerce/EcommerceOrdersPage"), "EcommerceOrdersPage");
 const WebsiteSettingsPage = page(() => import("@/features/ecommerce/WebsiteSettingsPage"), "WebsiteSettingsPage");
 const CouriersPage = page(() => import("@/features/shipping/CouriersPage"), "CouriersPage");
-const ShopsPage = page(() => import("@/features/ecommerce/ShopsPage"), "ShopsPage");
+
+// The platform's own pages
+const OverviewPage = page(() => import("@/features/platform/OverviewPage"), "OverviewPage");
+const ShopsPage = page(() => import("@/features/platform/ShopsPage"), "ShopsPage");
+const NewShopPage = page(() => import("@/features/platform/NewShopPage"), "NewShopPage");
+const ShopPage = page(() => import("@/features/platform/ShopPage"), "ShopPage");
+const CourierMoneyPage = page(() => import("@/features/platform/CourierMoneyPage"), "CourierMoneyPage");
 
 const SettingsLayout = page(() => import("@/features/settings/SettingsLayout"), "SettingsLayout");
 const SettingsOverviewPage = page(() => import("@/features/settings/SettingsOverviewPage"), "SettingsOverviewPage");
@@ -123,6 +133,9 @@ const PreferencesPage = page(() => import("@/features/settings/PreferencesPage")
 
 const P = PERMISSIONS;
 
+/** A page that breaks leaves the menu standing, so there is always a way on. */
+const inside = (pages: RouteObject[]): RouteObject[] => [{ errorElement: <RouteError inside />, children: pages }];
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteError /> },
   { path: "/register", element: <RegisterPage />, errorElement: <RouteError /> },
@@ -131,15 +144,37 @@ export const router = createBrowserRouter([
   { path: "/reset-password", element: <ResetPasswordPage />, errorElement: <RouteError /> },
   { path: "/", element: <LoginPage /> },
 
+  // Whoever runs the platform: all shops from outside. No shop is open here.
+  {
+    path: "/platform",
+    element: (
+      <ProtectedRoute>
+        <PlatformShell />
+      </ProtectedRoute>
+    ),
+    errorElement: <RouteError />,
+    children: inside([
+      { index: true, element: <OverviewPage /> },
+      { path: "shops", element: <ShopsPage /> },
+      { path: "shops/new", element: <NewShopPage /> },
+      { path: "shops/:id", element: <ShopPage /> },
+      { path: "courier-money", element: <CourierMoneyPage /> },
+      { path: "*", element: <NotFound /> },
+    ]),
+  },
+
+  // One shop, for the people who work in it.
   {
     path: "/app",
     element: (
       <ProtectedRoute>
-        <AppShell />
+        <TenantProvider>
+          <AppShell />
+        </TenantProvider>
       </ProtectedRoute>
     ),
     errorElement: <RouteError />,
-    children: [
+    children: inside([
       { index: true, element: <DashboardPage /> },
       { path: "dashboard", element: <DashboardPage /> },
 
@@ -160,6 +195,8 @@ export const router = createBrowserRouter([
       { path: "inventory/transfers/new", element: <RequirePermission code={P.inventoryTransfer.create}><TransferFormPage /></RequirePermission> },
       { path: "inventory/transfers/:id", element: <RequirePermission code={P.inventoryTransfer.view}><TransferDetailPage /></RequirePermission> },
       { path: "inventory/counts", element: <RequirePermission code={P.inventoryCount.view}><StockCountsListPage /></RequirePermission> },
+      { path: "inventory/counts/new", element: <RequirePermission code={P.inventoryCount.create}><StockCountFormPage /></RequirePermission> },
+      { path: "inventory/counts/:id", element: <RequirePermission code={P.inventoryCount.view}><StockCountPage /></RequirePermission> },
       { path: "inventory/warehouses", element: <RequirePermission code={P.warehouse.view}><WarehousesListPage /></RequirePermission> },
 
       // Sales
@@ -233,7 +270,7 @@ export const router = createBrowserRouter([
       { path: "ecommerce/website", element: <RequirePermission code={P.setting.view}><WebsiteSettingsPage /></RequirePermission> },
       { path: "ecommerce/couriers", element: <RequirePermission code={P.order.view}><CouriersPage /></RequirePermission> },
       { path: "ecommerce/cash", element: <RequirePermission code={P.payment.view}><CourierCashPage /></RequirePermission> },
-      { path: "shops", element: <ShopsPage /> },
+      { path: "shops", element: <Navigate to="/platform/shops" replace /> },
 
       // Settings
       {
@@ -255,7 +292,7 @@ export const router = createBrowserRouter([
       },
 
       { path: "*", element: <NotFound /> },
-    ],
+    ]),
   },
 
   { path: "*", element: <NotFound /> },

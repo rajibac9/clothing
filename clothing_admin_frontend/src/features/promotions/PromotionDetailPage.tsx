@@ -1,24 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, ShoppingBag, Ticket } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { couponsApi, promotionsApi } from "@/api/services/promotions";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Field";
-import { Modal } from "@/components/ui/Modal";
-import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Panel } from "@/components/patterns/Panel";
+import { Button } from "@/components/ui/Button";
+import { Card, CardBody } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Fact } from "@/components/ui/Fact";
+import { Input } from "@/components/ui/Field";
+import { Figure, Figures } from "@/components/ui/Figures";
+import { Modal } from "@/components/ui/Modal";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Switch } from "@/components/ui/Switch";
+import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/ToastProvider";
-import { NoneYet } from "@/components/ui/NoneYet";
-import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useUrlState } from "@/hooks/useUrlState";
+import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatDateTime, formatMoney } from "@/utils/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/utils/format";
+import { statusLabel } from "@/utils/statusVariant";
+
+const STACKING: Record<string, string> = { stackable: "Yes", exclusive: "No, only this one", non_stackable: "No, only this one" };
 
 function availableActions(storedStatus: string) {
   return {
@@ -32,7 +41,9 @@ export function PromotionDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useUrlState("tab", "details", "list");
+  const [tab, setTab] = useUrlState("tab", "coupons", "list");
+  const { can } = useCan();
+  const [archiving, setArchiving] = useState(false);
   const [couponModalOpen, setCouponModalOpen] = useState(false);
 
   const { data: promotion, isLoading } = useQuery({ queryKey: ["promotions", id], queryFn: () => promotionsApi.get(id!) });
@@ -47,131 +58,153 @@ export function PromotionDetailPage() {
       invalidate();
       void queryClient.invalidateQueries({ queryKey: ["promotions"] });
       push({ variant: "success", title: "Promotion updated" });
+      setArchiving(false);
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't update promotion", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't change it", description: friendlyErrorMessage(err) }),
   });
 
   const toggleCoupon = useMutation({
     mutationFn: ({ couponId, active }: { couponId: string; active: boolean }) => (active ? couponsApi.deactivate(couponId) : couponsApi.activate(couponId)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["coupons", id] });
-      push({ variant: "success", title: "Coupon updated" });
+      push({ variant: "success", title: "Code updated" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't update coupon", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't change the code", description: friendlyErrorMessage(err) }),
   });
 
   if (isLoading || !promotion) return <FullPageSpinner />;
   const actions = availableActions(promotion.stored_status);
+  const off = promotion.percentage ? `${formatNumber(promotion.percentage)}%` : promotion.fixed_amount ? formatMoney(promotion.fixed_amount, promotion.currency) : "-";
+  const least = Number(promotion.minimum_order_amount);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={promotion.name}
         breadcrumbs={[{ label: "Promotions", to: "/app/promotions" }, { label: promotion.name }]}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
+        description={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <StatusBadge value={promotion.status} />
-            {actions.canActivate && <Can code={PERMISSIONS.promotion.activate}><Button loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.activate)}>Activate</Button></Can>}
-            {actions.canPause && <Can code={PERMISSIONS.promotion.pause}><Button variant="outline" loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.pause)}>Pause</Button></Can>}
-            {actions.canArchive && <Can code={PERMISSIONS.promotion.archive}><Button variant="danger" loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.archive)}>Archive</Button></Can>}
-          </div>
+            {promotion.description && <span>{promotion.description}</span>}
+          </span>
+        }
+        action={
+          <>
+            {actions.canActivate && (
+              <Can code={PERMISSIONS.promotion.activate}>
+                <Button loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.activate)}>
+                  {promotion.stored_status === "paused" ? "Start again" : "Start it"}
+                </Button>
+              </Can>
+            )}
+            {actions.canPause && (
+              <Can code={PERMISSIONS.promotion.pause}>
+                <Button variant="outline" loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.pause)}>
+                  Pause
+                </Button>
+              </Can>
+            )}
+            <MoreMenu actions={[actions.canArchive && can(PERMISSIONS.promotion.archive) && { label: "Archive", danger: true, onClick: () => setArchiving(true) }]} />
+          </>
         }
       />
 
-      <Tabs items={[{ key: "details", label: "Details" }, { key: "coupons", label: "Coupons" }, { key: "usage", label: "Usage" }]} active={tab} onChange={setTab} />
+      <Figures className="lg:grid-cols-4">
+        <Figure label="Discount" value={off} note={least > 0 ? `On orders from ${formatMoney(least, promotion.currency)}` : "On any order"} />
+        <Figure label="Used" value={formatNumber(promotion.usage_count)} note={promotion.usage_limit ? `Out of ${formatNumber(promotion.usage_limit)}` : "As often as people like"} />
+        <Figure label="Starts" value={formatDate(promotion.start_at)} note={formatDate(promotion.start_at, "h:mm a")} />
+        <Figure label="Ends" value={promotion.end_at ? formatDate(promotion.end_at) : "Never"} note={promotion.end_at ? formatDate(promotion.end_at, "h:mm a") : "Until you stop it"} />
+      </Figures>
+
+      <Tabs
+        items={[
+          { key: "coupons", label: "Coupon codes" },
+          { key: "usage", label: "Orders that used it" },
+          { key: "details", label: "Rules" },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
 
       {tab === "details" && (
         <Card>
-          <CardHeader title="Details" />
-          <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Code" value={promotion.code || "-"} />
-            <Field label="Type" value={promotion.promotion_type.replace(/_/g, " ")} />
-            <Field label="Value" value={promotion.percentage ? `${promotion.percentage}%` : promotion.fixed_amount ? formatMoney(promotion.fixed_amount, promotion.currency) : "-"} />
-            <Field label="Min. Order Amount" value={formatMoney(promotion.minimum_order_amount, promotion.currency)} />
-            <Field label="Usage" value={`${promotion.usage_count}${promotion.usage_limit ? ` / ${promotion.usage_limit}` : " (unlimited)"}`} />
-            <Field label="Per-customer Limit" value={promotion.usage_limit_per_customer ? String(promotion.usage_limit_per_customer) : "Unlimited"} />
-            <Field label="Stacking" value={promotion.stacking_policy} />
-            <Field label="Starts" value={formatDateTime(promotion.start_at)} />
-            <Field label="Ends" value={promotion.end_at ? formatDateTime(promotion.end_at) : "No end date"} />
-            {promotion.description && <Field label="Description" value={promotion.description} />}
+          <CardBody className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
+            <Fact label="One customer can use it" value={promotion.usage_limit_per_customer ? `${promotion.usage_limit_per_customer} ${promotion.usage_limit_per_customer === 1 ? "time" : "times"}` : "As often as they like"} />
+            <Fact label="Together with other promotions" value={STACKING[promotion.stacking_policy] ?? statusLabel(promotion.stacking_policy)} />
+            <Fact label="Most it takes off" value={promotion.maximum_discount_amount ? formatMoney(promotion.maximum_discount_amount, promotion.currency) : "No limit"} />
+            {promotion.code && <Fact label="Your own code for it" value={promotion.code} />}
           </CardBody>
         </Card>
       )}
 
       {tab === "coupons" && (
-        <Card>
-          <CardHeader title="Coupon Codes" action={<Can code={PERMISSIONS.coupon.create}><Button size="sm" onClick={() => setCouponModalOpen(true)}>Add Coupon</Button></Can>} />
-          <CardBody>
-            {!coupons?.results.length ? (
-              <NoneYet>No coupon codes for this promotion yet.</NoneYet>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-slate-400">
-                  <tr>
-                    <th className="py-1.5">Code</th>
-                    <th className="py-1.5">Usage</th>
-                    <th className="py-1.5">Expires</th>
-                    <th className="py-1.5">Active</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {coupons.results.map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-1.5 font-medium text-slate-900">{c.code}</td>
-                      <td className="py-1.5">{c.usage_count}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
-                      <td className="py-1.5">{c.expires_at ? formatDateTime(c.expires_at) : "-"}</td>
-                      <td className="py-1.5">
-                        <Can code={PERMISSIONS.coupon.update} fallback={<Badge status={c.is_active ? "success" : "neutral"}>{c.is_active ? "Active" : "Inactive"}</Badge>}>
-                          <button
-                            type="button"
-                            onClick={() => toggleCoupon.mutate({ couponId: c.id, active: c.is_active })}
-                            className="text-xs font-medium text-brand-600 hover:underline"
-                          >
-                            {c.is_active ? "Deactivate" : "Activate"}
-                          </button>
-                        </Can>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardBody>
-        </Card>
+        <Panel
+          title="Coupon codes"
+          description="With a code, only customers who type it get the discount."
+          icon={Ticket}
+          rows={coupons?.results}
+          empty={{ title: "No codes yet", description: "Without a code, every order that fits gets the discount." }}
+          action={
+            <Can code={PERMISSIONS.coupon.create}>
+              <Button size="sm" variant="outline" onClick={() => setCouponModalOpen(true)}>
+                <Plus className="h-4 w-4" /> Add code
+              </Button>
+            </Can>
+          }
+        >
+          <ul className="divide-y divide-slate-100">
+            {coupons?.results.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3 text-sm">
+                <div className="min-w-40 flex-1">
+                  <p className="wide font-semibold tracking-wide text-slate-900">{c.code}</p>
+                  <p className="text-[13px] text-slate-500">{c.expires_at ? `Until ${formatDateTime(c.expires_at)}` : "No end date"}</p>
+                </div>
+                <span className="text-slate-600">
+                  Used {formatNumber(c.usage_count)}
+                  {c.usage_limit ? ` of ${formatNumber(c.usage_limit)}` : ` ${c.usage_count === 1 ? "time" : "times"}`}
+                </span>
+                <Can code={PERMISSIONS.coupon.update} fallback={<StatusBadge value={c.is_active ? "active" : "inactive"} />}>
+                  <Switch checked={c.is_active} onChange={() => toggleCoupon.mutate({ couponId: c.id, active: c.is_active })} label={`${c.code} can be used`} hideLabel />
+                </Can>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       {tab === "usage" && (
-        <Card>
-          <CardHeader title="Usage History" />
-          <CardBody>
-            {!usage?.results.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">Not used on any order yet.</p>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-slate-400">
-                  <tr>
-                    <th className="py-1.5">Order</th>
-                    <th className="py-1.5">Discount</th>
-                    <th className="py-1.5">Coupon</th>
-                    <th className="py-1.5">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {usage.results.map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-1.5 font-medium text-slate-900">{u.sales_order_number}</td>
-                      <td className="py-1.5">{formatMoney(u.discount_amount, promotion.currency)}</td>
-                      <td className="py-1.5">{u.coupon_code || "-"}</td>
-                      <td className="py-1.5">{formatDateTime(u.used_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardBody>
-        </Card>
+        <Panel title="Orders that used it" icon={ShoppingBag} rows={usage?.results} empty={{ title: "No order has used it yet" }}>
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
+              <tr>
+                <th className="py-2.5">Order</th>
+                <th className="py-2.5">Code</th>
+                <th className="py-2.5">Date</th>
+                <th className="py-2.5 text-right">Discount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {usage?.results.map((u) => (
+                <tr key={u.id}>
+                  <td className="py-2.5 font-medium text-slate-900">{u.sales_order_number}</td>
+                  <td className="py-2.5">{u.coupon_code || "-"}</td>
+                  <td className="py-2.5">{formatDateTime(u.used_at)}</td>
+                  <td className="py-2.5 text-right">{formatMoney(u.discount_amount, promotion.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
       )}
 
+      <ConfirmDialog
+        open={archiving}
+        title="Archive this promotion?"
+        description="It stops for good and leaves your list. Orders that used it keep their discount."
+        loading={transition.isPending}
+        onCancel={() => setArchiving(false)}
+        onConfirm={() => transition.mutate(promotionsApi.archive)}
+      />
       {couponModalOpen && (
         <AddCouponModal
           promotionId={promotion.id}
@@ -202,27 +235,18 @@ function AddCouponModal({ promotionId, onClose, onAdded }: { promotionId: string
       }),
     onSuccess: () => {
       onAdded();
-      push({ variant: "success", title: "Coupon created" });
+      push({ variant: "success", title: "Code added" });
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't create coupon", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't add the code", description: friendlyErrorMessage(err) }),
   });
 
   return (
-    <Modal open onClose={onClose} title="Add Coupon Code" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!code} loading={mutation.isPending} onClick={() => mutation.mutate()}>Create</Button></>}>
+    <Modal open onClose={onClose} title="Add a code" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!code} loading={mutation.isPending} onClick={() => mutation.mutate()}>Add code</Button></>}>
       <div className="flex flex-col gap-4">
-        <Input label="Code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
-        <Input label="Usage Limit" type="number" hint="Blank = unlimited" value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} />
-        <Input label="Expires At" type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+        <Input label="Code" required placeholder="DASHAIN10" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+        <Input label="How often it can be used" type="number" min="1" hint="Leave it empty for no limit" value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} />
+        <Input label="Works until" type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
       </div>
     </Modal>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-sm text-slate-800">{value}</p>
-    </div>
   );
 }

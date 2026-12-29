@@ -1,16 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Barcode,
-  CheckSquare,
   Grid,
-  Layers,
   List,
-  PackagePlus,
   Pencil,
+  Plus,
   Power,
   Printer,
+  Shirt,
   Trash2,
-  Wand2,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,17 +19,21 @@ import { productsApi, variantsApi } from "@/api/services/products";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Card, CardBody } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Select } from "@/components/ui/Field";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { Can } from "@/permissions/Can";
-import type { Product, ProductVariant } from "@/types/products";
+import { useCan } from "@/permissions/useCan";
+import type { Product, ProductVariant, ProductVariantMatrix } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { cn } from "@/utils/cn";
 import { formatMoney, formatNumber } from "@/utils/format";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "./BarcodeLabelPrintModal";
 import { BulkVariantGeneratorModal } from "./BulkVariantGeneratorModal";
@@ -48,6 +50,7 @@ type DeleteConfirmTarget =
 export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
   const { push } = useToast();
   const queryClient = useQueryClient();
+  const { can, canAny } = useCan();
 
   const [warehouseId, setWarehouseId] = useState("");
   const [viewMode, setViewMode] = useState<"matrix" | "table">("matrix");
@@ -82,8 +85,8 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
         variant: "success",
         title:
           res.updated_variants_count > 0
-            ? `Generated barcodes for ${res.updated_variants_count} variant(s)`
-            : "All variants already have barcodes assigned",
+            ? `${res.updated_variants_count} new barcodes`
+            : "Every size already has a barcode",
       });
     },
     onError: (err) =>
@@ -114,25 +117,25 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
 
       const detailParts: string[] = [];
       if (res.hard_deleted_count > 0) {
-        detailParts.push(`${res.hard_deleted_count} permanently removed`);
+        detailParts.push(`${res.hard_deleted_count} gone for good`);
       }
       if (res.archived_count > 0) {
-        detailParts.push(`${res.archived_count} archived (ledger history preserved, SKU/combination freed)`);
+        detailParts.push(`${res.archived_count} kept in old orders`);
       }
 
       push({
         variant: "success",
         title:
           target.mode === "single"
-            ? `Deleted variant "${target.variant.sku}"`
-            : `Deleted ${res.deleted_count} variant(s)`,
+            ? `Deleted ${target.variant.sku}`
+            : `Deleted ${res.deleted_count}`,
         description: detailParts.length > 0 ? detailParts.join(" • ") : undefined,
       });
     },
     onError: (err) =>
       push({
         variant: "error",
-        title: "Couldn't delete variant(s)",
+        title: "Nothing was deleted",
         description: friendlyErrorMessage(err),
       }),
   });
@@ -212,127 +215,91 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
 
   const confirmDialogTitle =
     deleteTarget?.mode === "single"
-      ? `Delete variant "${deleteTarget.variant.sku}"?`
+      ? `Delete ${deleteTarget.variant.display_name}?`
       : deleteTarget?.mode === "selected"
-        ? `Delete ${deleteTarget.ids.length} selected variant(s)?`
+        ? `Delete these ${deleteTarget.ids.length}?`
         : deleteTarget?.mode === "all"
-          ? `Delete all ${deleteTarget.count} variants of "${product.name}"?`
+          ? `Delete all ${deleteTarget.count} sizes of ${product.name}?`
           : "Delete variants?";
 
   const confirmDialogDescription =
-    deleteTarget?.mode === "single"
-      ? `This will remove "${deleteTarget.variant.display_name}" (${deleteTarget.variant.sku}). If this variant has prior stock or sales history, its ledger records will be safely preserved while freeing its SKU, barcode, and Size/Color combination so you can recreate it anytime.`
-      : deleteTarget?.mode === "selected"
-        ? `This will remove the ${deleteTarget.ids.length} selected variant(s). Any variant without ledger history will be permanently deleted, and variants with stock/order history will be archived with their SKUs and Size/Color combinations freed.`
-        : `This will remove all ${deleteTarget?.mode === "all" ? deleteTarget.count : ""} variants of "${product.name}". Unreferenced variants will be permanently deleted, and any variants with ledger history will be archived with their SKUs and Size/Color combinations freed for reuse.`;
+    "Sizes that were never stocked or sold are gone for good. The others leave the shop but stay in your old orders and stock history. You can add the same size again later.";
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Summary KPI Bar */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <StatCard label="Total Variants" value={String(matrix.totals.total_variants)} sub={`${matrix.totals.active_variants} active`} />
-        <StatCard label="On-Hand Stock" value={formatNumber(matrix.totals.total_on_hand)} sub="Units across warehouses" />
-        <StatCard label="Available Stock" value={formatNumber(matrix.totals.total_available)} sub={`${formatNumber(matrix.totals.total_reserved)} reserved`} />
-        <StatCard
-          label="Low Stock Variants"
-          value={String(matrix.totals.low_stock_variants)}
-          sub="At or below reorder level"
-          tone={matrix.totals.low_stock_variants > 0 ? "warning" : "default"}
-        />
-        <StatCard
-          label="Out of Stock"
-          value={String(matrix.totals.out_of_stock_variants)}
-          sub="0 units on hand"
-          tone={matrix.totals.out_of_stock_variants > 0 ? "danger" : "default"}
-        />
-      </div>
-
-      {/* Action & Filter Toolbar */}
-      <Card>
-        <CardBody className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="w-52">
-              <Select
-                placeholder="All Warehouses"
-                value={warehouseId}
-                onChange={(e) => setWarehouseId(e.target.value)}
-                options={(warehousesQuery.data?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
-              />
-            </div>
-
-            {variants.length > 0 && (
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("matrix")}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                    viewMode === "matrix"
-                      ? "bg-surface text-slate-900 "
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Grid className="h-3.5 w-3.5" /> Matrix View
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                    viewMode === "table"
-                      ? "bg-surface text-slate-900 "
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" /> Table View ({variants.length})
-                </button>
+      {(variants.length > 0 || (warehousesQuery.data?.count ?? 0) > 1) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(warehousesQuery.data?.count ?? 0) > 1 && (
+              <div className="w-52">
+                <Select
+                  aria-label="Warehouse"
+                  placeholder="All warehouses"
+                  value={warehouseId}
+                  onChange={(e) => setWarehouseId(e.target.value)}
+                  options={(warehousesQuery.data?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
+                />
+              </div>
+            )}
+            {has2DMatrix && (
+              <div role="group" aria-label="How to show the sizes" className="inline-flex h-10 rounded-lg border border-slate-300 p-1">
+                {(
+                  [
+                    ["matrix", "Grid", Grid],
+                    ["table", "List", List],
+                  ] as const
+                ).map(([mode, label, Icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={viewMode === mode}
+                    onClick={() => setViewMode(mode)}
+                    className={cn("flex items-center gap-1.5 rounded-md px-3 text-[13px] font-medium", viewMode === mode ? "bg-slate-200 text-slate-900" : "text-slate-500 hover:text-slate-900")}
+                  >
+                    <Icon aria-hidden className="h-3.5 w-3.5" /> {label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {variants.length > 0 && (
-              <Can code={[PERMISSIONS.variant.delete, PERMISSIONS.variant.archive]}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-danger-200 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
-                  onClick={() => setDeleteTarget({ mode: "all", count: variants.length })}
-                >
-                  <Trash2 className="h-4 w-4" /> Delete All ({variants.length})
+          {variants.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Can code={PERMISSIONS.variant.create}>
+                <Button variant="outline" onClick={() => setBulkOpen(true)}>
+                  <Plus className="h-4 w-4" /> Add sizes or colors
                 </Button>
               </Can>
-            )}
-            <Can code={PERMISSIONS.variant.update}>
-              <Button
-                size="sm"
-                variant="outline"
-                loading={generateBarcodesMutation.isPending}
-                onClick={() => generateBarcodesMutation.mutate()}
-              >
-                <Barcode className="h-4 w-4" /> Auto-Assign Barcodes
-              </Button>
-            </Can>
-            <Button size="sm" variant="outline" onClick={openPrintAll}>
-              <Printer className="h-4 w-4" /> Print Barcode Labels
-            </Button>
-            <Can code={PERMISSIONS.variant.create}>
-              <Button size="sm" onClick={() => setBulkOpen(true)}>
-                <Wand2 className="h-4 w-4" /> Bulk Generate Size / Color
-              </Button>
-            </Can>
-          </div>
-        </CardBody>
-      </Card>
+              <MoreMenu
+                actions={[
+                  { label: "Print tags for all", icon: <Printer className="h-4 w-4" />, onClick: openPrintAll },
+                  can(PERMISSIONS.variant.update) && {
+                    label: "Give every size a barcode",
+                    icon: <Barcode className="h-4 w-4" />,
+                    disabled: generateBarcodesMutation.isPending,
+                    onClick: () => generateBarcodesMutation.mutate(),
+                  },
+                  canAny([PERMISSIONS.variant.delete, PERMISSIONS.variant.archive]) && {
+                    label: `Delete all ${variants.length} sizes`,
+                    icon: <Trash2 className="h-4 w-4" />,
+                    danger: true,
+                    onClick: () => setDeleteTarget({ mode: "all", count: variants.length }),
+                  },
+                ]}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Multi-Select Batch Action Bar */}
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50/70 px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm font-medium text-brand-900">
-            <CheckSquare className="h-4 w-4 text-brand-600" />
-            <span>{selectedIds.length} variant(s) selected</span>
+            <span>{selectedIds.length} {selectedIds.length === 1 ? "size" : "sizes"} chosen</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={openPrintSelected}>
-              <Printer className="h-3.5 w-3.5" /> Print Selected Labels ({selectedIds.length})
+              <Printer className="h-3.5 w-3.5" /> Print tags
             </Button>
             <Can code={[PERMISSIONS.variant.delete, PERMISSIONS.variant.archive]}>
               <Button
@@ -340,7 +307,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                 variant="danger"
                 onClick={() => setDeleteTarget({ mode: "selected", ids: selectedIds })}
               >
-                <Trash2 className="h-3.5 w-3.5" /> Delete Selected ({selectedIds.length})
+                <Trash2 className="h-3.5 w-3.5" /> Delete
               </Button>
             </Can>
             <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>
@@ -350,205 +317,49 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
         </div>
       )}
 
-      {/* Empty State */}
       {variants.length === 0 ? (
         <Card>
-          <CardBody className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-              <Layers className="h-6 w-6" />
-            </div>
-            <h3 className="text-base font-semibold text-slate-900">No Size / Color Variants Created Yet</h3>
-            <p className="mt-1 max-w-md text-sm text-slate-500">
-              Generate a full clothing size and color matrix (e.g. S, M, L, XL × Black, White, Red) with automatic
-              SKUs, barcodes, and opening stock in seconds.
-            </p>
-            <div className="mt-4 flex items-center gap-2">
+          <EmptyState
+            icon={Shirt}
+            title="Which sizes and colors does it come in?"
+            description="Pick them once. Every size gets its own SKU, barcode and stock count, and shoppers can choose it on the website."
+            action={
               <Can code={PERMISSIONS.variant.create}>
                 <Button onClick={() => setBulkOpen(true)}>
-                  <Wand2 className="h-4 w-4" /> Bulk Generate Size / Color Matrix
+                  <Plus className="h-4 w-4" /> Add sizes and colors
                 </Button>
               </Can>
-            </div>
-          </CardBody>
-        </Card>
-      ) : viewMode === "matrix" && has2DMatrix && matrix.row_axis && matrix.col_axis ? (
-        /* 2D Size x Color Matrix Grid */
-        <Card>
-          <CardHeader
-            title={`${matrix.row_axis.name} × ${matrix.col_axis.name} Stock & Pricing Matrix`}
-            description="Click any cell to edit SKU, price, barcode, adjust stock, or delete a single variant."
+            }
           />
-          <CardBody className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="border-r border-slate-200 px-3 py-2.5 font-semibold text-slate-600">
-                    {matrix.row_axis.name} \ {matrix.col_axis.name}
-                  </th>
-                  {matrix.col_axis.options.map((colOpt) => (
-                    <th
-                      key={colOpt.code}
-                      className="min-w-[155px] border-r border-slate-200 px-3 py-2.5 text-center font-semibold text-slate-800"
-                    >
-                      {colOpt.value}
-                    </th>
-                  ))}
-                  <th className="bg-slate-100 px-3 py-2.5 text-right font-semibold text-slate-700">
-                    Row Total
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {matrix.row_axis.options.map((rowOpt) => {
-                  let rowStock = 0;
-                  return (
-                    <tr key={rowOpt.code} className="hover:bg-slate-50/40">
-                      <td className="border-r border-slate-200 bg-slate-50/70 px-3 py-3 font-bold text-slate-900">
-                        {rowOpt.value}
-                      </td>
-                      {matrix.col_axis!.options.map((colOpt) => {
-                        const cellKey = `${rowOpt.code}:${colOpt.code}`;
-                        const cellVariant = matrix.cells[cellKey];
-                        if (cellVariant) {
-                          rowStock += Number(cellVariant.on_hand_quantity ?? 0);
-                        }
-                        return (
-                          <td
-                            key={colOpt.code}
-                            className="border-r border-slate-200 p-2 align-top"
-                          >
-                            {cellVariant ? (
-                              <div
-                                className={`group relative flex w-full flex-col gap-1 rounded-lg border p-2 text-left transition-all hover: ${
-                                  cellVariant.status !== "active"
-                                    ? "border-slate-200 bg-slate-100/70 opacity-60"
-                                    : cellVariant.is_out_of_stock
-                                      ? "border-danger-200 bg-danger-50/40 hover:border-danger-300"
-                                      : cellVariant.is_low_stock
-                                        ? "border-warning-200 bg-warning-50/40 hover:border-warning-300"
-                                        : "border-success-200 bg-success-50/30 hover:border-success-300"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingVariant(cellVariant)}
-                                    className="flex flex-1 items-center justify-between gap-1 text-left"
-                                  >
-                                    <Badge
-                                      status={
-                                        cellVariant.is_out_of_stock
-                                          ? "danger"
-                                          : cellVariant.is_low_stock
-                                            ? "warning"
-                                            : "success"
-                                      }
-                                    >
-                                      {formatNumber(cellVariant.on_hand_quantity ?? "0")} in stock
-                                    </Badge>
-                                    <Pencil className="h-3 w-3 text-slate-400" />
-                                  </button>
-                                  <Can code={[PERMISSIONS.variant.delete, PERMISSIONS.variant.archive]}>
-                                    <button
-                                      type="button"
-                                      title={`Delete ${cellVariant.sku}`}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDeleteTarget({ mode: "single", variant: cellVariant });
-                                      }}
-                                      className="rounded p-0.5 text-slate-400 opacity-0 transition-opacity hover:bg-danger-100 hover:text-danger-600 group-hover:opacity-100"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
-                                  </Can>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingVariant(cellVariant)}
-                                  className="flex flex-col gap-0.5 text-left"
-                                >
-                                  <p className="truncate font-mono text-[11px] font-medium text-slate-700">
-                                    {cellVariant.sku}
-                                  </p>
-                                  <div className="flex items-center justify-between text-[11px] text-slate-600">
-                                    <span className="font-semibold text-slate-900">
-                                      {formatMoney(cellVariant.effective_selling_price)}
-                                    </span>
-                                    {cellVariant.barcode && (
-                                      <span className="font-mono text-[10px] text-slate-400">
-                                        #{cellVariant.barcode.slice(-4)}
-                                      </span>
-                                    )}
-                                  </div>
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="flex h-16 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-400">
-                                —
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="bg-slate-50/80 px-3 py-3 text-right font-bold text-slate-800">
-                        {formatNumber(String(rowStock))}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-slate-200 bg-slate-100 font-bold text-slate-800">
-                  <td className="border-r border-slate-200 px-3 py-2.5">Column Total</td>
-                  {matrix.col_axis.options.map((colOpt) => {
-                    const colTotal = matrix.row_axis!.options.reduce((sum, rowOpt) => {
-                      const v = matrix.cells[`${rowOpt.code}:${colOpt.code}`];
-                      return sum + (v ? Number(v.on_hand_quantity ?? 0) : 0);
-                    }, 0);
-                    return (
-                      <td key={colOpt.code} className="border-r border-slate-200 px-3 py-2.5 text-center">
-                        {formatNumber(String(colTotal))}
-                      </td>
-                    );
-                  })}
-                  <td className="px-3 py-2.5 text-right text-brand-700">
-                    {formatNumber(matrix.totals.total_on_hand)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </CardBody>
         </Card>
+      ) : viewMode === "matrix" && has2DMatrix ? (
+        <SizeGrid matrix={matrix} onOpen={setEditingVariant} />
       ) : null}
 
       {/* Always show Variant Table when in Table mode OR when 1D/3D attributes */}
       {(viewMode === "table" || (!has2DMatrix && variants.length > 0)) && (
         <Card>
-          <CardHeader
-            title="All Product Variants"
-            description="Select one or multiple variants to print barcode labels or delete in bulk."
-          />
           <CardBody className="overflow-x-auto p-0">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+              <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
                 <tr>
                   <th className="w-10 px-4 py-3">
                     <input
                       type="checkbox"
-                      aria-label="Select all variants"
+                      aria-label="Choose all"
                       checked={allSelected}
                       onChange={toggleSelectAll}
                       className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                     />
                   </th>
-                  <th className="px-4 py-3">Attributes</th>
+                  <th className="px-4 py-3">Size and color</th>
                   <th className="px-4 py-3">SKU</th>
                   <th className="px-4 py-3">Barcode</th>
-                  <th className="px-4 py-3 text-right">Selling Price</th>
-                  <th className="px-4 py-3 text-right">On Hand</th>
-                  <th className="px-4 py-3 text-right">Available</th>
+                  <th className="px-4 py-3 text-right">Price</th>
+                  <th className="px-4 py-3 text-right">In stock</th>
+                  <th className="px-4 py-3 text-right">Free to sell</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -562,27 +373,14 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                       <td className="px-4 py-3">
                         <input
                           type="checkbox"
-                          aria-label={`Select variant ${v.sku}`}
+                          aria-label={`Choose ${v.sku}`}
                           checked={isSelected}
                           onChange={() => toggleSelectOne(v.id)}
                           className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {v.attributes.length > 0 ? (
-                            v.attributes.map((a) => (
-                              <span
-                                key={a.attribute_code}
-                                className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
-                              >
-                                {a.attribute_name}: <strong className="ml-1">{a.option_value}</strong>
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-xs text-slate-500">Default</span>
-                          )}
-                        </div>
+                        <span className="font-medium text-slate-900">{v.attributes.map((a) => a.option_value).join(" / ") || "One size"}</span>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-medium text-slate-800">{v.sku}</td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-600">{v.barcode || "—"}</td>
@@ -607,7 +405,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button size="sm" variant="outline" onClick={() => setEditingVariant(v)}>
-                            <Pencil className="h-3.5 w-3.5" /> Edit / Stock
+                            <Pencil className="h-3.5 w-3.5" /> Change
                           </Button>
                           <Button
                             size="sm"
@@ -681,10 +479,10 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
         description={confirmDialogDescription}
         confirmLabel={
           deleteTarget?.mode === "single"
-            ? "Delete Variant"
+            ? "Delete it"
             : deleteTarget?.mode === "selected"
-              ? `Delete ${deleteTarget.ids.length} Variant(s)`
-              : "Delete All Variants"
+              ? `Delete ${deleteTarget.ids.length}`
+              : "Delete all of them"
         }
         destructive
         loading={deleteVariantsMutation.isPending}
@@ -699,30 +497,99 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  sub,
-  tone = "default",
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  tone?: "default" | "warning" | "danger";
-}) {
-  const borderClass =
-    tone === "danger"
-      ? "border-danger-200 bg-danger-50/40"
-      : tone === "warning"
-        ? "border-warning-200 bg-warning-50/40"
-        : "border-slate-200 bg-surface";
+/** Every size against every color: how many there are, and where the gaps are. */
+function SizeGrid({ matrix, onOpen }: { matrix: ProductVariantMatrix; onOpen: (variant: ProductVariant) => void }) {
+  const [rows, cols] = [matrix.row_axis!, matrix.col_axis!];
+  const cell = (row: string, col: string) => matrix.cells[`${row}:${col}`];
+  const have = (v: ProductVariant | undefined) => Number(v?.on_hand_quantity ?? 0);
+  // With one color its column is the total already.
+  const many = cols.options.length > 1;
+  const prices = new Set(matrix.variants.map((v) => Number(v.effective_selling_price)));
 
   return (
-    <div className={`rounded-lg border p-3.5 ${borderClass}`}>
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-bold text-slate-900">{value}</p>
-      <p className="text-[11px] text-slate-500">{sub}</p>
-    </div>
+    <Card>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">
+            Stock by {rows.name} and {cols.name}. Choose a number to change its price, barcode or stock.
+          </caption>
+          <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
+            <tr>
+              <th scope="col" className="px-5 py-3 text-left">
+                {rows.name}
+              </th>
+              {cols.options.map((c) => (
+                <th key={c.code} scope="col" className="min-w-28 px-2 py-3 text-center">
+                  {c.value}
+                </th>
+              ))}
+              {many && (
+                <th scope="col" className="px-5 py-3 text-right">
+                  Total
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.options.map((r) => (
+              <tr key={r.code}>
+                <th scope="row" className="px-5 py-2 text-left font-semibold whitespace-nowrap text-slate-900">
+                  {r.value}
+                </th>
+                {cols.options.map((c) => {
+                  const v = cell(r.code, c.code);
+                  if (!v)
+                    return (
+                      <td key={c.code} className="p-1.5 text-center text-slate-300">
+                        <span className="sr-only">Not made</span>
+                        <span aria-hidden>·</span>
+                      </td>
+                    );
+                  const note = v.status !== "active" ? "not sold" : v.is_out_of_stock ? "sold out" : v.is_low_stock ? "running low" : "";
+                  return (
+                    <td key={c.code} className="p-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(v)}
+                        title={v.sku}
+                        className={cn(
+                          "flex min-h-15 w-full flex-col items-center justify-center rounded-lg border px-2 py-1.5 transition-colors",
+                          v.status !== "active"
+                            ? "border-dashed border-slate-300 text-slate-400 hover:border-slate-500"
+                            : v.is_out_of_stock
+                              ? "border-danger-200 bg-danger-50 text-danger-700 hover:border-danger-500"
+                              : v.is_low_stock
+                                ? "border-warning-200 bg-warning-50 text-warning-700 hover:border-warning-500"
+                                : "border-slate-200 text-slate-900 hover:border-brand-500 hover:bg-brand-50",
+                        )}
+                      >
+                        <span className="wide text-lg leading-tight font-semibold">{formatNumber(v.on_hand_quantity ?? "0")}</span>
+                        {note && <span className="text-xs">{note}</span>}
+                        {prices.size > 1 && <span className="text-xs text-slate-500">{formatMoney(v.effective_selling_price)}</span>}
+                      </button>
+                    </td>
+                  );
+                })}
+                {many && <td className="px-5 py-2 text-right font-semibold text-slate-900">{formatNumber(String(cols.options.reduce((sum, c) => sum + have(cell(r.code, c.code)), 0)))}</td>}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-slate-200 text-slate-600">
+            <tr>
+              <th scope="row" className="px-5 py-3 text-left text-[13px] font-medium text-slate-500">
+                Total
+              </th>
+              {cols.options.map((c) => (
+                <td key={c.code} className="px-2 py-3 text-center font-medium">
+                  {formatNumber(String(rows.options.reduce((sum, r) => sum + have(cell(r.code, c.code)), 0)))}
+                </td>
+              ))}
+              {many && <td className="px-5 py-3 text-right font-semibold text-slate-900">{formatNumber(matrix.totals.total_on_hand)}</td>}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </Card>
   );
 }
 
@@ -754,7 +621,7 @@ function VariantEditAndStockModal({
   const [stockWarehouseId, setStockWarehouseId] = useState(defaultWarehouseId);
   const [stockAction, setStockAction] = useState<"receive" | "adjust_in" | "adjust_out" | "opening">("receive");
   const [stockQty, setStockQty] = useState("");
-  const [stockReason, setStockReason] = useState("Retail variant stock update");
+  const [stockReason, setStockReason] = useState("Changed on the product page");
 
   useEffect(() => {
     if (!stockWarehouseId && warehouses.length > 0) {
@@ -778,7 +645,7 @@ function VariantEditAndStockModal({
       }),
     onSuccess: () => {
       invalidateAll();
-      push({ variant: "success", title: "Variant details updated" });
+      push({ variant: "success", title: "Saved" });
       onClose();
     },
     onError: (err) =>
@@ -790,7 +657,7 @@ function VariantEditAndStockModal({
       variant.status === "active" ? variantsApi.deactivate(variant.id) : variantsApi.activate(variant.id),
     onSuccess: () => {
       invalidateAll();
-      push({ variant: "success", title: "Variant status updated" });
+      push({ variant: "success", title: "Saved" });
       onClose();
     },
     onError: (err) =>
@@ -818,11 +685,11 @@ function VariantEditAndStockModal({
     onSuccess: () => {
       invalidateAll();
       setStockQty("");
-      push({ variant: "success", title: "Variant stock updated" });
+      push({ variant: "success", title: "Stock changed" });
       onClose();
     },
     onError: (err) =>
-      push({ variant: "error", title: "Stock operation failed", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "The stock was not changed", description: friendlyErrorMessage(err) }),
   });
 
   return (
@@ -830,7 +697,7 @@ function VariantEditAndStockModal({
       open
       onClose={onClose}
       title={variant.display_name}
-      description={`SKU: ${variant.sku} • On Hand: ${formatNumber(variant.on_hand_quantity ?? "0")}`}
+      description={`${variant.sku} · ${formatNumber(variant.on_hand_quantity ?? "0")} in stock`}
       size="lg"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -840,7 +707,7 @@ function VariantEditAndStockModal({
                 variant="danger"
                 onClick={() => onRequestDelete(variant)}
               >
-                <Trash2 className="h-4 w-4" /> Delete Variant
+                <Trash2 className="h-4 w-4" /> Delete
               </Button>
             </Can>
             <Can code={PERMISSIONS.variant.activate}>
@@ -850,7 +717,7 @@ function VariantEditAndStockModal({
                 onClick={() => toggleStatusMutation.mutate()}
               >
                 <Power className="h-4 w-4" />
-                {variant.status === "active" ? "Deactivate" : "Activate"}
+                {variant.status === "active" ? "Stop selling" : "Start selling"}
               </Button>
             </Can>
           </div>
@@ -860,7 +727,7 @@ function VariantEditAndStockModal({
             </Button>
             <Can code={PERMISSIONS.variant.update}>
               <Button loading={updateMutation.isPending} onClick={() => updateMutation.mutate()}>
-                Save Variant Details
+                Save
               </Button>
             </Can>
           </div>
@@ -869,17 +736,17 @@ function VariantEditAndStockModal({
     >
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label="Variant SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
+          <Input label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
           <Input label="Barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} />
           <Input
-            label="Cost Price Override"
+            label="What you paid"
             type="number"
             step="0.01"
             value={costPrice}
             onChange={(e) => setCostPrice(e.target.value)}
           />
           <Input
-            label="Selling Price Override"
+            label="Selling price"
             type="number"
             step="0.01"
             value={sellingPrice}
@@ -891,7 +758,7 @@ function VariantEditAndStockModal({
         {variant.warehouses && variant.warehouses.length > 0 && (
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
             <p className="mb-2 text-xs font-semibold text-slate-500">
-              Current Stock by Warehouse
+              Where it is
             </p>
             <div className="divide-y divide-slate-200 text-xs">
               {variant.warehouses.map((w) => (
@@ -900,9 +767,9 @@ function VariantEditAndStockModal({
                     {w.warehouse_name} {w.branch_name ? `(${w.branch_name})` : ""}
                   </span>
                   <div className="flex items-center gap-3 text-slate-600">
-                    <span>On Hand: <strong>{formatNumber(w.on_hand_quantity)}</strong></span>
-                    <span>Available: <strong>{formatNumber(w.available_quantity)}</strong></span>
-                    <span>Reorder Level: <strong>{formatNumber(w.reorder_level)}</strong></span>
+                    <span>In stock <strong>{formatNumber(w.on_hand_quantity)}</strong></span>
+                    <span>Free <strong>{formatNumber(w.available_quantity)}</strong></span>
+                    <span>Warn at <strong>{formatNumber(w.reorder_level)}</strong></span>
                   </div>
                 </div>
               ))}
@@ -914,7 +781,7 @@ function VariantEditAndStockModal({
         <Can code={PERMISSIONS.inventoryStock.receive}>
           <div className="rounded-lg border border-slate-200 bg-surface p-4">
             <h4 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-              <PackagePlus className="h-4 w-4 text-brand-600" /> Quick Variant Stock Action
+              Change the stock
             </h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select
@@ -924,20 +791,20 @@ function VariantEditAndStockModal({
                 options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
               />
               <Select
-                label="Operation"
+                label="What happened"
                 value={stockAction}
                 onChange={(e) =>
                   setStockAction(e.target.value as "receive" | "adjust_in" | "adjust_out" | "opening")
                 }
                 options={[
-                  { value: "receive", label: "Receive Stock (+)" },
-                  { value: "adjust_in", label: "Adjust Stock In (+)" },
-                  { value: "adjust_out", label: "Adjust Stock Out (-)" },
-                  { value: "opening", label: "Set Opening Stock" },
+                  { value: "receive", label: "New pieces came in" },
+                  { value: "adjust_in", label: "Found more than counted" },
+                  { value: "adjust_out", label: "Lost, damaged or given away" },
+                  { value: "opening", label: "First count of this piece" },
                 ]}
               />
               <Input
-                label="Quantity"
+                label="How many"
                 type="number"
                 min="1"
                 step="1"
@@ -948,7 +815,7 @@ function VariantEditAndStockModal({
             <div className="mt-3 flex items-end justify-between gap-3">
               <div className="flex-1">
                 <Input
-                  label="Reason / Reference"
+                  label="Note"
                   value={stockReason}
                   onChange={(e) => setStockReason(e.target.value)}
                 />
@@ -959,7 +826,7 @@ function VariantEditAndStockModal({
                 loading={stockMutation.isPending}
                 onClick={() => stockMutation.mutate()}
               >
-                Post Stock Movement
+                Change the stock
               </Button>
             </div>
           </div>

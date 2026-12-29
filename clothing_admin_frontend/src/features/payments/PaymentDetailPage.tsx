@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { paymentMethodsApi, paymentProvidersApi, paymentsApi } from "@/api/services/payments";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Figure, Figures } from "@/components/ui/Figures";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
@@ -14,6 +16,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
@@ -22,6 +25,7 @@ export function PaymentDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const { can } = useCan();
   const [processOpen, setProcessOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -52,14 +56,14 @@ export function PaymentDetailPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={`Payment — ${payment.sales_order_number}`}
+        title={`Payment for ${payment.sales_order_number}`}
         breadcrumbs={[{ label: "Payments", to: "/app/payments" }, { label: payment.sales_order_number }]}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge value={payment.status} />
             {canProcess && (
               <Can code={PERMISSIONS.payment.process}>
-                <Button onClick={() => setProcessOpen(true)}>Record Payment</Button>
+                <Button onClick={() => setProcessOpen(true)}>Record payment</Button>
               </Can>
             )}
             {canRefund && (
@@ -67,50 +71,51 @@ export function PaymentDetailPage() {
                 <Button variant="outline" onClick={() => setRefundOpen(true)}>Refund</Button>
               </Can>
             )}
-            {canCancel && (
-              <Can code={PERMISSIONS.payment.cancel}>
-                <Button variant="danger" onClick={() => setCancelling(true)}>Cancel</Button>
-              </Can>
-            )}
+            <MoreMenu actions={[canCancel && can(PERMISSIONS.payment.cancel) && { label: "Cancel payment", danger: true, onClick: () => setCancelling(true) }]} />
           </div>
         }
       />
 
-      <Card>
-        <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label="Amount Due" value={formatMoney(payment.amount_due, payment.currency)} />
-          <Field label="Paid" value={formatMoney(payment.amount_paid, payment.currency)} />
-          <Field label="Remaining" value={formatMoney(payment.remaining_amount, payment.currency)} />
-          <Field label="Refunded" value={formatMoney(payment.amount_refunded, payment.currency)} />
-        </CardBody>
-      </Card>
+      <Figures className="lg:grid-cols-4">
+        <Figure label="To pay" value={formatMoney(payment.amount_due, payment.currency)} />
+        <Figure label="Paid" value={formatMoney(payment.amount_paid, payment.currency)} />
+        <Figure label="Still to come" value={formatMoney(payment.remaining_amount, payment.currency)} warn={canProcess} />
+        <Figure label="Given back" value={formatMoney(payment.amount_refunded, payment.currency)} />
+      </Figures>
 
       <Card>
-        <CardHeader title="Transaction History" />
+        <CardHeader
+          title="Every payment"
+          action={
+            <Link to={`/app/sales/${payment.sales_order_id}`} className="text-sm font-medium text-brand-600 hover:underline">
+              Open the order
+            </Link>
+          }
+        />
         <CardBody tabIndex={0} role="region" aria-label="Transactions">
           {!payment.transactions?.length ? (
-            <NoneYet>No transactions recorded yet.</NoneYet>
+            <NoneYet>Nothing paid yet.</NoneYet>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-400">
+              <thead className="border-b border-slate-200 text-[13px] text-slate-500 [&_th]:font-medium">
                 <tr>
-                  <th className="py-1.5">Transaction #</th>
-                  <th className="py-1.5">Type</th>
-                  <th className="py-1.5">Method</th>
-                  <th className="py-1.5">Amount</th>
-                  <th className="py-1.5">Status</th>
-                  <th className="py-1.5">Date</th>
+                  <th className="py-2.5">Number</th>
+                  <th className="py-2.5">Type</th>
+                  <th className="py-2.5">Method</th>
+                  <th className="py-2.5 pr-6 text-right">Amount</th>
+                  <th className="py-2.5">Status</th>
+                  <th className="py-2.5">Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {payment.transactions.map((t) => (
                   <tr key={t.id}>
-                    <td className="py-1.5 font-medium text-slate-900">{t.transaction_number}</td>
-                    <td className="py-1.5 capitalize">{t.transaction_type.toLowerCase()}</td>
-                    <td className="py-1.5">{t.payment_method_name}</td>
-                    <td className="py-1.5">{formatMoney(t.amount, t.currency)}</td>
-                    <td className="py-1.5"><StatusBadge value={t.status} /></td>
-                    <td className="py-1.5">{formatDateTime(t.initiated_at)}</td>
+                    <td className="py-2.5 text-slate-500">{t.transaction_number}</td>
+                    <td className="py-2.5 capitalize">{t.transaction_type.toLowerCase()}</td>
+                    <td className="py-2.5">{t.payment_method_name}</td>
+                    <td className="py-2.5 pr-6 text-right font-medium text-slate-900">{formatMoney(t.amount, t.currency)}</td>
+                    <td className="py-2.5"><StatusBadge value={t.status} /></td>
+                    <td className="py-2.5">{formatDateTime(t.initiated_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -149,7 +154,7 @@ export function PaymentDetailPage() {
         open={cancelling}
         title="Cancel this payment?"
         description="Only possible before any amount has been paid."
-        confirmLabel="Cancel Payment"
+        confirmLabel="Cancel the payment"
         loading={cancel.isPending}
         onCancel={() => setCancelling(false)}
         onConfirm={() => cancel.mutate()}
@@ -180,21 +185,23 @@ function ProcessPaymentModal({
   const [amount, setAmount] = useState(maxAmount);
   const [tendered, setTendered] = useState("");
 
-  const requiresProvider = methods?.results.find((m) => m.id === methodId)?.requires_provider;
+  const method = methods?.results.find((m) => m.id === methodId);
+  const requiresProvider = method?.requires_provider;
+  const byCash = method?.method_type === "cash";
 
   const mutation = useMutation({
     mutationFn: () =>
       paymentsApi.process(paymentId, {
         payment_method_id: methodId,
         amount,
-        amount_tendered: tendered || undefined,
+        amount_tendered: (byCash && tendered) || undefined,
         provider_id: providerId || undefined,
       }),
     onSuccess: () => {
       push({ variant: "success", title: "Payment recorded" });
       onDone();
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't record payment", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't record the payment", description: friendlyErrorMessage(err) }),
   });
 
   const change = tendered && Number(tendered) > Number(amount) ? Number(tendered) - Number(amount) : 0;
@@ -203,21 +210,21 @@ function ProcessPaymentModal({
     <Modal
       open
       onClose={onClose}
-      title="Record Payment"
+      title="Record a payment"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button disabled={!methodId || Number(amount) <= 0} loading={mutation.isPending} onClick={() => mutation.mutate()}>
-            Confirm Payment
+            Confirm payment
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <Select
-          label="Payment Method"
+          label="Payment method"
           required
-          placeholder="Select method"
+          placeholder="How did they pay?"
           value={methodId}
           onChange={(e) => setMethodId(e.target.value)}
           options={(methods?.results ?? []).map((m) => ({ value: m.id, label: m.name }))}
@@ -232,9 +239,8 @@ function ProcessPaymentModal({
             options={(providers?.results ?? []).map((p) => ({ value: p.id, label: p.name }))}
           />
         )}
-        <Input label="Amount" type="number" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} hint={`Remaining: ${formatMoney(maxAmount, currency)}`} />
-        <Input label="Amount Tendered" type="number" step="0.01" placeholder="Optional -- for cash change" value={tendered} onChange={(e) => setTendered(e.target.value)} />
-        {change > 0 && <p className="text-sm font-medium text-slate-700">Change due: {formatMoney(change, currency)}</p>}
+        <Input label="Amount" type="number" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} hint={`${formatMoney(maxAmount, currency)} is still to pay`} />
+        {byCash && <Input label="Cash they gave you" type="number" min="0" step="0.01" hint={change > 0 ? `Give back ${formatMoney(change, currency)}` : "Fill this in to see the change to give back"} value={tendered} onChange={(e) => setTendered(e.target.value)} />}
       </div>
     </Modal>
   );
@@ -255,54 +261,45 @@ function RefundModal({
 }) {
   const { push } = useToast();
   const refundableTransactions = transactions.filter((t) => t.transaction_type.toLowerCase() === "payment" && t.status === "completed");
-  const [transactionId, setTransactionId] = useState("");
+  const [transactionId, setTransactionId] = useState(refundableTransactions.length === 1 ? refundableTransactions[0].id : "");
   const [amount, setAmount] = useState(maxAmount);
   const [reason, setReason] = useState("");
 
   const mutation = useMutation({
     mutationFn: () => paymentsApi.refund(paymentId, { transaction_id: transactionId, amount, reason }),
     onSuccess: () => {
-      push({ variant: "success", title: "Refund processed" });
+      push({ variant: "success", title: "Money given back" });
       onDone();
     },
-    onError: (err) => push({ variant: "error", title: "Couldn't process refund", description: friendlyErrorMessage(err) }),
+    onError: (err) => push({ variant: "error", title: "Couldn't give it back", description: friendlyErrorMessage(err) }),
   });
 
   return (
     <Modal
       open
       onClose={onClose}
-      title="Issue Refund"
+      title="Give money back"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button variant="danger" disabled={!transactionId || Number(amount) <= 0} loading={mutation.isPending} onClick={() => mutation.mutate()}>
-            Confirm Refund
+            Give it back
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <Select
-          label="Original Transaction"
+          label="From which payment"
           required
-          placeholder="Select transaction"
+          placeholder="Choose a payment"
           value={transactionId}
           onChange={(e) => setTransactionId(e.target.value)}
-          options={refundableTransactions.map((t) => ({ value: t.id, label: `${t.transaction_number} — ${formatMoney(t.amount)}` }))}
+          options={refundableTransactions.map((t) => ({ value: t.id, label: `${formatMoney(t.amount)}, ${t.transaction_number}` }))}
         />
-        <Input label="Refund Amount" type="number" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} hint={`Refundable: ${formatMoney(maxAmount)}`} />
+        <Input label="Amount" type="number" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} hint={`Up to ${formatMoney(maxAmount)}`} />
         <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
       </div>
     </Modal>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-sm text-slate-800">{value}</p>
-    </div>
   );
 }

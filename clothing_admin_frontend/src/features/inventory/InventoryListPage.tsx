@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { inventoryApi } from "@/api/services/inventory";
 import { warehousesApi } from "@/api/services/org";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { plainDecimal } from "@/components/patterns/PieceLines";
+import { PieceName } from "@/components/patterns/PieceName";
 import { DataTable, type Column } from "@/components/tables/DataTable";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -19,6 +21,7 @@ import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "@/features/pr
 import { useListState } from "@/hooks/useListState";
 import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import type { InventoryBalance } from "@/types/inventory";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatNumber } from "@/utils/format";
@@ -31,8 +34,6 @@ export function InventoryListPage() {
   const [colorFilter, setColorFilter] = useUrlState("color");
   const [low, setLow] = useUrlState("low");
   const lowStockOnly = low === "1";
-  const [variants, setVariants] = useUrlState("variants");
-  const variantsOnly = variants === "1";
 
   const [activeBalance, setActiveBalance] = useState<InventoryBalance | null>(null);
   const [printTarget, setPrintTarget] = useState<PrintableLabelTarget | null>(null);
@@ -48,7 +49,6 @@ export function InventoryListPage() {
     ...(sizeFilter ? { size: sizeFilter } : {}),
     ...(colorFilter ? { color: colorFilter } : {}),
     ...(lowStockOnly ? { low_stock: "true" } : {}),
-    ...(variantsOnly ? { has_variant: "true" } : {}),
   };
 
   const { data, isLoading, isError, error } = useQuery({
@@ -62,78 +62,43 @@ export function InventoryListPage() {
       key: "product_name",
       header: "Product",
       render: (b) => (
-        <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => navigate(`/app/products/${b.product_id}`)}
-            className="text-left font-medium text-slate-900 hover:text-brand-600 hover:underline"
-          >
-            {b.product_name}
-          </button>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs text-slate-500">{b.sku}</span>
-            {b.barcode && <span className="font-mono text-[11px] text-slate-400">• {b.barcode}</span>}
-            {(b.variant_attributes ?? []).map((attr) => (
-              <span
-                key={attr.attribute_code}
-                title={attr.attribute_name}
-                className="rounded bg-slate-100 px-1.5 text-xs text-slate-700"
-              >
-                {attr.option_value}
-              </span>
-            ))}
-          </div>
-        </div>
+        <button type="button" onClick={() => navigate(`/app/products/${b.product_id}`)} className="group text-left [&_p:first-child]:group-hover:underline">
+          <PieceName name={b.product_base_name ?? b.product_name} options={b.options} sku={b.sku} image={b.image_url} />
+        </button>
       ),
     },
     {
       key: "warehouse_name",
-      header: "Warehouse",
-      render: (b) => (
-        <div>
-          <p className="whitespace-nowrap text-slate-700">{b.warehouse_name}</p>
-          {b.branch_name && <p className="whitespace-nowrap text-xs text-slate-500">{b.branch_name}</p>}
-        </div>
-      ),
+      header: "Where",
+      render: (b) => <span className="whitespace-nowrap">{b.warehouse_name}</span>,
     },
     {
       key: "on_hand_quantity",
-      header: "On Hand", numeric: true,
+      header: "On the shelf", numeric: true,
       sortable: true,
-      render: (b) => `${formatNumber(b.on_hand_quantity)} ${b.unit_code ?? ""}`,
+      render: (b) => formatNumber(b.on_hand_quantity),
     },
-    { key: "reserved_quantity", header: "Reserved", numeric: true, render: (b) => formatNumber(b.reserved_quantity) },
-    { key: "available_quantity", header: "Available", numeric: true, render: (b) => formatNumber(b.available_quantity) },
-    {
-      key: "reorder_level",
-      header: "Reorder Level", numeric: true,
-      sortable: true,
-      render: (b) => formatNumber(b.reorder_level),
-    },
+    { key: "reserved_quantity", header: "Promised", numeric: true, render: (b) => (Number(b.reserved_quantity) ? formatNumber(b.reserved_quantity) : <span className="text-slate-400">0</span>) },
+    { key: "available_quantity", header: "Can be sold", numeric: true, render: (b) => <span className="font-semibold text-slate-900">{formatNumber(b.available_quantity)}</span> },
     {
       key: "is_low_stock",
-      header: "Status",
+      header: "",
+      // Enough of it needs no words. Only what is running out does.
       render: (b) =>
-        Number(b.on_hand_quantity) <= 0 ? (
-          <Badge status="danger">Out of stock</Badge>
-        ) : b.is_low_stock ? (
-          <Badge status="warning">Low stock</Badge>
-        ) : (
-          <Badge status="success">In stock</Badge>
-        ),
+        Number(b.on_hand_quantity) <= 0 ? <Badge status="danger">None left</Badge> : Number(b.available_quantity) <= 0 ? <Badge status="warning">All promised</Badge> : b.is_low_stock ? <Badge status="warning">Running low</Badge> : null,
     },
     {
       key: "actions",
       header: "", className: "text-right",
       render: (b) => (
         <div className="flex items-center justify-end gap-0.5">
-          <Button size="sm" variant="ghost" className="text-brand-600" onClick={() => setActiveBalance(b)}>
-            Adjust
+          <Button size="sm" variant="ghost" onClick={() => setActiveBalance(b)}>
+            Change
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            title="Print barcode labels" aria-label={`Print barcode labels of ${b.product_name}`}
+            title="Print price tags" aria-label={`Print price tags of ${b.product_name}`}
             onClick={() =>
               setPrintTarget({
                 variant_id: b.variant_id,
@@ -156,18 +121,18 @@ export function InventoryListPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Stock Levels"
+        title="Stock"
         description="How many of each size and color, in every warehouse."
         action={
           <div className="flex items-center gap-2">
             <Can code={PERMISSIONS.inventoryTransfer.create}>
               <Button variant="outline" onClick={() => navigate("/app/inventory/transfers/new")}>
-                Transfer Stock
+                Move stock
               </Button>
             </Can>
             <Can code={PERMISSIONS.inventoryStock.receive}>
               <Button onClick={() => navigate("/app/inventory/receive")}>
-                <PackagePlus className="h-4 w-4" /> Receive Stock
+                <PackagePlus className="h-4 w-4" /> Receive stock
               </Button>
             </Can>
           </div>
@@ -188,7 +153,7 @@ export function InventoryListPage() {
         ordering={list.ordering}
         onSort={list.toggleOrdering}
         emptyTitle="No stock recorded yet"
-        emptyDescription="Receive stock or bulk-generate product variants to start tracking inventory."
+        emptyDescription="Add a product with its sizes, then receive the pieces you have. They are counted from there."
         toolbar={
           <div className="flex flex-wrap items-center gap-2.5">
             <SearchInput
@@ -197,7 +162,7 @@ export function InventoryListPage() {
               placeholder="Search product, SKU, barcode..."
             />
             <Select
-              placeholder="All Warehouses"
+              placeholder="Every warehouse"
               value={warehouseId}
               onChange={(e) => setWarehouseId(e.target.value)}
               options={(warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }))}
@@ -207,24 +172,16 @@ export function InventoryListPage() {
               placeholder="Size" aria-label="Size"
               value={sizeFilter}
               onChange={(e) => setSizeFilter(e.target.value)}
-              className="h-9 w-24 rounded-lg border border-slate-300 bg-surface px-2.5 text-sm placeholder:text-slate-400"
+              className="h-10 w-24 px-3"
             />
             <input
               type="text"
               placeholder="Color" aria-label="Color"
               value={colorFilter}
               onChange={(e) => setColorFilter(e.target.value)}
-              className="h-9 w-24 rounded-lg border border-slate-300 bg-surface px-2.5 text-sm placeholder:text-slate-400"
+              className="h-10 w-24 px-3"
             />
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={variantsOnly}
-                onChange={(e) => setVariants(e.target.checked ? "1" : "")}
-              />
-              With sizes only
-            </label>
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
+            <label className="flex items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={lowStockOnly}
@@ -237,7 +194,7 @@ export function InventoryListPage() {
       />
 
       {activeBalance && (
-        <BalanceActionModal balance={activeBalance} onClose={() => setActiveBalance(null)} />
+        <ChangeStockModal balance={activeBalance} onClose={() => setActiveBalance(null)} />
       )}
 
       {printTarget && (
@@ -252,7 +209,7 @@ export function InventoryListPage() {
   );
 }
 
-function BalanceActionModal({
+function ChangeStockModal({
   balance,
   onClose,
 }: {
@@ -262,13 +219,19 @@ function BalanceActionModal({
   const { push } = useToast();
   const queryClient = useQueryClient();
 
-  const [operation, setOperation] = useState<"receive" | "adjust_in" | "adjust_out" | "opening">("adjust_in");
+  const { can } = useCan();
+  const [how, setHow] = useState<How>("receive");
   const [quantity, setQuantity] = useState("");
-  const [reason, setReason] = useState("Manual stock adjustment");
-  const [notes, setNotes] = useState("");
+  const [reason, setReason] = useState("");
+  const [reorderLevel, setReorderLevel] = useState(plainDecimal(balance.reorder_level) || "0");
+  const [reorderQty, setReorderQty] = useState(plainDecimal(balance.reorder_quantity) || "0");
 
-  const [reorderLevel, setReorderLevel] = useState(balance.reorder_level);
-  const [reorderQty, setReorderQty] = useState(balance.reorder_quantity);
+  const here = Number(balance.on_hand_quantity);
+  const typed = Number(quantity);
+  // What the shelf holds is counted; what changes is worked out from it.
+  const by = how === "counted" ? typed - here : how === "remove" ? -typed : typed;
+  const after = here + by;
+  const valid = quantity !== "" && (how === "counted" ? typed >= 0 && by !== 0 : typed > 0);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["inventory-balances"] });
@@ -281,27 +244,19 @@ function BalanceActionModal({
         warehouse_id: balance.warehouse_id,
         product_id: balance.product_id,
         variant_id: balance.variant_id ?? undefined,
-        quantity,
-        reason,
-        notes,
+        quantity: String(Math.abs(by)),
+        reason: reason || HOW[how].reason,
       };
-      if (operation === "receive") {
-        await inventoryApi.receiveStock(payload);
-      } else if (operation === "opening") {
-        await inventoryApi.openingStock(payload);
-      } else if (operation === "adjust_in") {
-        await inventoryApi.adjustStock({ ...payload, direction: "in" });
-      } else {
-        await inventoryApi.adjustStock({ ...payload, direction: "out" });
-      }
+      if (how === "receive") await inventoryApi.receiveStock(payload);
+      else await inventoryApi.adjustStock({ ...payload, direction: by > 0 ? "in" : "out" });
     },
     onSuccess: () => {
       invalidate();
-      push({ variant: "success", title: "Stock movement recorded" });
+      push({ variant: "success", title: "Stock changed", description: `${formatNumber(after)} now.` });
       onClose();
     },
     onError: (err) =>
-      push({ variant: "error", title: "Stock movement failed", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "The stock did not change", description: friendlyErrorMessage(err) }),
   });
 
   const thresholdMutation = useMutation({
@@ -312,119 +267,85 @@ function BalanceActionModal({
       }),
     onSuccess: () => {
       invalidate();
-      push({ variant: "success", title: "Low-stock threshold saved" });
+      push({ variant: "success", title: "Saved" });
       onClose();
     },
     onError: (err) =>
-      push({ variant: "error", title: "Couldn't update threshold", description: friendlyErrorMessage(err) }),
+      push({ variant: "error", title: "Not saved", description: friendlyErrorMessage(err) }),
   });
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title={`${balance.product_name} — ${balance.warehouse_name}`}
-      description={`SKU: ${balance.sku} • On Hand: ${formatNumber(balance.on_hand_quantity)} • Available: ${formatNumber(balance.available_quantity)}`}
-      size="lg"
-      footer={
-        <Button variant="outline" onClick={onClose}>
-          Close
-        </Button>
-      }
-    >
-      <div className="flex flex-col gap-5">
+    <Modal open onClose={onClose} title="Change the stock" size="lg">
+      <div className="flex flex-col gap-6">
         {(stockMutation.isError || thresholdMutation.isError) && (
-          <Alert variant="danger">
-            {friendlyErrorMessage(stockMutation.error || thresholdMutation.error)}
-          </Alert>
+          <Alert variant="danger">{friendlyErrorMessage(stockMutation.error || thresholdMutation.error)}</Alert>
         )}
 
-        {/* Stock Movement Section */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-          <h4 className="mb-3 text-sm font-semibold text-slate-900">Record Stock Movement</h4>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Select
-              label="Movement Type"
-              value={operation}
-              onChange={(e) =>
-                setOperation(e.target.value as "receive" | "adjust_in" | "adjust_out" | "opening")
-              }
-              options={[
-                { value: "adjust_in", label: "Adjust Stock In (+)" },
-                { value: "adjust_out", label: "Adjust Stock Out (-)" },
-                { value: "receive", label: "Receive Stock (+)" },
-                { value: "opening", label: "Set Opening Stock" },
-              ]}
-            />
-            <Input
-              label="Quantity"
-              type="number"
-              min="0.0001"
-              step="1"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-            />
-            <Input
-              label="Reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <Input
-              label="Notes (optional)"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
-          <div className="mt-3 flex justify-end">
-            <Button
-              disabled={!quantity || Number(quantity) <= 0}
-              loading={stockMutation.isPending}
-              onClick={() => stockMutation.mutate()}
-            >
-              Post Stock Movement
-            </Button>
+        <div className="flex items-center justify-between gap-4">
+          <PieceName name={balance.product_base_name ?? balance.product_name} options={balance.options} sku={balance.sku} image={balance.image_url} />
+          <div className="text-right">
+            <p className="text-[13px] text-slate-500">{balance.warehouse_name}</p>
+            <p className="wide text-2xl leading-tight font-semibold text-slate-900">
+              {formatNumber(here)}
+              {valid && <span className={by > 0 ? "text-success-700" : "text-danger-600"}> → {formatNumber(after)}</span>}
+            </p>
           </div>
         </div>
 
-        {/* Low-Stock Threshold Section */}
-        <Can code={PERMISSIONS.inventorySettings.manage}>
-          <div className="rounded-lg border border-slate-200 bg-surface p-4">
-            <h4 className="mb-1 text-sm font-semibold text-slate-900">
-              Variant Low-Stock Threshold ({balance.warehouse_name})
-            </h4>
-            <p className="mb-3 text-xs text-slate-500">
-              Configure when this variant is flagged as Low Stock in inventory & retail reports.
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                label="Reorder Level (Low-Stock Trigger)"
-                type="number"
-                min="0"
-                step="1"
-                value={reorderLevel}
-                onChange={(e) => setReorderLevel(e.target.value)}
-              />
-              <Input
-                label="Suggested Reorder Quantity"
-                type="number"
-                min="0"
-                step="1"
-                value={reorderQty}
-                onChange={(e) => setReorderQty(e.target.value)}
-              />
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (valid) stockMutation.mutate();
+          }}
+        >
+          <div role="radiogroup" aria-label="What happened" className="grid gap-2 sm:grid-cols-3">
+            {(Object.keys(HOW) as How[]).map((key) => (
+              <label key={key} className="flex cursor-pointer flex-col rounded-lg border border-slate-300 px-3 py-2.5 transition-colors has-checked:border-brand-600 has-checked:bg-brand-50 has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
+                <input type="radio" name="how" className="sr-only" checked={how === key} onChange={() => setHow(key)} />
+                <span className="text-sm font-medium text-slate-900">{HOW[key].label}</span>
+                <span className="text-[13px] text-slate-500">{HOW[key].note}</span>
+              </label>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[9rem_1fr_auto] sm:items-end">
+            <Input label={HOW[how].field} type="number" min="0" step="1" autoFocus value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+            <Input label="Why" placeholder={HOW[how].reason} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Button type="submit" disabled={!valid} loading={stockMutation.isPending}>
+              Change the stock
+            </Button>
+          </div>
+        </form>
+
+        {can(PERMISSIONS.inventorySettings.manage) && (
+          <form
+            className="flex flex-col gap-3 border-t border-slate-200 pt-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              thresholdMutation.mutate();
+            }}
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Tell me when it runs low</h3>
+              <p className="text-[13px] text-slate-500">You get a notice when this many are left.</p>
             </div>
-            <div className="mt-3 flex justify-end">
-              <Button
-                variant="outline"
-                loading={thresholdMutation.isPending}
-                onClick={() => thresholdMutation.mutate()}
-              >
-                Save Threshold Settings
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-[9rem_1fr_auto] sm:items-end">
+              <Input label="Warn me at" type="number" min="0" step="1" value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} />
+              <Input label="Then buy about" type="number" min="0" step="1" value={reorderQty} onChange={(e) => setReorderQty(e.target.value)} />
+              <Button type="submit" variant="outline" loading={thresholdMutation.isPending}>
+                Save
               </Button>
             </div>
-          </div>
-        </Can>
+          </form>
+        )}
       </div>
     </Modal>
   );
 }
+
+type How = "receive" | "remove" | "counted";
+const HOW: Record<How, { label: string; note: string; field: string; reason: string }> = {
+  receive: { label: "More came in", note: "Add to what is there", field: "How many came", reason: "New pieces came in" },
+  remove: { label: "Some are gone", note: "Damaged, lost, given away", field: "How many are gone", reason: "Damaged or lost" },
+  counted: { label: "I counted them", note: "Set the right number", field: "How many are there", reason: "Counted again" },
+};

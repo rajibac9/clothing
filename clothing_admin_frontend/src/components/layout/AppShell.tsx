@@ -1,38 +1,60 @@
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Navigate, Outlet } from "react-router-dom";
 
 import { settingsApi } from "@/api/services/settings";
 import { useTenant } from "@/app/providers/TenantProvider";
 import { applyLook } from "@/app/theme";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Store } from "lucide-react";
+import { useAuth } from "@/auth/AuthContext";
+import { useScrollMemory } from "@/hooks/useScrollMemory";
+import { PauseCircle, Store } from "lucide-react";
 import { CommandPalette } from "./CommandPalette";
 import { FullPageSpinner } from "./FullPageSpinner";
 import { LoadTrouble } from "./LoadTrouble";
-import { Sidebar } from "./Sidebar";
+import { ShopSidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { Unreachable } from "./Unreachable";
+import { VisitBar } from "./VisitBar";
 
 /** The frame around every page: menu, top bar, search. */
 export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { status, retry } = useTenant();
+  const { status, retry, tenants, isPlatformAdmin } = useTenant();
+  const { logout } = useAuth();
   const main = useRef<HTMLElement>(null);
   useScrollMemory(main, status === "ready");
 
-  const { data: preferences } = useQuery({ queryKey: ["settings", "preferences"], queryFn: settingsApi.preferences.get, enabled: status === "ready" });
+  const { data: preferences } = useQuery({ queryKey: ["settings", "preferences"], queryFn: settingsApi.preferences.get, enabled: status === "ready" && !isPlatformAdmin });
   useEffect(() => {
     if (preferences) applyLook(preferences);
   }, [preferences]);
 
   if (status === "loading") return <FullPageSpinner />;
 
-  if (status === "none") {
+  if (status === "unchosen") return <Navigate to="/platform/shops" replace />;
+
+  if (status === "none" || status === "paused") {
+    const signOut = (
+      <Button variant="outline" onClick={() => void logout()}>
+        Sign out
+      </Button>
+    );
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <EmptyState icon={Store} title="You are not in a shop yet" description="Ask the owner of the shop to invite you, then sign in again." />
-      </div>
+      <main className="flex min-h-dvh items-center justify-center">
+        {status === "none" ? (
+          <EmptyState alone icon={Store} title="You are not in a shop yet" description="Ask the owner of the shop to invite you, then sign in again." action={signOut} />
+        ) : (
+          <EmptyState
+            alone
+            icon={PauseCircle}
+            title={`${tenants[0]?.name ?? "Your shop"} is paused`}
+            description="Nobody can work in it for now, and its website takes no orders. Nothing was deleted. Call the people who run the platform to open it again."
+            action={signOut}
+          />
+        )}
+      </main>
     );
   }
 
@@ -44,10 +66,11 @@ export function AppShell() {
         Skip to the page
       </a>
       <CommandPalette />
-      <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
+      <ShopSidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
+        {isPlatformAdmin && <VisitBar />}
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
-        <main ref={main} id="main" tabIndex={-1} className="flex-1 overflow-y-auto p-4 outline-none md:p-6 print:overflow-visible print:p-0">
+        <main ref={main} id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto px-4 pt-5 pb-10 outline-none md:px-8 md:pt-7 print:overflow-visible print:p-0">
           <div className="mx-auto w-full max-w-[90rem]">
             <LoadTrouble />
             {/* Every page is its own file: this is what shows while one loads. */}
@@ -59,47 +82,4 @@ export function AppShell() {
       </div>
     </div>
   );
-}
-
-const places = new Map<string, number>();
-
-/** A new page starts at the top; going back returns to where the list was. */
-function useScrollMemory(main: RefObject<HTMLElement | null>, ready: boolean) {
-  const { key, pathname } = useLocation();
-  const how = useNavigationType();
-  // A search or filter changes the key without leaving the page.
-  const here = useRef(key);
-  useLayoutEffect(() => {
-    here.current = key;
-  });
-
-  useLayoutEffect(() => {
-    const box = main.current;
-    if (!box) return;
-    const target = how === "POP" ? (places.get(key) ?? 0) : 0;
-    box.scrollTop = target;
-
-    // The list may still be loading: hold the place while it grows, for a moment.
-    let watch: ResizeObserver | undefined;
-    if (target && box.firstElementChild && typeof ResizeObserver !== "undefined") {
-      watch = new ResizeObserver(() => {
-        box.scrollTop = target;
-        if (box.scrollTop === target) watch?.disconnect();
-      });
-      watch.observe(box.firstElementChild);
-    }
-    const stop = window.setTimeout(() => watch?.disconnect(), 3000);
-    const save = () => places.set(here.current, box.scrollTop);
-    const giveUp = () => watch?.disconnect();
-    box.addEventListener("scroll", save, { passive: true });
-    box.addEventListener("wheel", giveUp, { passive: true });
-    return () => {
-      window.clearTimeout(stop);
-      watch?.disconnect();
-      box.removeEventListener("scroll", save);
-      box.removeEventListener("wheel", giveUp);
-    };
-    // A filter changes the address, not the page: no jump for that.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, main, ready]);
 }

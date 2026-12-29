@@ -18,6 +18,7 @@ from rest_framework.response import Response
 
 from common.mixins import SuccessEnvelopeMixin
 
+from apps.products.piece_fields import piece_prefetch
 from apps.roles.permissions import HasRBACPermission
 from apps.tenants.mixins import TenantScopedQuerySetMixin
 from apps.tenants.permissions import HasTenantContext
@@ -46,8 +47,7 @@ class InventoryBalanceViewSet(
             "item__product__unit",
         )
         .prefetch_related(
-            "item__variant__attribute_values__attribute",
-            "item__variant__attribute_values__option",
+            *piece_prefetch("item"),
         )
         .all()
     )

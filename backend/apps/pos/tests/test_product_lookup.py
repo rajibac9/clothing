@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.test import TestCase
 
+from apps.inventory.services import create_opening_stock
 from apps.pos.services import lookup_product_by_barcode, search_pos_products
 from apps.products.services import ProductService
 
@@ -41,6 +42,19 @@ class ProductLookupTests(TestCase):
         make_product(self.tenant, sku="LOOKUP-4", name="Unique Gadget")
         results = search_pos_products(tenant=self.tenant, query="Unique Gadget")
         self.assertEqual(len(results), 1)
+
+    def test_nothing_typed_shows_the_shops_pieces_with_their_stock(self):
+        shirt = make_product(self.tenant, sku="ZZ-1", name="Zari shirt")
+        make_product(self.tenant, sku="AA-1", name="Aari shawl")
+        create_opening_stock(warehouse=self.warehouse, product=shirt, quantity=Decimal("4"))
+        results = search_pos_products(tenant=self.tenant, warehouse=self.warehouse)
+        self.assertEqual([r["product_name"] for r in results], ["Aari shawl", "Zari shirt"])
+        self.assertEqual([r["available_quantity"] for r in results], [Decimal("0"), Decimal("4")])
+
+    def test_the_limit_counts_products(self):
+        for n in range(4):
+            make_product(self.tenant, sku=f"MANY-{n}", name=f"Many {n}")
+        self.assertEqual(len(search_pos_products(tenant=self.tenant, query="many", limit=3)), 3)
 
     def test_search_by_sku(self):
         make_product(self.tenant, sku="FINDME-123")

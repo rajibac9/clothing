@@ -10,6 +10,7 @@ class POSProductLookupSerializer(serializers.Serializer):
     variant_id = serializers.UUIDField(allow_null=True)
     product_name = serializers.CharField()
     display_name = serializers.CharField()
+    options = serializers.CharField(allow_blank=True)
     sku = serializers.CharField()
     barcode = serializers.CharField()
     unit_price = serializers.DecimalField(max_digits=14, decimal_places=4)
@@ -21,5 +22,5 @@ class POSProductLookupSerializer(serializers.Serializer):
 
 
 class POSProductSearchQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(min_length=1, max_length=200)
+    q = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
     warehouse_id = serializers.UUIDField(required=False)

@@ -184,6 +184,12 @@ class SupplierProductAPITests(APITestCase):
         self.assertEqual(response.data["data"]["unit_cost"], "12.5000")
         self.assertEqual(response.data["data"]["lead_time_days"], 7)
 
+    def test_the_list_names_each_product(self):
+        make_supplier_product(self.tenant, self.supplier, product=self.product)
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get("/api/v1/supplier-products/", **self._headers())
+        self.assertEqual(response.data["results"][0]["product_name"], self.product.name)
+
     def test_set_preferred_via_patch(self):
         supplier_b = make_supplier(self.tenant, name="Supplier B", code="SUP-B4")
         sp_a = make_supplier_product(self.tenant, self.supplier, product=self.product, is_preferred=True)

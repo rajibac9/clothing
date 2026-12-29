@@ -5,6 +5,8 @@ export interface PurchaseOrderLine {
   id: number;
   product_id: string | null;
   product_name: string;
+  options?: string;
+  image_url?: string | null;
   variant_id: string | null;
   supplier_product_id: string | null;
   description: string;
@@ -86,6 +88,8 @@ export interface GoodsReceiptLine {
   purchase_order_line_id: number;
   product_id: string | null;
   product_name: string;
+  options?: string;
+  image_url?: string | null;
   variant_id: string | null;
   quantity: string;
   unit_code: string | null;

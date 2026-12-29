@@ -4,7 +4,6 @@ For staff, with their usual login and permissions:
     GET    /api/v1/couriers/                          every courier, and whether this shop uses it
     PATCH  /api/v1/couriers/<code>/                   pickup address; on/off is for platform admins
     GET    /api/v1/couriers/<code>/branches/
-    GET    /api/v1/couriers/<code>/addresses/         where they can collect; platform admins only
     POST   /api/v1/couriers/<code>/pickup/
 
     GET    /api/v1/shipments/?sales_order=<id>
@@ -21,7 +20,6 @@ from django.db import transaction
 from django.http import Http404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -46,6 +44,25 @@ class PermissionPerAction:
         return [IsAuthenticated(), HasTenantContext(), HasRBACPermission(self.permission_codes.get(self.action, self.default_permission))()]
 
 
+def courier_rows(tenant):
+    """Every courier, kept for this shop or not."""
+    kept = {row.courier: row for row in ShopCourier.objects.filter(tenant=tenant)}
+    return [kept.get(code) or ShopCourier(tenant=tenant, courier=code) for code in Courier.values]
+
+
+@transaction.atomic
+def change_courier(request, tenant, code):
+    if code not in Courier.values:
+        raise Http404
+    ShopCourier.objects.get_or_create(tenant=tenant, courier=code)
+    # one at a time: saving writes the whole row, and would undo a change made at the same moment
+    row = ShopCourier.objects.select_for_update().get(tenant=tenant, courier=code)
+    serializer = ShopCourierSerializer(row, data=request.data, partial=True, context={"request": request})
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return serializer.data
+
+
 class CourierViewSet(PermissionPerAction, SuccessEnvelopeMixin, viewsets.ViewSet):
     lookup_field = "code"
     permission_codes = {"partial_update": "settings.setting.update", "pickup": "sales.fulfillment.post"}
@@ -59,18 +76,10 @@ class CourierViewSet(PermissionPerAction, SuccessEnvelopeMixin, viewsets.ViewSet
         return ShopCourierSerializer(row, context={"request": self.request}).data
 
     def list(self, request):
-        return Response({"live": settings.COURIERS_LIVE, "couriers": [self._shown(self._row(code)) for code in Courier.values]})
+        return Response({"live": settings.COURIERS_LIVE, "couriers": [self._shown(row) for row in courier_rows(request.tenant)]})
 
-    @transaction.atomic
     def partial_update(self, request, code=None):
-        self._row(code)  # 404 for a courier that doesn't exist
-        ShopCourier.objects.get_or_create(tenant=request.tenant, courier=code)
-        # one at a time: saving writes the whole row, and would undo a change made at the same moment
-        row = ShopCourier.objects.select_for_update().get(tenant=request.tenant, courier=code)
-        serializer = ShopCourierSerializer(row, data=request.data, partial=True, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+        return Response(change_courier(request, request.tenant, code))
 
     @action(detail=True, methods=["get"])
     def branches(self, request, code=None):
@@ -78,13 +87,6 @@ class CourierViewSet(PermissionPerAction, SuccessEnvelopeMixin, viewsets.ViewSet
         return Response(
             {"branches": [{"name": b.name, "district": b.district, "usual_fee": b.fee} for b in couriers.branches(code)]}
         )
-
-    @action(detail=True, methods=["get"])
-    def addresses(self, request, code=None):
-        self._row(code)
-        if not request.user.is_superuser:
-            raise PermissionDenied("Only the platform admin can see these: they are every shop's.")
-        return Response({"addresses": couriers.addresses(code)})
 
     @action(detail=True, methods=["post"])
     def pickup(self, request, code=None):

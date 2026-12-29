@@ -1,11 +1,8 @@
 from rest_framework.test import APITestCase
 
-from apps.accounts.models import User
 from apps.branches.models import Branch
 from apps.settings.models import Store
-from apps.storefront.services import orders
 from apps.storefront.services.shop import Shop
-from apps.storefront.serializers import PlaceOrderSerializer
 from apps.storefront.website_settings import DAYS
 
 from .factories import Site, make_warehouse
@@ -95,25 +92,6 @@ class WebsiteSettingsTests(APITestCase):
     def test_only_this_shops_people(self):
         self.client.force_authenticate(Site().owner)
         self.assertEqual(self.client.get(URL, **self.as_shop).status_code, 404)
-
-
-class ShopListTests(APITestCase):
-    def test_a_platform_admin_sees_every_shop_and_who_needs_attention(self):
-        quiet, busy = Site("quiet.test"), Site("busy.test")
-        for _ in range(2):
-            one = [{"variant_id": str(busy.small.public_id), "quantity": 1}]
-            serializer = PlaceOrderSerializer(data=busy.order("x", lines=one, expected_total="2360.00"))
-            serializer.is_valid(raise_exception=True)
-            orders.place_order(Shop(busy.store), email="sita@example.com", data=serializer.validated_data)
-        self.client.force_authenticate(busy.owner)
-        self.assertEqual(self.client.get("/api/v1/shops/").status_code, 403)
-
-        self.client.force_authenticate(User.objects.create_superuser(email="root@example.com", password="x-Long-pass-1"))
-        rows = self.client.get("/api/v1/shops/").data["results"]
-        self.assertEqual([(r["sites"][0]["domain"], r["waiting_orders"], r["online_orders"]) for r in rows], [("busy.test", 2, 2), ("quiet.test", 0, 0)])
-        found = self.client.get("/api/v1/shops/?search=QUIET").data["results"]
-        self.assertEqual([r["id"] for r in found], [str(quiet.tenant.public_id)])
-        self.assertNotIn("sita@example.com", str(rows))
 
 
 class SiteAddressTests(APITestCase):

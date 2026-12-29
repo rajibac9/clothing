@@ -12,3 +12,7 @@ export function getCurrentTenantId(): string | null {
 export function setCurrentTenantId(id: string | null): void {
   currentTenantId = id;
 }
+
+/** The shop a platform admin went into. Apart from the one an owner used last on
+ * this computer, so that signing in never puts an admin inside somebody's shop. */
+export const OPEN_SHOP_KEY = "erp.openShop";

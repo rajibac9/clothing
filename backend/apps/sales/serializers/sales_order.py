@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.products.piece_fields import PieceFieldsMixin
 from apps.roles.engine import has_permission
 
 from ..models import OrderSource, SalesOrder, SalesOrderLine
@@ -21,7 +22,7 @@ LINE_COST_FIELDS = ("list_price", "unit_price", "discount_amount", "tax_amount",
 SO_COST_FIELDS = ("currency", "subtotal", "discount_amount", "tax_amount", "shipping_amount", "other_charges", "total_amount", "applied_coupon_code")
 
 
-class SalesOrderLineSerializer(serializers.ModelSerializer):
+class SalesOrderLineSerializer(PieceFieldsMixin, serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     product_id = serializers.UUIDField(source="product.public_id", read_only=True)
     product_name = serializers.CharField(source="product_name_snapshot", read_only=True)
@@ -37,6 +38,8 @@ class SalesOrderLineSerializer(serializers.ModelSerializer):
             "product_id",
             "product_name",
             "variant_id",
+            "options",
+            "image_url",
             "sku_snapshot",
             "barcode_snapshot",
             "quantity",

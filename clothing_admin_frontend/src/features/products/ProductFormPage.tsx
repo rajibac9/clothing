@@ -1,24 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Barcode,
-  CheckCircle2,
-  ImagePlus,
-  Link2,
-  Shirt,
-  Sparkles,
-  Star,
-  Trash2,
-  TrendingUp,
-  UploadCloud,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { ImagePlus, X } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 
 import { attributesApi, productsApi } from "@/api/services/products";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
@@ -30,13 +18,13 @@ import { PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/permissions/useCan";
 import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
 import { cn } from "@/utils/cn";
-import { formatMoney } from "@/utils/format";
 import { ProductImagesManager } from "./ProductImagesManager";
+import { ProductPreview } from "./ProductPreview";
 import { useProductReferenceOptions } from "./useProductReferenceOptions";
 
 const schema = z.object({
-  name: z.string().min(1, "Style / product name is required.").max(255),
-  sku: z.string().min(1, "SKU is required.").max(64),
+  name: z.string().min(1, "It needs a name.").max(255),
+  sku: z.string().min(1, "It needs a SKU.").max(64),
   barcode: z.string().max(64).optional(),
   category_id: z.string().optional(),
   brand_id: z.string().optional(),
@@ -44,7 +32,7 @@ const schema = z.object({
   short_description: z.string().max(500).optional(),
   description: z.string().optional(),
   cost_price: z.string().optional(),
-  selling_price: z.string().min(1, "Selling price is required."),
+  selling_price: z.string().min(1, "What does it cost?"),
   compare_at_price: z.string().optional(),
   tax_inclusive: z.boolean().optional(),
   status: z.enum(["draft", "active"]).optional(),
@@ -63,16 +51,10 @@ interface PendingImage {
   isPrimary: boolean;
 }
 
-function generateSkuFromName(name: string): string {
-  const words = name
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9\s]/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
-  const prefix = words.length > 0 ? words.slice(0, 3).map((w) => w.slice(0, 4)).join("-") : "STYLE";
-  const rand = Math.floor(100 + Math.random() * 900);
-  return `${prefix}-${rand}`;
+/** "Slim linen shirt" is SLIM-LINE-SHIR-417: readable, and two shirts differ by the tail. */
+function skuFromName(name: string, tail: number): string {
+  const words = name.toUpperCase().replace(/[^A-Z0-9\s]/g, "").split(/\s+/).filter(Boolean);
+  return [...(words.length ? words.slice(0, 3).map((w) => w.slice(0, 4)) : ["ITEM"]), tail].join("-");
 }
 
 function generateEan13Barcode(): string {
@@ -96,12 +78,12 @@ export function ProductFormPage() {
   const canManageMedia = can(PERMISSIONS.productMedia.manage);
   const { categoryOptions, brandOptions, unitOptions } = useProductReferenceOptions();
 
+  const skuTail = useRef(Math.floor(100 + Math.random() * 900));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const [uploadMode, setUploadMode] = useState<"file" | "url">("file");
   const [isDragging, setIsDragging] = useState(false);
   const [pendingUrl, setPendingUrl] = useState("");
-  const [pendingAltText, setPendingAltText] = useState("");
   const [specValues, setSpecValues] = useState<Record<string, string>>({});
 
   const { data: product } = useQuery({
@@ -125,7 +107,7 @@ export function ProductFormPage() {
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { status: "active" } });
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { status: "active", tax_inclusive: true } });
 
   const watchedName = watch("name") ?? "";
   const watchedCost = watch("cost_price") ?? "";
@@ -156,18 +138,11 @@ export function ProductFormPage() {
     }
   }, [product, reset]);
 
-  const pricingMetrics = useMemo(() => {
-    const cost = Number(watchedCost);
-    const sell = Number(watchedSelling);
-    const compare = Number(watchedCompareAt);
-    const profit = Number.isFinite(cost) && Number.isFinite(sell) && sell > 0 && cost > 0 ? sell - cost : null;
-    const margin = profit !== null && sell > 0 ? Math.round((profit / sell) * 100) : null;
-    const discountPct =
-      Number.isFinite(compare) && Number.isFinite(sell) && compare > sell && sell > 0
-        ? Math.round(((compare - sell) / compare) * 100)
-        : null;
-    return { profit, margin, discountPct };
-  }, [watchedCost, watchedSelling, watchedCompareAt]);
+  // The SKU follows the name until somebody writes their own.
+  const [ownSku, setOwnSku] = useState(false);
+  useEffect(() => {
+    if (!isEdit && !ownSku) setValue("sku", watchedName.trim() ? skuFromName(watchedName, skuTail.current) : "");
+  }, [isEdit, ownSku, watchedName, setValue]);
 
   const addPendingFiles = (fileList: FileList | File[]) => {
     const files = Array.from(fileList);
@@ -196,7 +171,7 @@ export function ProductFormPage() {
         type: "file",
         file,
         previewUrl: URL.createObjectURL(file),
-        altText: pendingAltText.trim(),
+        altText: "",
         isPrimary: false,
       });
     }
@@ -210,7 +185,6 @@ export function ProductFormPage() {
       }
       return next;
     });
-    setPendingAltText("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -232,13 +206,12 @@ export function ProductFormPage() {
           key: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
           type: "url",
           previewUrl: url,
-          altText: pendingAltText.trim(),
+          altText: "",
           isPrimary: !hasPrimary,
         },
       ];
     });
     setPendingUrl("");
-    setPendingAltText("");
   };
 
   const setPendingPrimary = (key: string) => {
@@ -257,7 +230,7 @@ export function ProductFormPage() {
     });
   };
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files?.length) {
@@ -319,8 +292,8 @@ export function ProductFormPage() {
       void queryClient.invalidateQueries({ queryKey: ["products", saved.id] });
       push({
         variant: "success",
-        title: isEdit ? "Style updated" : "Style created",
-        description: isEdit ? undefined : "Now generate its Size × Color variants or print barcode hangtags.",
+        title: isEdit ? "Saved" : `${saved.name} is in your shop`,
+        description: isEdit ? undefined : "Now pick its sizes and colors.",
       });
       navigate(`/app/products/${saved.id}`);
     },
@@ -330,7 +303,7 @@ export function ProductFormPage() {
         setError(field as keyof FormValues, { message });
       }
       if (Object.keys(fieldErrors).length === 0) {
-        push({ variant: "error", title: "Couldn't save style", description: friendlyErrorMessage(err) });
+        push({ variant: "error", title: "The product was not saved", description: friendlyErrorMessage(err) });
       }
     },
   });
@@ -338,142 +311,153 @@ export function ProductFormPage() {
   // Never an empty form for a record that did not load: saving it would wipe the record.
   if (isEdit && !product) return <FullPageSpinner />;
 
+  const errorsOnForm = mutation.isError && Object.keys(fieldErrorsFrom(mutation.error)).length === 0;
+  const firstPhoto = isEdit
+    ? (product?.primary_image?.image_url ?? null)
+    : ((pendingImages.find((p) => p.isPrimary) ?? pendingImages[0])?.previewUrl ?? null);
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <PageHeader
-        title={isEdit ? `Edit "${product?.name ?? "Style"}"` : "Add New Clothing Style"}
-        description={
-          isEdit
-            ? "Update style details, clothing specifications, lookbook photos, and pricing."
-            : "Create a style first, then generate its Size × Color variants and barcode hangtags on the next screen."
-        }
-        breadcrumbs={[{ label: "Catalog", to: "/app/products" }, { label: isEdit ? "Edit Style" : "New Style" }]}
+        title={isEdit ? product!.name : "New product"}
+        description={isEdit ? undefined : "Say what it is and what it costs. You pick its sizes and colors on the next page."}
+        breadcrumbs={[{ label: "Products", to: "/app/products" }, ...(isEdit ? [{ label: product!.name, to: `/app/products/${id}` }, { label: "Edit" }] : [{ label: "New" }])]}
       />
 
-      <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-5">
-        <Card>
-          <CardHeader
-            title="Style Identity & Classification"
-            description="Name, SKU, barcode, category, brand, and unit of measure."
-          />
-          <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Input
-                label="Style / Product Name"
-                required
-                placeholder="e.g. Floral Chiffon Party Dress, Slim Fit Linen Shirt"
-                error={errors.name?.message}
-                {...register("name")}
-              />
-            </div>
-
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <Input
-                  label="Base SKU"
-                  required
-                  placeholder="e.g. FCPD-101"
-                  error={errors.sku?.message}
-                  {...register("sku")}
-                />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate className="flex min-w-0 flex-col gap-5">
+          <Card>
+            <CardHeader title="What it is" />
+            <CardBody className="flex flex-col gap-4">
+              <Input label="Product name" required autoFocus={!isEdit} placeholder="Slim linen shirt" error={errors.name?.message} {...register("name")} />
+              <Input label="In one line" placeholder="Light, breathes well, softer after every wash" {...register("short_description")} />
+              <Textarea label="Description" placeholder="What is it made of? How does it fit? How do you wash it?" {...register("description")} />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Select label="Category" placeholder="Choose one" options={categoryOptions} {...register("category_id")} />
+                <Select label="Brand" placeholder="No brand" options={brandOptions} {...register("brand_id")} />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                title="Auto-generate SKU from style name"
-                onClick={() => setValue("sku", generateSkuFromName(watchedName), { shouldValidate: true })}
-              >
-                <Sparkles className="h-4 w-4 text-brand-600" /> Auto
-              </Button>
-            </div>
+            </CardBody>
+          </Card>
 
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <Input
-                  label="Barcode (Optional)"
-                  placeholder="13-digit EAN barcode"
-                  error={errors.barcode?.message}
-                  {...register("barcode")}
-                />
+          <Card>
+            <CardHeader title="Price" description="A size or a color can have its own price later." />
+            <CardBody className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Input label="Selling price" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0" required error={errors.selling_price?.message} {...register("selling_price")} />
+                <Input label="Price before a sale" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0" hint="Shown crossed out" error={errors.compare_at_price?.message} {...register("compare_at_price")} />
+                <Input label="What you paid" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0" hint="Shoppers never see it" error={errors.cost_price?.message} {...register("cost_price")} />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                title="Generate 13-digit barcode"
-                onClick={() => setValue("barcode", generateEan13Barcode(), { shouldValidate: true })}
-              >
-                <Barcode className="h-4 w-4 text-brand-600" /> Gen
-              </Button>
-            </div>
+              <label className="flex w-fit items-center gap-2.5 text-sm text-slate-700">
+                <input type="checkbox" {...register("tax_inclusive")} className="h-4 w-4" />
+                VAT is already in the selling price
+              </label>
+            </CardBody>
+          </Card>
 
-            <Select
-              label="Category"
-              placeholder="Select category"
-              options={categoryOptions}
-              {...register("category_id")}
-            />
-            <Select label="Brand / Label" placeholder="Select brand" options={brandOptions} {...register("brand_id")} />
-            <Select label="Unit of Measure" placeholder="Select unit (e.g. Piece)" options={unitOptions} {...register("unit_id")} />
-            {!isEdit && (
-              <Select
-                label="Initial Status"
-                options={[
-                  { value: "active", label: "Active — Ready for sale" },
-                  { value: "draft", label: "Draft — Hidden from POS & sales" },
-                ]}
-                {...register("status")}
-              />
-            )}
+          {isEdit && product ? (
+            <ProductImagesManager productId={product.id} productName={product.name} images={product.images} />
+          ) : (
+            canManageMedia && (
+              <Card>
+                <CardHeader
+                  title="Photos"
+                  description="Front first, then the back, then the cloth up close."
+                  action={
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setUploadMode(uploadMode === "file" ? "url" : "file")}>
+                      {uploadMode === "file" ? "Use a link instead" : "Upload instead"}
+                    </Button>
+                  }
+                />
+                <CardBody className="flex flex-col gap-4">
+                  {uploadMode === "file" ? (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        aria-label="Photos"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => e.target.files && addPendingFiles(e.target.files)}
+                      />
+                      <button
+                        type="button"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
+                        }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={handleDrop}
+                        onClick={() => fileInputRef.current?.click()}
+                        className={cn(
+                          "flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors",
+                          isDragging ? "border-brand-500 bg-brand-50" : "border-slate-300 hover:border-slate-500",
+                        )}
+                      >
+                        <ImagePlus aria-hidden className="h-6 w-6 text-slate-400" strokeWidth={1.5} />
+                        <span className="text-sm font-medium text-slate-900">Choose photos, or drop them here</span>
+                        <span className="text-[13px] text-slate-500">JPG, PNG or WebP, up to 5 MB each</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <Input
+                          label="Link to a photo"
+                          type="url"
+                          placeholder="https://"
+                          value={pendingUrl}
+                          onChange={(e) => setPendingUrl(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addPendingImageUrl();
+                            }
+                          }}
+                        />
+                      </div>
+                      <Button type="button" variant="outline" disabled={!pendingUrl.trim()} onClick={addPendingImageUrl}>
+                        Add
+                      </Button>
+                    </div>
+                  )}
 
-            <div className="sm:col-span-2">
-              <Input
-                label="Short Tagline (Optional)"
-                placeholder="e.g. Lightweight festive wear with hand-embroidered neckline"
-                {...register("short_description")}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <Textarea
-                label="Full Description & Care Notes (Optional)"
-                placeholder="Fabric details, wash care, styling notes..."
-                {...register("description")}
-              />
-            </div>
-          </CardBody>
-        </Card>
+                  {pendingImages.length > 0 && (
+                    <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                      {pendingImages.map((img) => (
+                        <li key={img.key} className="relative">
+                          <button
+                            type="button"
+                            aria-pressed={img.isPrimary}
+                            aria-label={img.isPrimary ? "The first photo" : "Make this the first photo"}
+                            onClick={() => setPendingPrimary(img.key)}
+                            className={cn("block aspect-[4/5] w-full overflow-hidden rounded-lg border bg-slate-100", img.isPrimary ? "border-brand-500 ring-2 ring-brand-500" : "border-slate-200 hover:border-slate-500")}
+                          >
+                            <img src={img.previewUrl} alt="" className="h-full w-full object-cover" />
+                          </button>
+                          {img.isPrimary && <span className="absolute bottom-2 left-2 rounded-md bg-primary px-1.5 py-0.5 text-xs font-medium text-on-primary">First</span>}
+                          <button
+                            type="button"
+                            aria-label="Remove this photo"
+                            title="Remove"
+                            onClick={() => removePendingImage(img.key)}
+                            className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-slate-600 shadow-card hover:text-danger-600"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardBody>
+              </Card>
+            )
+          )}
 
-        <Card>
-          <CardHeader
-            title="Clothing Specifications"
-            description="Tag fabric, fit, season, collection, and occasion for easy filtering and staff reference."
-            action={
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => navigate("/app/products/attributes")}
-              >
-                <Shirt className="h-3.5 w-3.5" /> Manage Specs
-              </Button>
-            }
-          />
-          <CardBody>
-            {!specAttrsData ? (
-              <Skeleton className="h-16" />
-            ) : specAttributes.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                No clothing specification attributes configured yet. Visit{" "}
-                <button
-                  type="button"
-                  onClick={() => navigate("/app/products/attributes")}
-                  className="font-medium text-brand-600 hover:underline"
-                >
-                  Size &amp; Color Setup
-                </button>{" "}
-                and click <strong>Seed Clothing Specs</strong> to enable Fabric, Fit, Season, Gender, and Occasion.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {specAttributes.length > 0 && (
+            <Card>
+              <CardHeader title="More about it" description="Leave empty what does not matter." />
+              <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {specAttributes.map((attr) => {
                   const val = specValues[attr.code] ?? "";
                   if (attr.data_type === "choice") {
@@ -485,7 +469,7 @@ export function ProductFormPage() {
                       <Select
                         key={attr.id}
                         label={attr.name}
-                        placeholder={`Select ${attr.name}`}
+                        placeholder={"Not set"}
                         value={val}
                         onChange={(e) => setSpecValues((prev) => ({ ...prev, [attr.code]: e.target.value }))}
                         options={choices.map((c) => ({ value: c, label: c }))}
@@ -517,247 +501,58 @@ export function ProductFormPage() {
                     />
                   );
                 })}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        {isEdit && product ? (
-          <ProductImagesManager productId={product.id} productName={product.name} images={product.images} />
-        ) : (
-          canManageMedia && (
-            <Card>
-              <CardHeader
-                title="Lookbook & Product Photos"
-                description="Upload photos or link external image URLs. Pick a primary thumbnail for POS and catalog listings."
-                action={
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setUploadMode("file")}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                        uploadMode === "file"
-                          ? "bg-surface text-slate-900 "
-                          : "text-slate-600 hover:text-slate-900",
-                      )}
-                    >
-                      <UploadCloud className="h-3.5 w-3.5" /> Upload File
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setUploadMode("url")}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                        uploadMode === "url"
-                          ? "bg-surface text-slate-900 "
-                          : "text-slate-600 hover:text-slate-900",
-                      )}
-                    >
-                      <Link2 className="h-3.5 w-3.5" /> Image URL
-                    </button>
-                  </div>
-                }
-              />
-              <CardBody className="flex flex-col gap-4">
-                <div className="max-w-md">
-                  <Input
-                    label="Caption / View Label (Optional)"
-                    placeholder="e.g. Front lookbook shot, Fabric close-up"
-                    value={pendingAltText}
-                    onChange={(e) => setPendingAltText(e.target.value)}
-                  />
-                </div>
-
-                {uploadMode === "file" ? (
-                  <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragLeave={() => setIsDragging(false)}
-                    onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={cn(
-                      "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-7 text-center transition-colors",
-                      isDragging
-                        ? "border-brand-500 bg-brand-50/50"
-                        : "border-slate-300 bg-slate-50/60 hover:border-brand-400 hover:bg-slate-50",
-                    )}
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => e.target.files && addPendingFiles(e.target.files)}
-                    />
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface  ring-1 ring-slate-200">
-                      <ImagePlus className="h-5 w-5 text-brand-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        <span className="text-brand-600 underline-offset-2 hover:underline">Click to browse</span> or drag
-                        and drop clothing photos
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP, or GIF up to 5 MB each</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="flex-1">
-                      <Input
-                        label="External Image URL"
-                        type="url"
-                        placeholder="https://example.com/images/dress.jpg"
-                        value={pendingUrl}
-                        onChange={(e) => setPendingUrl(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addPendingImageUrl();
-                          }
-                        }}
-                      />
-                    </div>
-                    <Button type="button" variant="outline" disabled={!pendingUrl.trim()} onClick={addPendingImageUrl}>
-                      <Link2 className="h-4 w-4" /> Add URL
-                    </Button>
-                  </div>
-                )}
-
-                {pendingImages.length > 0 && (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {pendingImages.map((img) => (
-                      <div
-                        key={img.key}
-                        className={cn(
-                          "group relative flex flex-col overflow-hidden rounded-xl border bg-surface",
-                          img.isPrimary ? "border-brand-500 ring-2 ring-brand-500/20" : "border-slate-200",
-                        )}
-                      >
-                        <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
-                          <img src={img.previewUrl} alt={img.altText} className="h-full w-full object-cover" />
-                          {img.isPrimary && (
-                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-on-fill ">
-                              <CheckCircle2 className="h-3 w-3" /> Primary
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            title="Remove image"
-                            onClick={() => removePendingImage(img.key)}
-                            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-danger-600/90 text-on-fill hover:bg-danger-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <div className="flex items-center justify-between gap-1 p-2">
-                          <span className="truncate text-xs text-slate-600">
-                            {img.altText || (img.file ? img.file.name : "External URL")}
-                          </span>
-                          {!img.isPrimary && (
-                            <button
-                              type="button"
-                              onClick={() => setPendingPrimary(img.key)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-brand-600 hover:bg-brand-50"
-                            >
-                              <Star className="h-3 w-3" /> Primary
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </CardBody>
             </Card>
-          )
-        )}
+          )}
 
-        <Card>
-          <CardHeader
-            title="Pricing & Profit Margin"
-            description="Base prices for this style (individual Size/Color variants can override these later)."
-          />
-          <CardBody className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Input
-                label="Cost Price (Purchase)"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                hint="Private — visible only to authorized roles"
-                error={errors.cost_price?.message}
-                {...register("cost_price")}
-              />
-              <Input
-                label="Selling Price (MRP / Tag)"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                required
-                error={errors.selling_price?.message}
-                {...register("selling_price")}
-              />
-              <Input
-                label="Compare-at Price (Optional)"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                hint="Shown crossed-out for sale tags"
-                error={errors.compare_at_price?.message}
-                {...register("compare_at_price")}
-              />
-            </div>
-
-            {(pricingMetrics.profit !== null || pricingMetrics.discountPct !== null) && (
-              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                  <TrendingUp className="h-4 w-4 text-success-600" /> Live Margin Preview:
-                </span>
-                {pricingMetrics.profit !== null && (
-                  <span className="text-slate-700">
-                    Profit / unit:{" "}
-                    <strong className={pricingMetrics.profit >= 0 ? "text-success-700" : "text-danger-600"}>
-                      {formatMoney(String(pricingMetrics.profit))}
-                    </strong>
-                  </span>
-                )}
-                {pricingMetrics.margin !== null && (
-                  <span className="rounded-full bg-success-50 px-2.5 py-0.5 font-semibold text-success-700 ring-1 ring-success-200">
-                    {pricingMetrics.margin}% Gross Margin
-                  </span>
-                )}
-                {pricingMetrics.discountPct !== null && (
-                  <span className="rounded-full bg-warning-50 px-2.5 py-0.5 font-semibold text-warning-700 ring-1 ring-warning-200">
-                    {pricingMetrics.discountPct}% Off Compare-at
-                  </span>
-                )}
+          <Card>
+            <CardHeader title="For your own shelves" description="Shoppers never see these." />
+            <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label="SKU" required hint={isEdit ? undefined : "Made from the name. Change it if you have your own."} error={errors.sku?.message} {...register("sku", { onChange: () => setOwnSku(true) })} />
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <Input label="Barcode" placeholder="Scan it, or make one" error={errors.barcode?.message} {...register("barcode")} />
+                </div>
+                <Button type="button" variant="outline" className="mt-[1.625rem]" onClick={() => setValue("barcode", generateEan13Barcode(), { shouldValidate: true, shouldDirty: true })}>
+                  Make one
+                </Button>
               </div>
-            )}
+              <Select label="Counted in" placeholder="Pieces" options={unitOptions} {...register("unit_id")} />
+              {!isEdit && (
+                <Select
+                  label="Status"
+                  options={[
+                    { value: "active", label: "Active" },
+                    { value: "draft", label: "Draft, not on sale yet" },
+                  ]}
+                  {...register("status")}
+                />
+              )}
+            </CardBody>
+          </Card>
 
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input type="checkbox" {...register("tax_inclusive")} className="h-4 w-4 rounded border-slate-300" />
-              Selling price includes tax (MRP inclusive)
-            </label>
-          </CardBody>
-        </Card>
+          {errorsOnForm && <Alert variant="danger">{friendlyErrorMessage(mutation.error)}</Alert>}
 
-        {mutation.isError && Object.keys(fieldErrorsFrom(mutation.error)).length === 0 && (
-          <Alert variant="danger">{friendlyErrorMessage(mutation.error)}</Alert>
-        )}
+          <div className="flex items-center justify-end gap-2 pb-4">
+            <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting || mutation.isPending}>
+              {isEdit ? "Save" : "Create product"}
+            </Button>
+          </div>
+        </form>
 
-        <div className="flex items-center justify-end gap-2 pb-4">
-          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>
-            {isEdit ? "Save Changes" : "Create Style & Configure Variants"}
-          </Button>
-        </div>
-      </form>
+        <ProductPreview
+          name={watchedName.trim()}
+          line={(watch("short_description") ?? "").trim()}
+          photo={firstPhoto}
+          selling={Number(watchedSelling) || 0}
+          was={Number(watchedCompareAt) || 0}
+          cost={Number(watchedCost) || 0}
+          vatIncluded={!!watch("tax_inclusive")}
+        />
+      </div>
     </div>
   );
 }

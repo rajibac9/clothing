@@ -15,6 +15,8 @@ function paint() {
   root.dataset.density = look.table_density;
 }
 
+export const currentLook = (): Look => look;
+
 export function applyLook(next: Partial<Look>): void {
   look = { theme: next.theme ?? look.theme, table_density: next.table_density ?? look.table_density };
   localStorage.setItem(KEY, JSON.stringify(look));

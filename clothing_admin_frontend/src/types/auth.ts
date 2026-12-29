@@ -5,6 +5,8 @@ export interface User {
   last_name: string;
   phone: string;
   email_verified: boolean;
+  /** Runs the platform. Decides which screens open; the server checks every request itself. */
+  is_platform_admin: boolean;
   created_at: string;
 }
 

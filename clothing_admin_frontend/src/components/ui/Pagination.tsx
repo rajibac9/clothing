@@ -17,7 +17,7 @@ export function Pagination({ page, pageSize, count, onPageChange }: PaginationPr
   const to = Math.min(count, page * pageSize);
 
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2 text-[13px] tabular-nums text-slate-500">
+    <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-2.5 text-[13px] tabular-nums text-slate-500">
       <p>
         <span className="font-medium text-slate-700">
           {formatNumber(from)}–{formatNumber(to)}

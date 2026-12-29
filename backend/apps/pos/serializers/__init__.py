@@ -5,6 +5,7 @@ from .cart import (
     POSCartItemUpdateSerializer,
     POSCartSerializer,
     POSCartUpdateSerializer,
+    POSCheckoutSerializer,
 )
 from .product_lookup import POSProductLookupSerializer, POSProductSearchQuerySerializer
 from .register import POSRegisterCreateSerializer, POSRegisterSerializer, POSRegisterUpdateSerializer
@@ -24,6 +25,7 @@ __all__ = [
     "POSCartItemUpdateSerializer",
     "POSCartSerializer",
     "POSCartUpdateSerializer",
+    "POSCheckoutSerializer",
     "POSProductLookupSerializer",
     "POSProductSearchQuerySerializer",
     "POSRegisterCreateSerializer",

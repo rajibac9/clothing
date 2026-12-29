@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/api/client";
 import type { WebsiteSettings } from "@/types/website";
-import { changesOf, errorLines, toDraft, zoneCode } from "./websiteDraft";
+import { changesOf, errorLines, tabOfError, toDraft, zoneCode } from "./websiteDraft";
 
 const empty: WebsiteSettings = {
   archetype: null, story: null, tokens: null, brand_name_ne: null, since: null, colophon: null, hero_piece: null, contact: null,
@@ -33,5 +33,7 @@ describe("website settings draft", () => {
     const error = new ApiError("Validation failed", 400, { contact: { whatsapp: ["Enter a number."] }, delivery: { zones: [{}, { fee: ["Enter a fee."] }] } } as never);
     expect(errorLines(error)).toEqual(["Whatsapp: Enter a number.", "Fee: Enter a fee."]);
     expect(errorLines(new Error("offline"))).toEqual([]);
+    expect(tabOfError(error)).toBe("contact");
+    expect(tabOfError(new Error("offline"))).toBeUndefined();
   });
 });

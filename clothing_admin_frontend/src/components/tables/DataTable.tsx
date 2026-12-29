@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, type LucideIcon } from "lucide-react";
 
 import { Pagination } from "@/components/ui/Pagination";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useLocation } from "react-router-dom";
+
+import { sectionIcon } from "@/app/config/navigation";
 import { Alert } from "@/components/ui/Alert";
 import { cn } from "@/utils/cn";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -36,6 +39,7 @@ interface DataTableProps<T> {
   emptyTitle: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
+  emptyIcon?: LucideIcon;
   onRowClick?: (row: T) => void;
   toolbar?: ReactNode;
   selection?: {
@@ -69,6 +73,7 @@ export function DataTable<T>({
   emptyTitle,
   emptyDescription,
   emptyAction,
+  emptyIcon,
   onRowClick,
   toolbar,
   selection,
@@ -76,6 +81,10 @@ export function DataTable<T>({
   const allKeys = rows?.map(rowKey) ?? [];
   const allSelected = selection ? allKeys.length > 0 && allKeys.every((k) => selection.selectedKeys.has(k)) : false;
   const [box, fits] = useFits();
+  const { pathname, search } = useLocation();
+  // Nothing was ever written down here and nobody is looking for anything: there is
+  // nothing to search in, so the page says what belongs here instead.
+  const untouched = rows?.length === 0 && count === 0 && !search;
 
   const onRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, row: T) => {
     if (e.target !== e.currentTarget) return; // a button inside the row answers for itself
@@ -91,8 +100,8 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="overflow-clip rounded-xl border border-slate-200 bg-surface">
-      {toolbar && <div className="border-b border-slate-100 p-3">{toolbar}</div>}
+    <div className="overflow-clip rounded-xl border border-slate-200 bg-surface shadow-card">
+      {toolbar && !untouched && <div className="px-3 py-3 sm:px-4 sm:py-4">{toolbar}</div>}
 
       {isError ? (
         <div className="p-4">
@@ -103,12 +112,12 @@ export function DataTable<T>({
       ) : isLoading || !rows ? (
         <TableSkeleton cols={columns.length} />
       ) : rows.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+        <EmptyState icon={emptyIcon ?? sectionIcon(pathname)} title={emptyTitle} description={emptyDescription} action={emptyAction} />
       ) : (
         <div ref={box} className={fits ? undefined : "overflow-x-auto"} tabIndex={fits ? undefined : 0}>
           {/* The phone layout changes `display`, which would drop the table's meaning: the roles keep it. */}
           <table role="table" aria-busy={isUpdating || undefined} className={cn("data-table w-full text-left text-sm transition-opacity", isUpdating && "opacity-55")}>
-            <thead role="rowgroup" className={cn("bg-slate-50 text-xs text-slate-500", fits && "sticky top-0 z-10 shadow-[0_1px_0_var(--color-slate-200)]")}>
+            <thead role="rowgroup" className={cn("border-b border-slate-200 bg-surface text-[13px] text-slate-500", fits && "sticky top-0 z-10 shadow-[0_1px_0_var(--color-slate-200)]")}>
               <tr role="row">
                 {selection && (
                   <th role="columnheader" className="w-10">
@@ -152,7 +161,7 @@ export function DataTable<T>({
                     tabIndex={onRowClick ? 0 : undefined}
                     onClick={() => onRowClick?.(row)}
                     onKeyDown={onRowClick && ((e) => onRowKeyDown(e, row))}
-                    className={cn("text-slate-600", onRowClick && "cursor-pointer hover:bg-slate-50 focus-visible:-outline-offset-2")}
+                    className={cn("text-slate-600", onRowClick && "cursor-pointer transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2")}
                   >
                     {selection && (
                       <td role="cell" data-label="" onClick={(e) => e.stopPropagation()}>

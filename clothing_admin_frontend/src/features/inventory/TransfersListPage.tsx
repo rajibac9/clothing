@@ -8,40 +8,40 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import type { StockTransfer } from "@/types/inventory";
-import { formatDate } from "@/utils/format";
+import { formatDate, formatNumber } from "@/utils/format";
 
 export function TransfersListPage() {
   const navigate = useNavigate();
 
   return (
     <ResourceListPage<StockTransfer>
-      title="Stock Transfers"
-      description="Move stock between your warehouses."
+      title="Transfers"
+      description="Pieces moved from one warehouse to another."
       queryKey="stock-transfers"
       listFn={inventoryApi.listTransfers}
       rowKey={(t) => t.id}
       onRowClick={(t) => navigate(`/app/inventory/transfers/${t.id}`)}
-      searchPlaceholder="Search by reference..."
+      searchPlaceholder="Search by note or number"
       emptyTitle="No transfers yet"
-      emptyDescription="Move stock between warehouses to see transfers here."
+      emptyDescription="When pieces go from the back room to the shop floor, write the move here so both counts stay right."
       headerAction={
         <Can code={PERMISSIONS.inventoryTransfer.create}>
           <Button onClick={() => navigate("/app/inventory/transfers/new")}>
-            <Plus className="h-4 w-4" /> New Transfer
+            <Plus className="h-4 w-4" /> New transfer
           </Button>
         </Can>
       }
       columns={[
         {
           key: "reference",
-          header: "Reference",
-          render: (t) => <span className="font-medium text-slate-900">{t.reference || t.id.slice(0, 8)}</span>,
+          header: "Note",
+          render: (t) => <span className="font-medium text-slate-900">{t.reference || `${t.source_warehouse_name} to ${t.destination_warehouse_name}`}</span>,
         },
         { key: "source_warehouse_name", header: "From", render: (t) => t.source_warehouse_name },
         { key: "destination_warehouse_name", header: "To", render: (t) => t.destination_warehouse_name },
-        { key: "lines", header: "Lines", numeric: true, render: (t) => t.lines.length },
+        { key: "lines", header: "Pieces", numeric: true, render: (t) => formatNumber(t.lines.reduce((sum, l) => sum + Number(l.quantity), 0)) },
         { key: "status", header: "Status", render: (t) => <StatusBadge value={t.status} /> },
-        { key: "created_at", header: "Created", render: (t) => formatDate(t.created_at) },
+        { key: "created_at", header: "Date", render: (t) => formatDate(t.created_at) },
       ]}
     />
   );

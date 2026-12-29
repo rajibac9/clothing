@@ -301,15 +301,13 @@ SYSTEM_ROLES = [
     (
         "STORE_OWNER",
         "Store Owner",
-        "Full authority over one business — everything except platform-level administration.",
+        "Sees and does everything in the shop.",
         _codes_for_modules(*NON_PLATFORM_MODULES),
     ),
     (
         "STORE_MANAGER",
         "Store Manager",
-        "Day-to-day operations: products, inventory, sales, customers. Can VIEW the business's "
-        "structure (business profile, branches, warehouses) but not restructure it — that's an "
-        "Owner-level decision (Phase 05 spec section 28).",
+        "Runs the day: products, stock, buying, sales and customers. Can see branches and warehouses, not change them.",
         [
             "business.business.view",
             "branches.branch.view",
@@ -468,9 +466,7 @@ SYSTEM_ROLES = [
     (
         "INVENTORY_MANAGER",
         "Inventory Manager",
-        "Stock and warehouse operations, and read-only product/catalog access for operational purposes "
-        "(SKU, barcode, unit) — no product creation/editing authority and no financial permissions "
-        "(Phase 06 spec section 45).",
+        "Looks after stock and warehouses. Can look up products, not change them, and sees no money.",
         [
             "branches.branch.view",
             "products.product.view",
@@ -516,7 +512,7 @@ SYSTEM_ROLES = [
     (
         "SALES_MANAGER",
         "Sales Manager",
-        "Sales, orders, and customers — no accounting or system administration access.",
+        "Orders, sales and customers. No accounting and no settings.",
         [
             "customers.notes.view",  # Phase 11 — a sales manager needs the sensitive-PII bundle visible
             "sales.order_cost.view",  # Phase 12 — a manager needs commercial totals visibility
@@ -582,7 +578,7 @@ SYSTEM_ROLES = [
     (
         "CASHIER",
         "Cashier",
-        "Focused POS access: sales, payments, permitted returns — nothing administrative or financial-reporting.",
+        "Works at the counter: sales, payments and returns.",
         [
             "branches.branch.view",  # "view required branch information" — Phase 05 spec section 28
             "pos.sale.view",
@@ -628,7 +624,7 @@ SYSTEM_ROLES = [
     (
         "ACCOUNTANT",
         "Accountant",
-        "Financial records, expenses, and payments — no user/role/product/warehouse administration.",
+        "Payments, expenses and the books. Does not change products, stock or the team.",
         [
             "business.business.view",  # "business information needed for finance" — Phase 05 spec section 28
             "products.product.view",
@@ -712,7 +708,7 @@ SYSTEM_ROLES = [
     (
         "EMPLOYEE",
         "Employee",
-        "Restricted, general-purpose baseline — least privilege by default.",
+        "Can sign in and see very little. Give more rights as they need them.",
         ["products.product.view", "customers.customer.view"],
     ),
 ]

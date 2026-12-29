@@ -1,4 +1,3 @@
-
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
@@ -11,18 +10,7 @@ import { MoreReportsPanel } from "./MoreReportsPanel";
 import { PurchaseReportsPanel } from "./PurchaseReportsPanel";
 import { SalesReportsPanel } from "./SalesReportsPanel";
 
-/**
- * Reports Center (spec sections 33-35). Every category the backend
- * exposes under /api/v1/reports/ is reachable here -- Sales, Inventory,
- * Purchases, and Customers get their own real, filterable sub-report
- * tabs; Financial reports stay behind their own dedicated permission
- * (spec section 66's "kept separate, sensitive" resource); everything
- * else (Returns, Payments, Employees, Promotions, Loyalty, Branches)
- * lives under "More", each hitting its own real backend endpoint
- * through one shared generic renderer rather than a bespoke screen per
- * category. Every figure shown is backend-aggregated (spec section
- * 69) -- nothing here re-derives a total from raw rows.
- */
+/** Every figure here is added up by the server; the page only shows it. */
 export function ReportsPage() {
   const [tab, setTab] = useUrlState("tab", "sales", "list");
 
@@ -32,10 +20,10 @@ export function ReportsPage() {
       <Tabs
         items={[
           { key: "sales", label: "Sales" },
-          { key: "inventory", label: "Inventory" },
-          { key: "purchases", label: "Purchases" },
+          { key: "inventory", label: "Stock" },
+          { key: "purchases", label: "Buying" },
           { key: "customers", label: "Customers" },
-          { key: "financial", label: "Financial" },
+          { key: "financial", label: "Money" },
           { key: "more", label: "More" },
         ]}
         active={tab}
@@ -53,5 +41,5 @@ export function ReportsPage() {
 }
 
 function NoAccess() {
-  return <p className="text-sm text-slate-500">You don't have access to this report category.</p>;
+  return <p className="text-sm text-slate-500">You don't have access to this report.</p>;
 }

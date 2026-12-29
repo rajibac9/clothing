@@ -200,6 +200,9 @@ export interface SupplierProduct {
   supplier_id: string;
   supplier_name: string;
   product_id: string;
+  product_name: string;
+  options: string;
+  image_url: string | null;
   variant_id: string | null;
   supplier_sku: string;
   supplier_barcode: string;

@@ -81,10 +81,11 @@ export function ColumnChart({ title, columns, format, dimmed }: { title: string;
             ))}
             <div className="absolute inset-0 flex">
               {columns.map((c, i) => (
-                <div key={c.key} onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)} className="relative flex h-full min-w-0 flex-1 items-end justify-center px-px">
+                <div key={c.key} onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)} className="relative flex h-full min-w-0 flex-1 items-end justify-center px-0.5">
                   <div
-                    className={cn("w-full max-w-6 rounded-t transition-colors", i === at ? "bg-brand-700" : at === null ? "bg-brand-600" : "bg-brand-400")}
-                    style={{ height: c.value > 0 ? `max(2px, ${(c.value / top) * 100}%)` : 0 }}
+                    // A day without sales keeps its place on the line.
+                    className={cn("w-full max-w-7 rounded-t-[4px] transition-colors", c.value <= 0 ? "bg-slate-300" : i === at ? "bg-brand-400" : "bg-primary", at !== null && i !== at && "opacity-60")}
+                    style={{ height: c.value > 0 ? `max(4px, ${(c.value / top) * 100}%)` : 2 }}
                   />
                   {(columns.length - 1 - i) % every === 0 && (
                     <span className="absolute top-full left-1/2 -translate-x-1/2 pt-1.5 text-[11px] whitespace-nowrap text-slate-500">{c.label}</span>
@@ -94,7 +95,7 @@ export function ColumnChart({ title, columns, format, dimmed }: { title: string;
             </div>
             {shown && at !== null && (
               <div
-                className="pointer-events-none absolute z-10 -translate-y-full rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs whitespace-nowrap shadow-lg"
+                className="pointer-events-none absolute z-10 -translate-y-full rounded-lg border border-slate-200 bg-raised px-3 py-2 text-xs whitespace-nowrap shadow-pop"
                 style={{
                   bottom: "auto",
                   top: `${Math.max(24, 100 - (shown.value / top) * 100 - 3)}%`,

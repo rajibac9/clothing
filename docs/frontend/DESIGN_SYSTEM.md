@@ -5,31 +5,68 @@ Tailwind CSS 4 (`@tailwindcss/vite`, CSS-first config via `@theme` in
 
 ## Tokens
 
-Semantic status colors only (spec section 55) —
-`success`/`warning`/`danger`/`info`, plus a `brand` scale for primary
-actions. No page invents its own color; `utils/statusVariant.ts` maps
-every domain status string (`draft`, `pending`, `completed`,
-`cancelled`, ...) this project's backends actually use to one of the
-five `<Badge>` variants.
+Everything is in `src/styles/index.css`. The type is Anek (Latin and
+Devanagari in one family); `.wide` is its wide cut, for page titles and
+large figures only. `success`/`warning`/`danger`/`info` are for status,
+`brand` for links and where you are, `primary` for the main button.
+`utils/statusVariant.ts` maps each status of the backend to a `<Badge>`.
 
-Two themes and two list densities come from the same tokens, set by the
-person in Settings, My Preferences (`app/theme.ts`). So a page never
-writes `bg-white` or `text-white`: cards and inputs are `bg-surface`,
-text on a solid colour is `text-on-fill`, the shade behind a dialog is
-`bg-scrim`. White on a photo stays white.
+Two themes and two list densities come from the same tokens, chosen in
+Settings, How it looks (`app/theme.ts`). So a page never writes
+`bg-white` or `text-white`: cards are `bg-surface`, a window or menu above
+them `bg-raised`, the menu's rail `bg-rail`, a field `bg-field`, text on a
+solid colour `text-on-primary` or `text-on-fill`. White on a photo, or on a
+price tag that is printed, stays white. Shadows: `shadow-card`,
+`shadow-pop`, `shadow-btn`.
 
-One accent colour, for the main action and for where you are. A status
-has a colour only when it means something; a figure only when it is a
-problem. No capitals, no coloured icon tiles, no box inside a box.
+Every text field gets its look from one rule in `index.css`; the class
+`bare` opts out.
 
-## Components (`src/components/ui/`)
+## How a page is put together
 
-`Button`, `Input`/`Textarea`/`Select` (all via one `FieldWrapper` for
-consistent label/hint/error rendering), `Card`, `Badge`, `Modal`,
-`ConfirmDialog`, `Dropdown`, `Tabs`, `Alert`, `Toast`/`ToastProvider`,
-`Skeleton`/`TableSkeleton`, `EmptyState`, `Pagination`, `SearchInput`,
-`Switch`, `StatCard`. Every feature page composes these rather than
-hand-rolling its own button or modal.
+- One main button. What is rare or cannot be undone goes in `MoreMenu`.
+- A title belongs to what is under it: no line between them, no box in a
+  box. Lists inside a card are divided by a hairline.
+- A colour only when it means something, a figure's colour only when it is
+  a problem. No coloured icon tiles.
+- Nothing smaller than `text-xs`; small labels are 13px.
+- Money and numbers are grouped in lakhs (`utils/format.ts`): Rs 12,34,567.
+
+## Words
+
+Sentence case everywhere ("New order", not "New Order"). Short words a
+shop owner uses: piece, size and color, take from stock, still to pay.
+Never a code, an id, a class name or a word like "variant", "matrix" or
+"line item" on the screen, also not in a message the backend writes.
+
+## The weave
+
+Every shop has its own piece of Dhaka cloth, worked out from its name
+(`components/shop/weave.ts`): `ShopMark` beside the name, `ShopLabel` on
+the page that adds a shop, `ClothStack` beside the sign-in form.
+
+## Components
+
+`src/components/ui/`: `Button`, `Input`/`Textarea`/`Select` (label, hint
+and mistake through one `FieldWrapper`), `PasswordInput`, `CountrySelect`,
+`Switch`, `Card`, `Badge`, `StatusBadge`, `Modal`, `ConfirmDialog`,
+`Dropdown`, `MoreMenu`, `RemoveButton`, `Tabs` (`inner` for a choice under
+a choice), `Alert`, `ToastProvider`, `Skeleton`, `EmptyState`, `NoneYet`,
+`Pagination`, `SearchInput`, and:
+
+- `Figures`/`Figure`: figures that belong together, on one card.
+- `Fact`: a small label with what is known under it.
+- `SumRow`: one row of a bill, down to the total.
+- `SaveBar`: comes up when something was changed, for a page of settings.
+
+`src/components/patterns/`: `Panel` (a list with its add button),
+`PieceName`/`PiecePhoto` and `PieceLines` (a piece is always its photo, its
+name, and its size and color), `SearchPicker` and the pickers built on it
+(a person never types an id), `PlacesTable`, `AddressesPanel`, `AddByName`.
+
+`features/reports/shared/ReportTable.tsx` draws every report: sortable
+columns, a bar beside the figure that matters, and no column that says
+nothing.
 
 ## Tables (`src/components/tables/DataTable.tsx`)
 
@@ -54,6 +91,10 @@ those lists write `<NoneYet>No branches yet.</NoneYet>`, never a bare
 still open: `NoneYet`, `FullPageSpinner` and the notice above every page
 (`LoadTrouble`, with Try again) all read it. An edit form waits for its
 record (`if (isEdit && !record)`): an empty form, saved, wipes it.
+
+A page must stay up when a question fails: `data?.results`, never
+`data!.results`. If one breaks all the same, `RouteError` takes its place
+and the menu stays.
 
 A bin is a `RemoveButton`: it asks first. Removing usually only marks a
 row, so lists and dropdowns go through `stillUsed()`.

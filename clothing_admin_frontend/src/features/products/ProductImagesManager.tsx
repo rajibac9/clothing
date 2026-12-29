@@ -1,13 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  CheckCircle2,
-  Eye,
   ImagePlus,
-  Link2,
   Loader2,
-  Star,
   Trash2,
-  UploadCloud,
 } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -52,7 +47,6 @@ export function ProductImagesManager({ productId, productName, images }: Product
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadMode, setUploadMode] = useState<"file" | "url">("file");
-  const [altText, setAltText] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
   const [uploadingCount, setUploadingCount] = useState(0);
   const [previewImage, setPreviewImage] = useState<ProductImage | null>(null);
@@ -96,12 +90,11 @@ export function ProductImagesManager({ productId, productName, images }: Product
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i]!;
         await productsApi.uploadImage(productId, file, {
-          alt_text: altText.trim() || productName,
+          alt_text: productName,
           sort_order: images.length + i,
         });
         uploaded++;
       }
-      setAltText("");
       invalidateProduct();
       push({
         variant: "success",
@@ -124,12 +117,11 @@ export function ProductImagesManager({ productId, productName, images }: Product
     mutationFn: () =>
       productsApi.addImageUrl(productId, {
         image_url: externalUrl.trim(),
-        alt_text: altText.trim() || productName,
+        alt_text: productName,
         sort_order: images.length,
       }),
     onSuccess: () => {
       setExternalUrl("");
-      setAltText("");
       invalidateProduct();
       push({ variant: "success", title: "Image URL added" });
     },
@@ -165,7 +157,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
       push({ variant: "error", title: "Couldn't remove image", description: friendlyErrorMessage(err) }),
   });
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setIsDragging(false);
     if (!canManage || uploadingCount > 0) return;
@@ -176,231 +168,118 @@ export function ProductImagesManager({ productId, productName, images }: Product
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && (
-        <Card>
-          <CardHeader
-            title="Add Product Images"
-            description="Upload high-resolution photos from your computer or link an external image URL. The first image becomes the primary thumbnail."
-            action={
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setUploadMode("file")}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    uploadMode === "file"
-                      ? "bg-surface text-slate-900 "
-                      : "text-slate-600 hover:text-slate-900",
-                  )}
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  Upload File
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUploadMode("url")}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    uploadMode === "url"
-                      ? "bg-surface text-slate-900 "
-                      : "text-slate-600 hover:text-slate-900",
-                  )}
-                >
-                  <Link2 className="h-3.5 w-3.5" />
-                  Image URL
-                </button>
+      <Card>
+        <CardHeader
+          title="Photos"
+          description="The first one shows in lists, at the counter and on bills. Below each photo, say what the website uses it for."
+          action={
+            canManage && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setUploadMode(uploadMode === "file" ? "url" : "file")}>
+                {uploadMode === "file" ? "Use a link instead" : "Upload instead"}
+              </Button>
+            )
+          }
+        />
+        <CardBody className="flex flex-col gap-5">
+          {canManage && uploadMode === "url" && (
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Input
+                  label="Link to a photo"
+                  type="url"
+                  placeholder="https://"
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (externalUrl.trim()) addUrlMutation.mutate();
+                    }
+                  }}
+                />
               </div>
-            }
-          />
-          <CardBody className="flex flex-col gap-4">
-            <div className="max-w-md">
-              <Input
-                label="Alt Text / Caption (Optional)"
-                placeholder={`e.g. ${productName} — front view`}
-                value={altText}
-                onChange={(e) => setAltText(e.target.value)}
-              />
+              <Button type="button" variant="outline" loading={addUrlMutation.isPending} disabled={!externalUrl.trim()} onClick={() => addUrlMutation.mutate()}>
+                Add
+              </Button>
             </div>
+          )}
 
-            {uploadMode === "file" ? (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                onClick={() => uploadingCount === 0 && fileInputRef.current?.click()}
-                className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors",
-                  isDragging
-                    ? "border-brand-500 bg-brand-50/50"
-                    : "border-slate-300 bg-slate-50/60 hover:border-brand-400 hover:bg-slate-50",
-                  uploadingCount > 0 && "pointer-events-none opacity-60",
-                )}
-              >
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {images.map((img, n) => {
+              const what = img.alt_text || `Photo ${n + 1} of ${productName}`;
+              return (
+                <li key={img.id} className="flex flex-col gap-2">
+                  <div className={cn("relative aspect-[4/5] overflow-hidden rounded-lg border bg-slate-100", img.is_primary ? "border-brand-500 ring-2 ring-brand-500" : "border-slate-200")}>
+                    <button type="button" aria-label={`See ${what} larger`} onClick={() => setPreviewImage(img)} className="block h-full w-full cursor-zoom-in">
+                      <img src={resolveMediaUrl(img.image_url)} alt={what} loading="lazy" className="h-full w-full object-cover" />
+                    </button>
+                    {img.is_primary && <span className="absolute bottom-2 left-2 rounded-md bg-primary px-1.5 py-0.5 text-xs font-medium text-on-primary">First</span>}
+                    {canManage && (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${what}`}
+                        title="Delete"
+                        onClick={() => setDeletingImage(img)}
+                        className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-slate-600 shadow-card hover:text-danger-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  {canManage && (
+                    <>
+                      <Select
+                        aria-label={`What ${img.alt_text || "this photo"} is used for on the website`}
+                        options={ROLES}
+                        value={img.role}
+                        disabled={roleMutation.isPending}
+                        onChange={(e) => roleMutation.mutate({ id: img.id, role: e.target.value as ImageRole })}
+                      />
+                      {!img.is_primary && (
+                        <Button type="button" variant="ghost" size="sm" loading={setPrimaryMutation.isPending && setPrimaryMutation.variables === img.id} onClick={() => setPrimaryMutation.mutate(img.id)}>
+                          Make it the first
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+            {canManage && uploadMode === "file" && (
+              <li className={images.length ? undefined : "col-span-full"}>
                 <input
                   ref={fileInputRef}
                   type="file"
+                  aria-label="Add photos"
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   multiple
                   className="hidden"
                   onChange={(e) => e.target.files && void uploadFiles(e.target.files)}
                 />
-                {uploadingCount > 0 ? (
-                  <>
-                    <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-                    <p className="text-sm font-medium text-slate-900">
-                      Uploading {uploadingCount} {uploadingCount === 1 ? "image" : "images"}...
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface  ring-1 ring-slate-200">
-                      <ImagePlus className="h-6 w-6 text-brand-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        <span className="text-brand-600 underline-offset-2 hover:underline">Click to browse</span> or drag
-                        and drop images here
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Supports JPG, PNG, WEBP, GIF (max 5 MB per image). You can select multiple files at once.
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="flex-1">
-                  <Input
-                    label="External Image URL"
-                    type="url"
-                    placeholder="https://example.com/images/product.jpg"
-                    value={externalUrl}
-                    onChange={(e) => setExternalUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        if (externalUrl.trim()) addUrlMutation.mutate();
-                      }
-                    }}
-                  />
-                </div>
-                <Button
+                <button
                   type="button"
-                  loading={addUrlMutation.isPending}
-                  disabled={!externalUrl.trim()}
-                  onClick={() => externalUrl.trim() && addUrlMutation.mutate()}
+                  disabled={uploadingCount > 0}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={cn(
+                    "flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 text-center transition-colors",
+                    images.length ? "aspect-[4/5]" : "py-12",
+                    isDragging ? "border-brand-500 bg-brand-50" : "border-slate-300 hover:border-slate-500",
+                  )}
                 >
-                  <Link2 className="h-4 w-4" /> Add Image URL
-                </Button>
-              </div>
+                  {uploadingCount > 0 ? <Loader2 aria-hidden className="h-6 w-6 animate-spin text-brand-600" /> : <ImagePlus aria-hidden className="h-6 w-6 text-slate-400" strokeWidth={1.5} />}
+                  <span className="text-sm font-medium text-slate-900">{uploadingCount > 0 ? `Adding ${uploadingCount}...` : images.length ? "Add photos" : "Choose photos, or drop them here"}</span>
+                  <span className="text-[13px] text-slate-500">Up to 5 MB each</span>
+                </button>
+              </li>
             )}
-          </CardBody>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader
-          title={`Product Gallery (${images.length})`}
-          description="The primary image appears in product lists, POS, and invoices."
-        />
-        <CardBody>
-          {images.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-                <ImagePlus className="h-6 w-6 text-slate-400" />
-              </div>
-              <p className="mt-3 text-sm font-medium text-slate-900">No images uploaded yet</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Upload a photo above to display this product across the catalog and POS terminal.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {images.map((img) => {
-                const resolvedSrc = resolveMediaUrl(img.image_url);
-                return (
-                  <div
-                    key={img.id}
-                    className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-xl border bg-surface transition-shadow hover:shadow-md",
-                      img.is_primary ? "border-brand-500 ring-2 ring-brand-500/20" : "border-slate-200",
-                    )}
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
-                      <img
-                        src={resolvedSrc}
-                        alt={img.alt_text || productName}
-                        onClick={() => setPreviewImage(img)}
-                        className="h-full w-full cursor-pointer object-cover transition-transform duration-200 group-hover:scale-105"
-                      />
-
-                      {img.is_primary && (
-                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-medium text-on-fill ">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Primary
-                        </span>
-                      )}
-
-                      <div className="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                        <button
-                          type="button"
-                          title="View full size"
-                          onClick={() => setPreviewImage(img)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white hover:bg-black"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        {canManage && (
-                          <button
-                            type="button"
-                            title="Delete image"
-                            onClick={() => setDeletingImage(img)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-danger-600/90 text-on-fill backdrop-blur-xs hover:bg-danger-600"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-1 flex-col justify-between gap-2 p-3">
-                      <p className="truncate text-xs text-slate-600" title={img.alt_text || productName}>
-                        {img.alt_text || <span className="italic text-slate-400">No caption</span>}
-                      </p>
-
-                      {canManage && (
-                        <Select
-                          aria-label={`What ${img.alt_text || "this photo"} is used for on the website`}
-                          className="h-8 px-2 text-xs"
-                          options={ROLES}
-                          value={img.role}
-                          disabled={roleMutation.isPending}
-                          onChange={(e) => roleMutation.mutate({ id: img.id, role: e.target.value as ImageRole })}
-                        />
-                      )}
-
-                      {canManage && !img.is_primary && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          loading={setPrimaryMutation.isPending && setPrimaryMutation.variables === img.id}
-                          onClick={() => setPrimaryMutation.mutate(img.id)}
-                          className="w-full text-xs"
-                        >
-                          <Star className="h-3.5 w-3.5" /> Set as Primary
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          </ul>
+          {!images.length && !canManage && <p className="py-6 text-center text-sm text-slate-500">No photos yet.</p>}
         </CardBody>
       </Card>
 
@@ -423,9 +302,9 @@ export function ProductImagesManager({ productId, productName, images }: Product
 
       <ConfirmDialog
         open={!!deletingImage}
-        title="Delete product image?"
-        description="This image will be removed from the product gallery."
-        confirmLabel="Delete Image"
+        title="Delete this photo?"
+        description="It also leaves the website."
+        confirmLabel="Delete it"
         destructive
         loading={removeMutation.isPending}
         onConfirm={() => deletingImage && removeMutation.mutate(deletingImage.id)}

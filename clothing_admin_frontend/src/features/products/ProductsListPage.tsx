@@ -152,13 +152,13 @@ export function ProductsListPage() {
           <div className="min-w-0">
             <p className="truncate font-medium text-slate-900">{p.name}</p>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-              <span className="font-mono text-[11px]">{p.sku}</span>
+              <span className="font-mono text-xs">{p.sku}</span>
               {p.barcode && <span className="text-slate-300">•</span>}
-              {p.barcode && <span className="font-mono text-[11px] text-slate-400">{p.barcode}</span>}
+              {p.barcode && <span className="font-mono text-xs text-slate-500">{p.barcode}</span>}
               {p.attributes?.slice(0, 2).map((a) => (
                 <span
                   key={a.attribute_code}
-                  className="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-medium text-slate-600"
+                  className="rounded bg-slate-100 px-1.5 py-0.2 text-xs font-medium text-slate-600"
                 >
                   {String(a.value)}
                 </span>
@@ -197,7 +197,7 @@ export function ProductsListPage() {
               )}
             </div>
             {margin !== null && (
-              <p className="text-[11px] font-medium text-success-600">{margin}% margin</p>
+              <p className={margin > 0 ? "text-xs text-slate-500" : "text-xs font-medium text-danger-600"}>{margin}% margin</p>
             )}
           </div>
         );
@@ -251,7 +251,7 @@ export function ProductsListPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Products"
-        description="Every style you sell, with its sizes, colors, prices and photos."
+        description="Everything you sell, with its sizes, colors and photos."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Can code={PERMISSIONS.attribute.view}>
@@ -261,7 +261,7 @@ export function ProductsListPage() {
             </Can>
             <Can code={PERMISSIONS.product.create}>
               <Button onClick={() => navigate("/app/products/new")}>
-                <Plus className="h-4 w-4" /> Add Style
+                <Plus className="h-4 w-4" /> Add product
               </Button>
             </Can>
           </div>
@@ -286,7 +286,7 @@ export function ProductsListPage() {
         emptyDescription={
           hasActiveFilters
             ? "Try clearing or adjusting your search, category, brand, or status filter."
-            : "Add your first clothing style to build its Size × Color matrix and print barcode hangtags."
+            : "Add the first one: a name, a price and a photo are enough."
         }
         emptyAction={
           hasActiveFilters ? (
@@ -296,7 +296,7 @@ export function ProductsListPage() {
           ) : (
             <Can code={PERMISSIONS.product.create}>
               <Button onClick={() => navigate("/app/products/new")}>
-                <Plus className="h-4 w-4" /> Add Style
+                <Plus className="h-4 w-4" /> Add product
               </Button>
             </Can>
           )
@@ -306,10 +306,10 @@ export function ProductsListPage() {
             <SearchInput
               value={list.search}
               onChange={list.setSearch}
-              placeholder="Search by style name, SKU, barcode..."
+              placeholder="Search by name, SKU or barcode"
             />
             <Select
-              placeholder="All Categories"
+              placeholder="All categories"
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -317,7 +317,7 @@ export function ProductsListPage() {
               options={(categories?.results ?? []).map((c) => ({ value: c.id, label: c.name }))}
             />
             <Select
-              placeholder="All Brands"
+              placeholder="All brands"
               value={brandId}
               onChange={(e) => {
                 setBrandId(e.target.value);
@@ -325,7 +325,7 @@ export function ProductsListPage() {
               options={(brands?.results ?? []).map((b) => ({ value: b.id, label: b.name }))}
             />
             <Select
-              placeholder="All Statuses"
+              placeholder="All statuses"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);

@@ -1,18 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { CalendarRange, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { fiscalYearsApi } from "@/api/services/accounting";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody } from "@/components/ui/Card";
+import { Panel } from "@/components/patterns/Panel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { TableSkeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
-import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -27,7 +25,7 @@ export function FiscalYearsPanel() {
   const [endDate, setEndDate] = useState("");
   const [closingId, setClosingId] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({ queryKey: ["fiscal-years"], queryFn: () => fiscalYearsApi.list({ page_size: 50, ordering: "-start_date" }) });
+  const { data } = useQuery({ queryKey: ["fiscal-years"], queryFn: () => fiscalYearsApi.list({ page_size: 50, ordering: "-start_date" }) });
 
   const create = useMutation({
     mutationFn: () => fiscalYearsApi.create({ name, start_date: startDate, end_date: endDate }),
@@ -51,21 +49,21 @@ export function FiscalYearsPanel() {
   });
 
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-3">
-        <div className="flex justify-end">
+    <>
+      <Panel
+        title="Years"
+        action={
           <Can code={PERMISSIONS.accountingAccount.view}>
-            <Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Fiscal Year</Button>
-          </Can>
-        </div>
-        {isLoading ? (
-          <TableSkeleton cols={4} />
-        ) : !data?.results.length ? (
-          <NoneYet>No fiscal years yet.</NoneYet>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {data.results.map((fy) => (
-              <div key={fy.id} className="rounded-lg border border-slate-200 p-3">
+          <Button onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> Add year</Button>
+        </Can>
+        }
+        icon={CalendarRange}
+        rows={data?.results}
+        empty={{ title: "No year yet", description: "Your business year runs from Shrawan to Ashadh. Add it, and the books can be closed at its end." }}
+      >
+          <div className="divide-y divide-slate-100">
+            {data?.results.map((fy) => (
+              <div key={fy.id} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex items-center justify-between">
                   <p className="font-medium text-slate-900">
                     {fy.name} {fy.is_current && <Badge status="info">Current</Badge>}
@@ -79,35 +77,34 @@ export function FiscalYearsPanel() {
                     )}
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{formatDate(fy.start_date)} – {formatDate(fy.end_date)} · {fy.periods.length} periods</p>
+                <p className="mt-1 text-[13px] text-slate-500">{formatDate(fy.start_date)} – {formatDate(fy.end_date)} · {fy.periods.length} months</p>
               </div>
             ))}
           </div>
-        )}
-      </CardBody>
+      </Panel>
 
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="New Fiscal Year"
+        title="New year"
         footer={<><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button disabled={!name || !startDate || !endDate} loading={create.isPending} onClick={() => create.mutate()}>Create</Button></>}
       >
         <div className="flex flex-col gap-4">
-          <Input label="Name" required placeholder="e.g. FY 2026" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Start Date" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          <Input label="End Date" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <Input label="Name" required placeholder="2083/84" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label="First day" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          <Input label="Last day" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
       </Modal>
 
       <ConfirmDialog
         open={!!closingId}
-        title="Close this fiscal year?"
-        description="Closing prevents any further journal entries from posting into it. This cannot be undone."
-        confirmLabel="Close Fiscal Year"
+        title="Close this year?"
+        description="Nothing can be written into it any more. This cannot be undone."
+        confirmLabel="Close the year"
         loading={close.isPending}
         onCancel={() => setClosingId(null)}
         onConfirm={() => closingId && close.mutate(closingId)}
       />
-    </Card>
+    </>
   );
 }

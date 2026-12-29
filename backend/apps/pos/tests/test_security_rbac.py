@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.inventory.services import create_opening_stock
+from apps.pos.services import calculate_expected_cash
 from apps.roles.tests.factories import add_member, make_user
 
 from .factories import make_cart, make_product, make_session, make_tenant_with_register
@@ -129,6 +130,26 @@ class POSRBACTests(APITestCase):
             **self._headers(),
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+
+    def test_checkout_records_how_they_paid(self):
+        """A card or QR sale must not be counted as cash in the drawer."""
+        create_opening_stock(warehouse=self.warehouse, product=make_product(self.tenant, sku="HOW-1", selling_price=Decimal("25")), quantity=Decimal("5"))
+        cart = make_cart(self.tenant, self.session, created_by=self.owner)
+        self.client.force_authenticate(user=self.owner)
+        url = f"/api/v1/pos/carts/{cart.public_id}/"
+        found = self.client.get(f"/api/v1/pos/products/search/?q=HOW-1&warehouse_id={self.warehouse.public_id}", **self._headers())
+        product_id = found.data["data"]["products"][0]["product_id"]
+        self.client.post(url + "items/", {"product_id": product_id, "quantity": "1"}, format="json", **self._headers())
+
+        wrong = self.client.post(url + "checkout/", {"tender_type": "mobile_wallet"}, format="json", **self._headers())
+        self.assertEqual(wrong.status_code, status.HTTP_400_BAD_REQUEST)
+
+        response = self.client.post(url + "checkout/", {"tender_type": "digital"}, format="json", **self._headers())
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        cart.refresh_from_db()
+        self.assertEqual(cart.tender_type, "digital")
+        self.assertEqual(cart.sales_order.payment.transactions.get().payment_method.code, "COUNTER_QR")
+        self.assertEqual(calculate_expected_cash(session=self.session), self.session.opening_cash)
 
     def test_cashier_cannot_view_product_cost(self):
         """spec section 33/46 — cashiers never see cost price through

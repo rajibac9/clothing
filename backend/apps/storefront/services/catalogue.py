@@ -42,20 +42,20 @@ def stock_of(quantity):
 def hidden_reason(product, meta, shop, has_variants=True):
     """Why a product stays off the website, in words an owner can act on; None when it may show."""
     if product.status != ProductStatus.ACTIVE:
-        return f"status is {product.status}"
+        return "Its status is not Active."
     if not shop.ecommerce.auto_publish_products:
         if not meta["published"]:
-            return "not published (metadata.storefront.published)"
+            return "\"Show on the website\" is switched off."
         if shop.ecommerce.require_publish_approval and not meta["approved"]:
-            return "awaiting approval (metadata.storefront.approved)"
+            return "Somebody still has to approve it."
     if shop.tax.tax_enabled and not product.tax_inclusive:
-        return "price is not tax-inclusive (Product.tax_inclusive)"
+        return "Its price does not include VAT."
     if money(product.selling_price) is None:
-        return f"invalid price {product.selling_price}"
+        return "Its price has less than one paisa in it."
     if not SLUG.fullmatch(product.slug):
-        return f'invalid slug "{product.slug}"'
+        return "Its web address has letters the website cannot use."
     if not has_variants:
-        return "no sizes yet (add at least one variant)"
+        return "It has no sizes yet."
     return None
 
 
@@ -66,13 +66,13 @@ def _products(shop):
 
 
 def _sorted_out(shop, products):
-    """(visible [(product, meta)], hidden [{slug, reason}])"""
+    """(visible [(product, meta)], hidden [{id, slug, name, reason}])"""
     visible, hidden = [], []
     for product in products:
         meta = storefront_meta(product.metadata)
         reason = hidden_reason(product, meta, shop, has_variants=bool(product.any_variants))
         if reason:
-            hidden.append({"slug": product.slug, "reason": reason})
+            hidden.append({"id": str(product.public_id), "slug": product.slug, "name": product.name, "reason": reason})
         else:
             visible.append((product, meta))
     return visible, hidden

@@ -1,9 +1,8 @@
 import { ChevronRight, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { activeAddress, visibleNavigation, type NavItem, type NavSection } from "@/app/config/navigation";
-import { useTenant } from "@/app/providers/TenantProvider";
 import { trapTab } from "@/components/ui/Modal";
 import { useOrderCounts } from "@/hooks/useOrderCounts";
 import { useCan } from "@/permissions/useCan";
@@ -14,13 +13,13 @@ import { TenantSwitcher } from "./TenantSwitcher";
 const COLLAPSED_KEY = "erp.sidebarCollapsed";
 const OPEN_KEY = "erp.sidebarOpen";
 
-const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors focus-visible:-outline-offset-2";
-const rowTone = (active: boolean) => (active ? "bg-brand-50 font-medium text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900");
+const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[0.4375rem] text-left text-sm transition-colors focus-visible:-outline-offset-2";
+const rowTone = (active: boolean) => (active ? "bg-surface font-semibold text-slate-900 shadow-card [&>svg]:text-brand-500" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900");
 
 function rememberedGroups(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "");
-    if (Array.isArray(saved)) return saved.map(String);
+    if (Array.isArray(saved)) return saved.slice(0, 1).map(String);
   } catch {
     // Nothing remembered yet.
   }
@@ -36,42 +35,50 @@ function Count({ n }: { n: number }) {
   );
 }
 
-export function Sidebar({ mobileOpen, onCloseMobile }: { mobileOpen: boolean; onCloseMobile: () => void }) {
+interface SidebarProps {
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+/** The menu of the open shop. */
+export function ShopSidebar(props: SidebarProps) {
   const { can, canAny } = useCan();
-  const { role } = useTenant();
-  const { pathname } = useLocation();
   const { waiting = 0 } = useOrderCounts();
+  const sections = useMemo(() => visibleNavigation({ can, canAny }), [can, canAny]);
+  return <Sidebar {...props} sections={sections} waiting={waiting} top={(compact) => <TenantSwitcher compact={compact} />} />;
+}
+
+export function Sidebar({ mobileOpen, onCloseMobile, sections, waiting = 0, top }: SidebarProps & { sections: NavSection[]; waiting?: number; top: (compact: boolean) => ReactNode }) {
+  const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   const [open, setOpen] = useState(rememberedGroups);
 
-  const sections = useMemo(() => visibleNavigation({ can, canAny }, role === "superadmin"), [can, canAny, role]);
   const active = activeAddress(sections, pathname);
   const activeGroup = sections.find((s) => s.items?.some((i) => i.to === active))?.label;
 
-  // Arriving on a page opens its group. Closing it again is respected.
+  // Arriving on a page opens its group. Closing it again is respected. One group is
+  // open at a time: with all of them open the menu is longer than the screen.
   useEffect(() => {
-    if (activeGroup) setOpen((groups) => (groups.includes(activeGroup) ? groups : [...groups, activeGroup]));
+    if (activeGroup) setOpen((groups) => (groups.includes(activeGroup) ? groups : [activeGroup]));
   }, [activeGroup]);
   useEffect(() => localStorage.setItem(OPEN_KEY, JSON.stringify(open)), [open]);
   useEffect(() => localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0"), [collapsed]);
 
-  const toggle = (label: string) => setOpen((groups) => (groups.includes(label) ? groups.filter((g) => g !== label) : [...groups, label]));
+  const toggle = (label: string) => setOpen((groups) => (groups.includes(label) ? [] : [label]));
   const menu = { sections, active, activeGroup, waiting };
 
   return (
     <>
-      <aside className={cn("hidden shrink-0 flex-col border-r border-slate-200 bg-slate-50 md:flex print:hidden", collapsed ? "w-14" : "w-58")}>
-        <div className="flex h-14 shrink-0 items-center px-2">
-          <TenantSwitcher compact={collapsed} />
-        </div>
+      <aside className={cn("hidden shrink-0 flex-col border-r border-slate-200 bg-rail md:flex print:hidden", collapsed ? "w-14" : "w-60")}>
+        <div className="flex h-15 shrink-0 items-center px-2">{top(collapsed)}</div>
         {collapsed ? <Rail {...menu} /> : <FullMenu {...menu} open={open} onToggle={toggle} />}
-        <div className="shrink-0 border-t border-slate-200 p-2">
+        <div className="shrink-0 p-2">
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Show the full menu" : undefined}
             title={collapsed ? "Show the full menu" : undefined}
-            className={cn(ROW, "text-slate-500 hover:bg-slate-100 hover:text-slate-900", collapsed && "justify-center px-0")}
+            className={cn(ROW, "text-slate-500 hover:bg-slate-200/50 hover:text-slate-900", collapsed && "justify-center px-0")}
           >
             {collapsed ? <PanelLeftOpen className="h-4.5 w-4.5" /> : <PanelLeftClose className="h-4.5 w-4.5" />}
             {!collapsed && "Hide the menu"}
@@ -79,7 +86,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: { mobileOpen: boolean; on
         </div>
       </aside>
 
-      {mobileOpen && <Drawer {...menu} open={open} onToggle={toggle} onClose={onCloseMobile} />}
+      {mobileOpen && <Drawer {...menu} top={top(false)} open={open} onToggle={toggle} onClose={onCloseMobile} />}
     </>
   );
 }
@@ -102,7 +109,7 @@ function ItemLink({ item, active, waiting, onOpen }: { item: NavItem; active: bo
 
 function FullMenu({ sections, active, activeGroup, waiting, open, onToggle, onOpen }: MenuProps & { open: string[]; onToggle: (label: string) => void; onOpen?: () => void }) {
   return (
-    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-1 pb-3">
       {sections.map((section) => {
         const Icon = section.icon;
         if (!section.items) {
@@ -122,7 +129,7 @@ function FullMenu({ sections, active, activeGroup, waiting, open, onToggle, onOp
               type="button"
               aria-expanded={isOpen}
               onClick={() => onToggle(section.label)}
-              className={cn(ROW, "hover:bg-slate-100 hover:text-slate-900", holdsActive ? "font-medium text-slate-900" : "text-slate-600")}
+              className={cn(ROW, "hover:bg-slate-200/50 hover:text-slate-900", holdsActive ? "font-medium text-slate-900" : "text-slate-600")}
             >
               <Icon className="h-4.5 w-4.5 shrink-0" strokeWidth={1.75} />
               {section.label}
@@ -194,11 +201,11 @@ function Rail({ sections, active, activeGroup, waiting }: MenuProps) {
               className={look}
             >
               <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
-              {counted && <span aria-hidden className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-warning-500 ring-2 ring-slate-50" />}
+              {counted && <span aria-hidden className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-warning-500 ring-2 ring-rail" />}
             </button>
             {isOpen && (
               <div
-                className="fixed left-14 z-40 ml-1 flex w-52 flex-col gap-0.5 rounded-xl border border-slate-200 bg-surface p-1.5 shadow-lg"
+                className="fixed left-14 z-40 ml-1 flex w-52 flex-col gap-0.5 rounded-xl border border-slate-200 bg-raised p-1.5 shadow-pop"
                 style={{ top: Math.min(fly.top, window.innerHeight - section.items.length * 34 - 56) }}
               >
                 <p className="px-2.5 py-1 text-xs text-slate-500">{section.label}</p>
@@ -214,7 +221,7 @@ function Rail({ sections, active, activeGroup, waiting }: MenuProps) {
   );
 }
 
-function Drawer({ onClose, ...menu }: MenuProps & { open: string[]; onToggle: (label: string) => void; onClose: () => void }) {
+function Drawer({ onClose, top, ...menu }: MenuProps & { top: ReactNode; open: string[]; onToggle: (label: string) => void; onClose: () => void }) {
   const box = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -231,12 +238,10 @@ function Drawer({ onClose, ...menu }: MenuProps & { open: string[]; onToggle: (l
         trapTab(e, box.current);
       }}
     >
-      <div className="absolute inset-0 bg-scrim/45" onClick={onClose} aria-hidden />
-      <aside ref={box} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1} className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-slate-50 shadow-2xl outline-none">
+      <div className="absolute inset-0 bg-scrim/60" onClick={onClose} aria-hidden />
+      <aside ref={box} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1} className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] animate-[appear_140ms_ease-out] flex-col bg-rail shadow-pop outline-none">
         <div className="flex h-14 shrink-0 items-center gap-1 px-2">
-          <div className="min-w-0 flex-1">
-            <TenantSwitcher />
-          </div>
+          <div className="min-w-0 flex-1">{top}</div>
           <button type="button" aria-label="Close the menu" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
