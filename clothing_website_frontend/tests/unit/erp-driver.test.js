@@ -159,8 +159,8 @@ describe("erp driver", () => {
     expect(await driver.getPiece(HOST, "unpublished-hoodie")).toBeNull();
     const health = await driver.catalogueHealth?.(HOST);
     expect(health?.hidden).toEqual([
-      { slug: "unpublished-hoodie", reason: "not published (metadata.storefront.published)" },
-      { slug: "no-vat-jacket", reason: "price is not tax-inclusive (Product.tax_inclusive)" },
+      { slug: "unpublished-hoodie", reason: '"Show on the website" is switched off.' },
+      { slug: "no-vat-jacket", reason: "Its price does not include VAT." },
     ]);
   });
 

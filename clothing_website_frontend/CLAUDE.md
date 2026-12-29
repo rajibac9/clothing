@@ -50,7 +50,8 @@ The founder owns all three parts: this site, the backend, and the admin app
 - Parcels are booked in the admin app through `apps/shipping` ([ADR 0034](decisions/0034-parcels-by-courier.md)). Courier keys live only in the backend's `.env`, and they are live: never book, or ask for a pickup, to test. The sandbox has its own courier.
 - Paying by Fonepay QR, or only the delivery fee, is switched on per shop ([ADR 0038](decisions/0038-pay-by-qr-and-the-delivery-fee-first.md)). Merchant keys live only in the backend's `.env`; only the backend decides that an order is paid. The sandbox has its own Fonepay.
 - Checkout asks for one of the courier's areas and an optional map pin ([ADR 0036](decisions/0036-the-couriers-areas-and-a-pin.md)). Tests and scripts must answer for `tile.openstreetmap.org` themselves: its rules allow no robots.
-- After changing checkout or an owner screen, run it in a browser on the real backend: `node scripts/sandbox/checkout.mjs`, `node scripts/sandbox/admin.mjs`, `node scripts/sandbox/money.mjs`.
+- After changing checkout or an owner screen, run it in a browser on the real backend: `node scripts/sandbox/checkout.mjs`, `node scripts/sandbox/admin.mjs`, `node scripts/sandbox/money.mjs`, `node scripts/sandbox/platform.mjs`.
+- The admin app has two areas behind one sign-in page: `/platform` (all shops, for whoever runs the platform) and `/app` (one shop) ([ADR 0040](decisions/0040-one-sign-in-two-areas.md)). What only the platform may do goes in `/platform`, never behind a condition in a shop's page.
 - Cached fetches are tagged `${host}:<tag>`. Stock, quote, OTP and orders are always `no-store`.
 - Small modules, one responsibility, JSDoc on every export. The folder decides where code goes (ARCHITECTURE.md §3).
 - Scenes: Scene Charter first; dispose everything on unmount; evict rooms more than 2 hops away.

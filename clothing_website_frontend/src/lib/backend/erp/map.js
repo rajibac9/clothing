@@ -124,7 +124,8 @@ export function mapImages(rows, mediaOrigin, name, media) {
  */
 
 /**
- * Why a product must not be shown, or null when it may.
+ * Why a product must not be shown, or null when it may. The same words as the
+ * backend's `hidden_reason` (apps/storefront/services/catalogue.py).
  * Publish filter (§3.3) + tax-inclusive rule (§3.5) + price sanity.
  * @param {any} product ProductSerializer JSON
  * @param {StoreSettings} settings
@@ -132,15 +133,15 @@ export function mapImages(rows, mediaOrigin, name, media) {
  * @returns {string | null}
  */
 export function hiddenReason(product, settings, meta) {
-  if (product.status !== "active") return `status is ${product.status}`;
+  if (product.status !== "active") return "Its status is not Active.";
   if (!settings.ecommerce.auto_publish_products) {
-    if (!meta.published) return "not published (metadata.storefront.published)";
-    if (settings.ecommerce.require_publish_approval && !meta.approved) return "awaiting approval (metadata.storefront.approved)";
+    if (!meta.published) return '"Show on the website" is switched off.';
+    if (settings.ecommerce.require_publish_approval && !meta.approved) return "Somebody still has to approve it.";
   }
-  if (settings.tax.tax_enabled && product.tax_inclusive !== true) return "price is not tax-inclusive (Product.tax_inclusive)";
-  if (dec2(product.selling_price) === null) return `invalid price ${product.selling_price}`;
-  if (typeof product.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,119}$/.test(product.slug)) return `invalid slug "${product.slug}"`;
-  if (product.has_variants === false) return "no sizes yet (add at least one variant)";
+  if (settings.tax.tax_enabled && product.tax_inclusive !== true) return "Its price does not include VAT.";
+  if (dec2(product.selling_price) === null) return "Its price has less than one paisa in it.";
+  if (typeof product.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,119}$/.test(product.slug)) return "Its web address has letters the website cannot use.";
+  if (product.has_variants === false) return "It has no sizes yet.";
   return null;
 }
 

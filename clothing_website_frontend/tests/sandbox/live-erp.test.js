@@ -54,8 +54,8 @@ describe("the shop, from the real ERP", () => {
     expect([...slugs].sort()).toEqual([...wanted, "rani-pink"].sort());
     const hidden = Object.fromEntries(((await driver.catalogueHealth?.(HOST))?.hidden ?? []).map((h) => [h.slug, h.reason]));
     expect(hidden).toEqual({
-      "unpublished-tee": expect.stringContaining("not published"),
-      "no-vat-tee": expect.stringContaining("not tax-inclusive"),
+      "unpublished-tee": expect.stringContaining("switched off"),
+      "no-vat-tee": expect.stringContaining("does not include VAT"),
       "sizeless-tee": expect.stringContaining("no sizes"),
     });
   });

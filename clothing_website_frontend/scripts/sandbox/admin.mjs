@@ -2,7 +2,7 @@
 /**
  * The admin app's website screens, on the real backend, in a real browser:
  * staff confirm an order, the owner changes the website and sees it change,
- * and a platform admin moves between shops without mixing them up.
+ * and nobody but a platform admin gets into the platform's area (platform.mjs).
  * Needs `npm run sandbox`, and `npm run build:sandbox && npm run start:sandbox`.
  * Starts the admin app itself.
  *   node scripts/sandbox/admin.mjs [folder for screenshots]
@@ -15,10 +15,15 @@ import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
-/** A page in the admin app's menu. Its group may be closed. */
+/**
+ * A page in the admin app's menu. Its group may be closed.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} group
+ * @param {string} name
+ */
 async function openMenu(page, group, name) {
   const menu = page.getByRole("navigation");
-  // A count may follow the name: "Website Orders 1 waiting for a call".
+  // A count may follow the name: "Website orders 1 waiting for a call".
   const head = menu.getByRole("button", { name: new RegExp(`^${group}`) });
   if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
   await menu.getByRole("link", { name: new RegExp(`^${name}( \\d|$)`) }).click();
@@ -26,7 +31,7 @@ async function openMenu(page, group, name) {
 
 const DIR = resolve(import.meta.dirname, "../../.sandbox");
 const ADMIN = resolve(import.meta.dirname, "../../../clothing/clothing_admin_frontend");
-const APP = "http://localhost:5174";
+const APP = "http://localhost:5177";
 const SITE = "http://localhost:3044";
 const SHOTS = process.argv[2];
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -96,7 +101,7 @@ async function order(advance = false) {
 }
 
 // the same host name as the app, or the browser keeps the login cookie back
-const vite = spawn(process.execPath, [join(ADMIN, "node_modules/vite/bin/vite.js"), "--port", "5174", "--strictPort"], {
+const vite = spawn(process.execPath, [join(ADMIN, "node_modules/vite/bin/vite.js"), "--port", "5177", "--strictPort"], {
   cwd: ADMIN, stdio: "ignore", env: { ...process.env, VITE_API_BASE_URL: erp.DJANGO_API_BASE_URL.replace("127.0.0.1", "localhost") },
 });
 const browser = await chromium.launch({ channel: "chrome" });
@@ -119,8 +124,9 @@ try {
     await page.setViewportSize({ width: 1360, height: 900 });
   };
   const accessible = async (/** @type {string} */ what, inside = "main") => {
+    await page.waitForFunction(() => !document.querySelector("[aria-busy]") && document.getAnimations().every((a) => a.playState !== "running")).catch(() => {}); // a list fades while it asks again
     const { violations } = await new AxeBuilder({ page }).include(inside).analyze();
-    check(`${what} is accessible`, violations.length === 0, violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).slice(0, 3)}`).join("; "));
+    check(`${what} is accessible`, violations.length === 0, violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`)}`).join("; "));
   };
   const login = async (/** @type {string} */ email) => {
     await page.goto(`${APP}/login`);
@@ -234,15 +240,15 @@ try {
     check("paid before delivery: it can't be sent until the payment is recorded", (await book.count()) === 0 && (await dialog.innerText()).includes("To be paid before you send it"));
     await shot("advance");
     await dialog.getByRole("link", { name: "Open the sales order" }).click();
-    await page.getByRole("tab", { name: /Bills & Receipts/ }).waitFor();
+    await page.getByRole("tab", { name: /Bills and receipts/ }).waitFor();
     await page.getByRole("button", { name: "Record Payment" }).click();
     await page.waitForURL("**/app/payments/*");
+    await page.getByRole("heading", { name: /^Payment for/ }).waitFor(); // the address changes before the page does
     await page.getByRole("button", { name: "Record Payment" }).click();
-    await dialog.getByLabel(/Payment Method/).selectOption({ label: "Cash" });
+    await dialog.getByLabel(/Payment method/).selectOption({ label: "Cash" });
     await dialog.getByRole("button", { name: "Confirm Payment" }).click();
     await dialog.waitFor({ state: "hidden" });
     await page.goto(`${APP}/app/ecommerce/orders`);
-    await page.getByPlaceholder(/Name, phone/).fill(prepaid);
     // the list opens on the orders waiting for a call: this one waits to be sent
     await page.getByRole("tab", { name: /^To send/ }).click();
     await page.getByPlaceholder(/Name, phone/).fill(prepaid);
@@ -275,11 +281,16 @@ try {
 
   const email = await order();
   await login("owner@kalo-dhaago.test");
-  check("an owner is not shown other shops", (await page.getByRole("link", { name: "All Shops" }).count()) === 0);
+  check("an owner lands in their own shop", page.url().endsWith("/app/dashboard"));
+  await page.goto(`${APP}/platform/shops`);
+  await page.waitForURL("**/app/dashboard");
+  check("and is sent back there from the platform's address", true);
+  await page.getByRole("navigation").first().waitFor();
 
-  await openMenu(page, "Sell", "Website Orders");
+  await openMenu(page, "Sell", "Website orders");
   await page.waitForURL("**/ecommerce/orders");
   await page.getByPlaceholder(/Name, phone/).fill(email);
+  await page.waitForURL(/[?&]q=/); // asked a moment after the last letter
   const row = page.getByRole("row").filter({ hasText: "Sita Example" });
   await until(async () => (await row.count()) === 1);
   check("the new order is waiting for a call", (await row.innerText()).includes("Call to confirm"));
@@ -302,11 +313,15 @@ try {
   await parcels();
 
   await page.goto(`${APP}/app/ecommerce/website`);
-  await page.getByRole("heading", { name: "Look" }).waitFor();
+  await page.getByRole("heading", { name: "Home page" }).waitFor();
   const save = page.getByRole("button", { name: "Save changes" });
-  check("nothing to save until something changes", await save.isDisabled());
+  check("nothing to save until something changes", (await save.count()) === 0);
   await shot("website");
-  await accessible("the website page");
+  const section = async (/** @type {string} */ name) => page.getByRole("tab", { name, exact: true }).click();
+  for (const name of ["Look", "Shops and hours", "Payment", "Products", "Contact and returns", "Delivery"]) {
+    await section(name);
+    await accessible(`the website page, ${name}`);
+  }
   const valley = page.getByRole("group", { name: "Kathmandu Valley" });
   check("each delivery area says which districts it is", (await valley.getByRole("button", { name: /^Remove (Kathmandu|Lalitpur|Bhaktapur)$/ }).count()) === 3 && (await main.getByText("All the others", { exact: true }).count()) === 1);
   await valley.getByLabel("Add a district").selectOption("Kavrepalanchok");
@@ -316,7 +331,8 @@ try {
   check("a district the owner adds gets that area's cash on delivery at checkout", await until(async () => (await home("Kavrepalanchok")).cod === true));
   await valley.getByRole("button", { name: "Remove Kavrepalanchok" }).click();
   await save.click();
-  await until(async () => save.isDisabled());
+  await save.waitFor({ state: "detached" });
+  await section("Contact and returns");
   const days = page.getByLabel("Days to return a piece");
   const was = await days.inputValue();
   await days.fill("23");
@@ -325,14 +341,14 @@ try {
   check("a change reaches the website by itself", await until(async () => /within (<!-- -->)?23(<!-- -->)? days/.test(await site())));
   await days.fill(was);
   await save.click();
-  await until(async () => save.isDisabled());
+  await save.waitFor({ state: "detached" });
   await page.getByLabel("WhatsApp number").fill("12");
   await save.click();
   await page.getByText("Please fix these").waitFor();
   check("a wrong number is refused, in words", (await main.innerText()).includes("Whatsapp:"), (await page.getByRole("alert").filter({ hasText: "Please fix" }).innerText()).replaceAll("\n", " "));
 
   await page.goto(`${APP}/app/products`);
-  await page.getByPlaceholder(/Search by style/).fill("Rani");
+  await page.getByPlaceholder(/Search by name, SKU/).fill("Rani");
   await page.getByRole("row").filter({ hasText: "Rani" }).first().click();
   await page.getByRole("tab", { name: "Website", exact: true }).click();
   const shown = page.getByRole("switch", { name: "Show on the website" });
@@ -349,74 +365,17 @@ try {
   check("showing it puts it back", await until(onSite));
 
   await page.goto(`${APP}/app/products`);
-  await page.getByPlaceholder(/Search by style/).fill("Boxy tee");
+  await page.getByPlaceholder(/Search by name, SKU/).fill("Boxy tee");
   await page.getByRole("row").filter({ hasText: "Boxy tee" }).first().click();
-  await page.getByRole("button", { name: /^Photos/ }).click();
+  await page.getByRole("tab", { name: /^Photos/ }).click();
   const use = page.getByLabel(/is used for on the website/).first();
   const before = await use.inputValue();
   const saved = () => page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().includes("/images/") && r.ok());
   await Promise.all([saved(), use.selectOption("detail")]);
   await page.reload();
-  await page.getByRole("button", { name: /^Photos/ }).click();
+  await page.getByRole("tab", { name: /^Photos/ }).click();
   check("what a photo is for is kept", (await use.inputValue()) === "detail", `${before} → detail`);
   await Promise.all([saved(), use.selectOption(before)]);
-
-  await login("platform@sandbox.test");
-  await page.getByRole("link", { name: "All Shops" }).click();
-  const shop = (/** @type {string} */ name) => page.getByRole("row").filter({ hasText: name });
-  await shop("Kalo Dhaago").waitFor();
-  check("the platform admin sees every shop and its website", (await shop("Kalo Dhaago").innerText()).includes("kalo-dhaago.test") && (await shop("Empty Shop").innerText()).includes("None yet"));
-  await shot("shops");
-  await accessible("the shops page");
-  const open = async (/** @type {string} */ name) => {
-    await page.getByRole("link", { name: "All Shops" }).click();
-    const button = shop(name).getByRole("button");
-    await button.waitFor();
-    if ((await button.innerText()) === "Open") await button.click();
-    await openMenu(page, "Online Store", "Website");
-    await page.getByRole("heading", { name: "Look" }).waitFor();
-  };
-  await open("Kalo Dhaago");
-  const number = await page.getByLabel("WhatsApp number").inputValue();
-  await openMenu(page, "Delivery", "Couriers");
-  const collects = page.getByLabel("Where the rider collects").first();
-  await until(async () => (await collects.locator("option").count()) > 2);
-  check("and picks this shop's pickup address from the courier's own list", (await collects.locator("option").allInnerTexts()).includes("Jhamsikhel") && (await collects.inputValue()) === "Kalo Dhaago, Jhamsikhel Road");
-  await shot("couriers-platform");
-  await accessible("the platform admin's couriers page");
-  await page.getByRole("switch").last().click();
-  const from = page.getByLabel(/branch your parcels start from/);
-  await from.fill((await from.inputValue()) === "TINKUNE" ? "pokhara" : "tinkune");
-  await until(async () => page.getByRole("button", { name: "Save" }).last().isEnabled());
-  await page.getByRole("button", { name: "Save" }).last().click();
-  check("the platform admin switches Nepal Can Move on", await until(async () => (await page.getByText("In use", { exact: true }).count()) === 2));
-  await page.getByRole("switch").last().click(); // off again, so this can run twice
-  await until(async () => (await page.getByText("In use", { exact: true }).count()) === 1);
-  await open("Empty Shop");
-  check("opening another shop never shows the last one's settings", number !== "" && (await page.getByLabel("WhatsApp number").inputValue()) === "");
-  check("a new shop is told what is missing", await page.getByText("Before shoppers can order").isVisible());
-  await shot("website-new-shop");
-  await page.reload();
-  await page.getByRole("heading", { name: "Look" }).waitFor();
-  check("a reload stays in the shop that was open", (await page.getByLabel("WhatsApp number").inputValue()) === "");
-
-  await openMenu(page, "Online Store", "Stores");
-  await page.getByRole("button", { name: "Connect Store" }).click();
-  await page.getByLabel("Store Name").fill("Empty Shop");
-  await page.getByLabel("Domain").fill("https://www.empty-shop.test/home");
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await page.getByText("empty-shop.test", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "API Keys" }).click();
-  await page.getByRole("button", { name: "Generate New Key" }).click();
-  const entry = JSON.parse(await page.getByRole("dialog").locator("code").innerText());
-  const [[domain, access]] = /** @type {[string, { key: string, tenant: string }][]} */ (Object.entries(entry));
-  const world = await fetch(`${erp.DJANGO_API_BASE_URL}/storefront/world/`, { headers: { Authorization: `StoreKey ${access.key}`, "X-Store-Domain": domain } });
-  check("a new website's key works as shown, ready to paste", domain === "empty-shop.test" && !!access.tenant && world.status !== 401 && world.status < 500, `${domain}, ${world.status}`);
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
-  await page.getByRole("listitem").filter({ hasText: "empty-shop.test" }).locator("button").last().click();
-  await page.getByRole("dialog").getByRole("button").last().click();
-  await page.getByText("No stores connected").waitFor();
 
   check("no page error and no 5xx along the way", wrong.length === 0, [...new Set(wrong)].join("; ").slice(0, 600));
 } catch (e) {

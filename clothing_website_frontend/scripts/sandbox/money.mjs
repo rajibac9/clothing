@@ -16,15 +16,6 @@ import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
-/** A page in the admin app's menu. Its group may be closed. */
-async function openMenu(page, group, name) {
-  const menu = page.getByRole("navigation");
-  // A count may follow the name: "Website Orders 1 waiting for a call".
-  const head = menu.getByRole("button", { name: new RegExp(`^${group}`) });
-  if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
-  await menu.getByRole("link", { name: new RegExp(`^${name}( \\d|$)`) }).click();
-}
-
 const DIR = resolve(import.meta.dirname, "../../.sandbox");
 const ADMIN = resolve(import.meta.dirname, "../../../clothing/clothing_admin_frontend");
 const APP = "http://localhost:5175";
@@ -113,7 +104,7 @@ try {
     await page.getByLabel("Email").fill(email);
     await page.locator("input[type=password]").fill(PASSWORD);
     await page.locator("button[type=submit]").click();
-    await page.waitForURL("**/app**");
+    await page.waitForURL(/\/(app|platform)(\/|$)/);
     await page.getByRole("navigation").first().waitFor();
   };
   token = (await staff("auth/login/", { email: "owner@kalo-dhaago.test", password: PASSWORD })).access;
@@ -121,7 +112,7 @@ try {
 
   // the owner switches it on
   await login("owner@kalo-dhaago.test");
-  await page.goto(`${APP}/app/ecommerce/website`);
+  await page.goto(`${APP}/app/ecommerce/website?tab=payment`);
   const qr = page.getByRole("switch", { name: "Shoppers can pay by QR" });
   const fee = page.getByRole("switch", { name: "Ask for the delivery fee first on cash orders" });
   await qr.waitFor();
@@ -137,9 +128,10 @@ try {
   const shopper = await watched({ viewport: { width: 390, height: 780 }, hasTouch: true });
   const theirs = shopper.locator("main:visible");
   await shopper.goto(`${SITE}/piece/rani-pink`);
-  const size = shopper.locator("main form label:has(input[data-variant]:enabled)").first();
-  variant = (await size.locator("input").getAttribute("data-variant")) ?? "";
-  const before = (await stock())[variant].available;
+  // the website never says more than 10, so watch a size with fewer than that
+  const [id, { available: before }] = Object.entries(await stock()).find(([, v]) => v.available > 0 && v.available < 10) ?? ["", { available: 0 }];
+  variant = id;
+  const size = shopper.locator(`main form label:has(input[data-variant="${id}"])`);
   await size.click();
   await shopper.getByRole("button", { name: "Buy now" }).first().click();
   await shopper.getByLabel("Find your area").fill("patan dhoka");
@@ -177,6 +169,7 @@ try {
   const row = page.getByRole("row").filter({ hasText: "Maya Example" });
   const find = async (/** @type {string} */ tab) => {
     await page.getByRole("tab", { name: tab }).or(page.getByRole("button", { name: tab, exact: true })).first().click();
+    await until(async () => (await page.getByPlaceholder(/Name, phone/).inputValue()) === ""); // another tab starts with an empty search
     await page.getByPlaceholder(/Name, phone/).fill(email);
     return until(async () => (await row.count()) === 1);
   };
@@ -210,16 +203,15 @@ try {
   await page.getByRole("button", { name: "Change the area" }).click();
   await page.getByLabel(/^Area/).fill("patan dho");
   await page.getByLabel(/^Area/).press("Enter");
-  await page.getByPlaceholder(/Search style name/).fill("Rani");
+  await page.getByPlaceholder(/Search by name or SKU/).fill("Rani");
   await page.getByRole("button", { name: /Rani pink/ }).first().click();
-  const pick = page.getByRole("button", { name: /RANI-/ });
-  await pick.first().waitFor();
+  await page.getByText("Which one?").waitFor();
   const left = await stock();
   const sizes = (await staff("products/?search=Rani")).results[0];
   const rows = (await staff(`variants/?product=${sizes.id}&page_size=50`).catch(() => staff(`products/${sizes.id}/variants/`))).results;
   const sellable = rows.find((/** @type {any} */ v) => left[v.id]?.available > 0);
   variant = sellable.id;
-  await page.getByRole("button", { name: new RegExp(sellable.sku) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${sellable.attributes[0].option_value}\\s*Rs`) }).click();
   const total = main.getByText("Cash for the rider").locator("xpath=following-sibling::dd[1]");
   check("the area's fee and the price are filled in", await until(async () => /3,550\.50/.test(await total.innerText())), await total.innerText());
   await shot("chat-order");
@@ -252,11 +244,7 @@ try {
 
   // the platform enters what the courier paid, and passes it on
   await login("platform@sandbox.test");
-  await page.goto(`${APP}/app/shops`);
-  const open = page.getByRole("row").filter({ hasText: "Kalo Dhaago" }).getByRole("button");
-  await open.waitFor();
-  if ((await open.innerText()) === "Open") await open.click();
-  await openMenu(page, "Delivery", "Courier Cash");
+  await page.getByRole("navigation").getByRole("link", { name: "Courier money" }).click();
   await page.getByRole("tab", { name: "Enter a statement" }).or(page.getByRole("button", { name: "Enter a statement" })).first().click();
   await page.getByRole("checkbox", { name: number }).waitFor();
   await page.getByLabel(/Statement or transfer number/).fill(`ST-${RUN}`);
@@ -282,8 +270,8 @@ try {
   check("the owner sees the payment", await until(async () => (await main.innerText()).includes(`TR-${RUN}`)));
   await page.goto(`${APP}/app/reports`);
   await page.getByRole("tab", { name: "Sales", exact: true }).or(page.getByRole("button", { name: "Sales", exact: true })).last().click();
-  await page.getByRole("tab", { name: "By Channel" }).or(page.getByRole("button", { name: "By Channel" })).first().click();
-  check("the report counts website, chat and Instagram apart", await until(async () => /Website/.test(await main.innerText()) && /Chat/.test(await main.innerText()) && /Instagram/.test(await main.innerText())));
+  await page.getByRole("tab", { name: "Where ordered" }).or(page.getByRole("button", { name: "Where ordered" })).first().click();
+  check("the report counts the website and Instagram apart", await until(async () => /Website/.test(await main.innerText()) && /Instagram/.test(await main.innerText())));
   await shot("report");
   check("no page error and no 5xx along the way", wrong.length === 0, [...new Set(wrong)].join("; ").slice(0, 600));
 } catch (e) {

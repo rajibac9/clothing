@@ -26,7 +26,7 @@ NCM_API_TOKEN = "ncm-token"
 # Fonepay on this computer (apps/payments/tests/fake_fonepay.py): no code here can take money.
 FONEPAY_BASE_URL = "http://127.0.0.1:8046/api"
 FONEPAY_ACCOUNTS = {os.environ["SANDBOX_TENANT"]: ACCOUNT} if os.environ.get("SANDBOX_TENANT") else {}
-CORS_ALLOWED_ORIGINS = ["http://localhost:5174", "http://localhost:5175"]  # the admin app, for scripts/sandbox/admin.mjs and money.mjs
+CORS_ALLOWED_ORIGINS = [f"http://localhost:{port}" for port in (5175, 5176, 5177)]  # the admin app, for scripts/sandbox/admin.mjs, money.mjs and platform.mjs
 MIDDLEWARE = [m for m in MIDDLEWARE if "debug_toolbar" not in m]
 LOGGING["handlers"].pop("file", None)
 for logger in LOGGING["loggers"].values():
@@ -34,3 +34,6 @@ for logger in LOGGING["loggers"].values():
     logger["level"] = "WARNING"
 LOGGING["root"]["level"] = "WARNING"
 SILENCED_SYSTEM_CHECKS = ["debug_toolbar.W001"]
+
+# the journeys sign in many times, all from this computer, and at the same time
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update(login="100/min", token_refresh="300/min")  # noqa: F405
