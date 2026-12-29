@@ -35,7 +35,7 @@ from apps.customers.models import CustomerStatus
 from apps.inventory.models import ReservationStatus, StockReservation
 from apps.inventory.services import release_reservation, reserve_stock
 
-from ..models import SalesOrder, SalesOrderStatus
+from ..models import OrderSource, SalesOrder, SalesOrderStatus
 from .calculations import calculate_sales_order_totals
 from .numbering import next_sales_order_number
 from .sales_order_lines import add_sales_order_line
@@ -58,7 +58,7 @@ VALID_SO_TRANSITIONS = {
     SalesOrderStatus.CLOSED: set(),
 }
 
-ALWAYS_EDITABLE_FIELDS = {"notes", "internal_notes"}
+ALWAYS_EDITABLE_FIELDS = {"notes", "internal_notes", "source"}
 
 
 def _validate_relationship(*, tenant, customer, warehouse, branch):
@@ -124,6 +124,8 @@ def create_sales_order(
     internal_notes="",
     applied_coupon_code="",
     lines=None,
+    source="",
+    request_key=None,
 ):
     _validate_relationship(tenant=tenant, customer=customer, warehouse=warehouse, branch=branch)
     order_number = next_sales_order_number(tenant=tenant)
@@ -145,6 +147,8 @@ def create_sales_order(
         internal_notes=internal_notes,
         applied_coupon_code=applied_coupon_code.strip().upper() if applied_coupon_code else "",
         created_by=created_by,
+        source=source,
+        request_key=request_key,
     )
     _snapshot_customer(sales_order, customer)
     sales_order.full_clean(exclude=["tenant", "order_number"])
@@ -175,6 +179,9 @@ def update_sales_order(*, sales_order, warehouse=..., branch=..., **fields):
         if branch is not None and branch.business_id != sales_order.warehouse.business_id:
             raise ApplicationError("This branch does not belong to the same business as the warehouse.")
         sales_order.branch = branch
+
+    if "source" in fields and sales_order.source in OrderSource.automatic() and fields["source"] != sales_order.source:
+        raise ApplicationError("The website and the till say this themselves; it can't be changed.")
 
     recalculate = bool(set(fields) & {"discount_amount", "tax_amount", "shipping_amount", "other_charges"})
     for field, value in fields.items():

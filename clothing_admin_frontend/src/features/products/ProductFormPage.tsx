@@ -18,6 +18,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 
 import { attributesApi, productsApi } from "@/api/services/products";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
@@ -103,7 +104,7 @@ export function ProductFormPage() {
   const [pendingAltText, setPendingAltText] = useState("");
   const [specValues, setSpecValues] = useState<Record<string, string>>({});
 
-  const { data: product, isLoading } = useQuery({
+  const { data: product } = useQuery({
     queryKey: ["products", id],
     queryFn: () => productsApi.get(id!),
     enabled: isEdit,
@@ -334,7 +335,8 @@ export function ProductFormPage() {
     },
   });
 
-  if (isEdit && isLoading) return <FullPageSpinner />;
+  // Never an empty form for a record that did not load: saving it would wipe the record.
+  if (isEdit && !product) return <FullPageSpinner />;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
@@ -456,7 +458,9 @@ export function ProductFormPage() {
             }
           />
           <CardBody>
-            {specAttributes.length === 0 ? (
+            {!specAttrsData ? (
+              <Skeleton className="h-16" />
+            ) : specAttributes.length === 0 ? (
               <p className="text-xs text-slate-500">
                 No clothing specification attributes configured yet. Visit{" "}
                 <button
@@ -534,7 +538,7 @@ export function ProductFormPage() {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                         uploadMode === "file"
-                          ? "bg-white text-slate-900 shadow-xs"
+                          ? "bg-surface text-slate-900 "
                           : "text-slate-600 hover:text-slate-900",
                       )}
                     >
@@ -546,7 +550,7 @@ export function ProductFormPage() {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                         uploadMode === "url"
-                          ? "bg-white text-slate-900 shadow-xs"
+                          ? "bg-surface text-slate-900 "
                           : "text-slate-600 hover:text-slate-900",
                       )}
                     >
@@ -589,7 +593,7 @@ export function ProductFormPage() {
                       className="hidden"
                       onChange={(e) => e.target.files && addPendingFiles(e.target.files)}
                     />
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-xs ring-1 ring-slate-200">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface  ring-1 ring-slate-200">
                       <ImagePlus className="h-5 w-5 text-brand-600" />
                     </div>
                     <div>
@@ -629,14 +633,14 @@ export function ProductFormPage() {
                       <div
                         key={img.key}
                         className={cn(
-                          "group relative flex flex-col overflow-hidden rounded-xl border bg-white",
+                          "group relative flex flex-col overflow-hidden rounded-xl border bg-surface",
                           img.isPrimary ? "border-brand-500 ring-2 ring-brand-500/20" : "border-slate-200",
                         )}
                       >
                         <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
                           <img src={img.previewUrl} alt={img.altText} className="h-full w-full object-cover" />
                           {img.isPrimary && (
-                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-white shadow-xs">
+                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-on-fill ">
                               <CheckCircle2 className="h-3 w-3" /> Primary
                             </span>
                           )}
@@ -644,7 +648,7 @@ export function ProductFormPage() {
                             type="button"
                             title="Remove image"
                             onClick={() => removePendingImage(img.key)}
-                            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-danger-600/90 text-white hover:bg-danger-600"
+                            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-danger-600/90 text-on-fill hover:bg-danger-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -711,23 +715,23 @@ export function ProductFormPage() {
             {(pricingMetrics.profit !== null || pricingMetrics.discountPct !== null) && (
               <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                  <TrendingUp className="h-4 w-4 text-emerald-600" /> Live Margin Preview:
+                  <TrendingUp className="h-4 w-4 text-success-600" /> Live Margin Preview:
                 </span>
                 {pricingMetrics.profit !== null && (
                   <span className="text-slate-700">
                     Profit / unit:{" "}
-                    <strong className={pricingMetrics.profit >= 0 ? "text-emerald-700" : "text-danger-600"}>
+                    <strong className={pricingMetrics.profit >= 0 ? "text-success-700" : "text-danger-600"}>
                       {formatMoney(String(pricingMetrics.profit))}
                     </strong>
                   </span>
                 )}
                 {pricingMetrics.margin !== null && (
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                  <span className="rounded-full bg-success-50 px-2.5 py-0.5 font-semibold text-success-700 ring-1 ring-success-200">
                     {pricingMetrics.margin}% Gross Margin
                   </span>
                 )}
                 {pricingMetrics.discountPct !== null && (
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-700 ring-1 ring-amber-200">
+                  <span className="rounded-full bg-warning-50 px-2.5 py-0.5 font-semibold text-warning-700 ring-1 ring-warning-200">
                     {pricingMetrics.discountPct}% Off Compare-at
                   </span>
                 )}

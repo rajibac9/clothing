@@ -1,5 +1,5 @@
 """
-    GET/POST         /api/v1/sales-orders/       ?customer= ?branch= ?warehouse= ?status= ?currency= ?search= ?ordering=
+    GET/POST         /api/v1/sales-orders/       ?customer= ?branch= ?warehouse= ?status= ?currency= ?source=a,b ?search= ?ordering=
                                                   ?order_date_from= ?order_date_to= ?created_by=
     GET/PATCH        /api/v1/sales-orders/{id}/
     POST             /api/v1/sales-orders/{id}/confirm/
@@ -111,6 +111,8 @@ class SalesOrderViewSet(
             queryset = queryset.filter(warehouse__public_id=params["warehouse"])
         if params.get("status"):
             queryset = queryset.filter(status=params["status"])
+        if params.get("source"):
+            queryset = queryset.filter(source__in=params["source"].split(","))
         if params.get("currency"):
             queryset = queryset.filter(currency=params["currency"])
         if params.get("order_number"):

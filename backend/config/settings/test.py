@@ -21,6 +21,9 @@ COURIERS_LIVE = False
 PICKNDROP_API_KEY = PICKNDROP_API_SECRET = NCM_API_TOKEN = ""
 PICKNDROP_BASE_URL = NCM_BASE_URL = "https://courier.invalid"
 
+FONEPAY_ACCOUNTS = {}
+FONEPAY_BASE_URL = "https://fonepay.invalid"
+
 # In-memory backend: emails are appended to django.core.mail.outbox
 # instead of printed or actually sent, so tests can assert on them.
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

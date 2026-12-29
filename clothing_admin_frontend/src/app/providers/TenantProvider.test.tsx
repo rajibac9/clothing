@@ -39,6 +39,14 @@ it("leaves nothing of the last shop behind when another is opened", async () => 
   expect(client.getQueryData(["settings", "website"])).toBeUndefined();
 });
 
+it("says the shops could not be loaded, not that there are none, and tries again", async () => {
+  vi.mocked(tenantsApi.listMine).mockRejectedValueOnce(new Error("offline"));
+  start();
+  await screen.findByText("error");
+  act(() => tenant.retry());
+  await screen.findByText("Shop a");
+});
+
 it("comes back to the last shop even when it is not on the first page of the list", async () => {
   localStorage.setItem("erp.lastTenantId", "z");
   start();

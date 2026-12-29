@@ -2,7 +2,7 @@
 
 import type { ShipmentState } from "./shipping";
 
-export type OnlineOrderStage = "received" | "accepted" | "sent" | "cancelled" | "expired";
+export type OnlineOrderStage = "unpaid" | "received" | "accepted" | "sent" | "cancelled" | "expired";
 
 export interface OnlineOrder {
   id: string;
@@ -30,9 +30,15 @@ export interface OnlineOrder {
   };
   zone_code: string;
   zone_label: string;
-  payment_method: "cod" | "advance" | "esewa";
+  payment_method: "cod" | "advance" | "fonepay" | "esewa";
   /** All of it is recorded as paid. */
   paid: boolean;
+  /** What had to be paid by QR first: nothing, the delivery fee, or all of it. */
+  pay_now: string;
+  paid_now_at: string | null;
+  paid_so_far: string;
+  /** Money in an order that was cancelled: it goes back to the shopper. */
+  to_return: string;
   note: string;
   lines: { name: string; sku: string; quantity: number; total: string }[];
   subtotal: string;
@@ -82,6 +88,8 @@ export interface WebsiteChoices {
   hero_piece: string | null;
   contact: { whatsapp: string; viber?: string | null; order_channel?: "whatsapp" | "viber" } | null;
   delivery: { zones: DeliveryZone[] } | null;
+  /** `advance`: a cash order pays its delivery fee by QR first. */
+  payments: { online: boolean; advance: "none" | "delivery" } | null;
   policy: { return_days: number; complaints_phone?: string | null } | null;
   locations: Record<string, { frontage?: string; landmark?: string | null }> | null;
   hours: Record<string, Week> | null;
@@ -98,6 +106,8 @@ export interface WebsiteSettings extends WebsiteChoices {
   problems: { section: string; message: string }[];
   /** Every district the courier reaches. */
   districts: string[];
+  /** The server has this shop's Fonepay merchant account. */
+  fonepay_ready: boolean;
 }
 
 export interface ShopRow {

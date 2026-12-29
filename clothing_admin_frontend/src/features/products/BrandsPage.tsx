@@ -14,6 +14,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useListState } from "@/hooks/useListState";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { Brand } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -23,7 +24,7 @@ export function BrandsPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const [statusFilter, setStatusFilter] = useState<"" | "true" | "false">("");
+  const [statusFilter, setStatusFilter] = useUrlState("status");
   const [modalItem, setModalItem] = useState<Brand | null | "new">(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -119,7 +120,7 @@ export function BrandsPage() {
               className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
             />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold tracking-wider text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-semibold text-on-fill">
               {b.name.slice(0, 2).toUpperCase()}
             </div>
           )}
@@ -240,7 +241,6 @@ export function BrandsPage() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as "" | "true" | "false");
-                list.setPage(1);
               }}
               options={[
                 { value: "true", label: "Active Only" },

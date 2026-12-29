@@ -317,8 +317,8 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
                 step === 1
-                  ? "bg-brand-600 text-white"
-                  : "bg-emerald-100 text-emerald-700"
+                  ? "bg-brand-600 text-on-fill"
+                  : "bg-success-100 text-success-700"
               }`}
             >
               {step === 2 ? <Check className="h-3.5 w-3.5" /> : "1"}
@@ -333,7 +333,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
           >
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
-                step === 2 ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-500"
+                step === 2 ? "bg-brand-600 text-on-fill" : "bg-slate-200 text-slate-500"
               }`}
             >
               2
@@ -376,7 +376,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                   const isColor = isColorAttribute(attr.code) || isColorAttribute(attr.name);
 
                   return (
-                    <div key={attr.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                    <div key={attr.id} className="rounded-xl border border-slate-200 bg-surface p-4 ">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-semibold text-slate-900">{attr.name}</h4>
@@ -435,7 +435,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all ${
                                 isChecked
                                   ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600/20"
-                                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                                  : "border-slate-200 bg-surface text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                               }`}
                             >
                               {swatch && (
@@ -501,7 +501,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
               {/* Live Summary Banner */}
               <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+                  <span className="text-xs font-semibold text-brand-700">
                     Combinations Summary
                   </span>
                   <Badge status={estimatedCombinations > 0 ? "info" : "neutral"}>
@@ -533,11 +533,11 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
               </div>
 
               {/* Defaults Card */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-xl border border-slate-200 bg-surface p-4 ">
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-sm font-semibold text-slate-900">Default Pricing &amp; Stock</h4>
                   {marginPercent !== null && (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-[11px] font-semibold text-success-700">
                       {marginPercent}% margin
                     </span>
                   )}
@@ -624,7 +624,7 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                 <Badge status="success">{selectedNewCount} new selected</Badge>
                 {existingCount > 0 && <Badge status="neutral">{existingCount} already exist</Badge>}
                 {totalOpeningStock > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
                     <Package className="h-3.5 w-3.5 text-brand-600" /> {totalOpeningStock} pcs total stock
                   </span>
                 )}
@@ -638,10 +638,10 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
                     value={reviewSearch}
                     onChange={(e) => setReviewSearch(e.target.value)}
                     placeholder="Filter variants..."
-                    className="h-8 w-40 rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs focus:border-brand-500 focus:outline-none"
+                    className="h-8 w-40 rounded-lg border border-slate-200 bg-surface pl-8 pr-2.5 text-xs focus:border-brand-500 focus:outline-none"
                   />
                 </div>
-                <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+                <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-surface p-1">
                   <input
                     type="number"
                     min="0"
@@ -659,9 +659,9 @@ export function BulkVariantGeneratorModal({ open, onClose, product }: BulkVarian
             </div>
 
             {/* Editable Table */}
-            <div className="max-h-[46vh] overflow-auto rounded-xl border border-slate-200 bg-white">
+            <div className="max-h-[46vh] overflow-auto rounded-xl border border-slate-200 bg-surface">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500">
                   <tr>
                     <th className="px-3 py-2.5">
                       <input

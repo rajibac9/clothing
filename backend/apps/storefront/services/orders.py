@@ -23,7 +23,7 @@ from common.exceptions.exceptions import ApplicationError
 
 from apps.customers.models import Customer, CustomerStatus, CustomerType
 from apps.customers.services import create_customer
-from apps.sales.models import SalesOrderStatus
+from apps.sales.models import OrderSource, SalesOrderStatus
 from apps.sales.services import cancel_sales_order, confirm_sales_order, create_sales_order
 from apps.settings.models import Store
 
@@ -31,6 +31,7 @@ from ..emails import send_new_order_to_shop, send_order_email
 from ..exceptions import StorefrontError
 from ..meta import money
 from ..models import OnlineOrder
+from . import online_pay
 from .quote import find_variants, quote
 
 logger = logging.getLogger("erpfornepal.storefront")
@@ -60,14 +61,14 @@ def _customer_for(tenant, *, email, name, phone):
     )
 
 
-def _address_snapshot(address, *, name, phone):
+def address_snapshot(address, *, name, phone):
     """Nepal's address in the ERP's own keys, so every screen and invoice shows
     it, with the exact parts beside them for a courier."""
     ward = f"Ward {address['ward']}" if address.get("ward") else ""
     return {
         "recipient_name": name,
         "address_line_1": ", ".join(dict.fromkeys(filter(None, [address["tole"], address["area"], ward]))),
-        "address_line_2": f"Near {address['landmark']}",
+        "address_line_2": f"Near {address['landmark']}" if address["landmark"] else "",
         "city": address["municipality"],
         "state_province": address["province"],
         "postal_code": "",
@@ -112,8 +113,12 @@ def place_order(shop, *, email, data):
     offer = quote(shop, lines=data["lines"], branch=data["address"]["branch"])
     if not offer["canOrder"]:
         raise _conflict("Something in your bag changed. Please look at it again.", offer["problem"])
-    if not any(m["code"] == data["payment_method"] and m["available"] for m in offer["paymentMethods"]):
+    way = next((m for m in offer["paymentMethods"] if m["code"] == data["payment_method"] and m["available"]), None)
+    if way is None:
         raise StorefrontError("That way to pay isn't available here.", code="payment_unavailable")
+    pay_now = Decimal(way["payNow"])
+    if pay_now != data["expected_pay_now"]:
+        raise _conflict("How this shop is paid just changed. Please look at it again.", "pay_now_changed")
     if Decimal(offer["total"]) != data["expected_total"]:
         raise _conflict(f"The total is now NPR {offer['total']}. Please check it before you order.", "total_changed")
 
@@ -129,10 +134,11 @@ def place_order(shop, *, email, data):
             currency=shop.tenant.currency,
             shipping_amount=Decimal(zone["fee"]),
             notes=data.get("note", ""),
+            source=OrderSource.WEBSITE,
             lines=[{"product": v.product, "variant": v, "quantity": Decimal(wanted[str(v.public_id)])} for v in variants],
         )
         # This order goes to whom and where the shopper just typed.
-        address = _address_snapshot(data["address"], name=data["name"], phone=data["phone"])
+        address = address_snapshot(data["address"], name=data["name"], phone=data["phone"])
         order.customer_name_snapshot = data["name"]
         order.customer_email_snapshot = email
         order.customer_phone_snapshot = data["phone"]
@@ -159,9 +165,11 @@ def place_order(shop, *, email, data):
         zone_label=zone["label"],
         zone_eta=zone["eta"],
         vat_included=offer["vatIncluded"],
-        hold_expires_at=timezone.now() + timedelta(hours=settings.STOREFRONT_COD_HOLD_HOURS),
+        pay_now=pay_now,
+        hold_expires_at=timezone.now() + (online_pay.FIRST_HOLD if pay_now else timedelta(hours=settings.STOREFRONT_COD_HOLD_HOURS)),
     )
-    transaction.on_commit(lambda: (send_order_email(online, "received"), send_new_order_to_shop(online)))
+    if not pay_now:  # else both are told once it is paid
+        transaction.on_commit(lambda: (send_order_email(online, "received"), send_new_order_to_shop(online)))
     logger.info("storefront.order_placed", extra={"online_order_id": online.pk, "store_id": store.pk})
     return online, True
 
@@ -174,6 +182,8 @@ def _locked(online):
 def accept_order(*, online, actor):
     """Staff spoke to the shopper: the stock is theirs and the clock stops."""
     online = _locked(online)
+    if online.stage == "unpaid":
+        raise ApplicationError("The shopper has not paid yet. If they paid another way, record it on the sales order first.")
     if online.stage != "received":
         raise ApplicationError(f"This order is already {online.stage}.")
     if online.sales_order.status != SalesOrderStatus.CONFIRMED:
@@ -190,19 +200,23 @@ def decline_order(*, online, actor):
     """Staff could not confirm it, or the shopper changed their mind."""
     online = _locked(online)
     online.sales_order = cancel_sales_order(sales_order=online.sales_order, cancelled_by=actor)
-    transaction.on_commit(lambda: send_order_email(online, "cancelled"))
+    if online.stage != "unpaid" and (online.paid_now_at or not online.pay_now):  # else they never heard from us at all
+        transaction.on_commit(lambda: send_order_email(online, "cancelled"))
     return online
 
 
 @transaction.atomic
 def _expire(pk, now):
     online = OnlineOrder.objects.select_for_update(of=("self",)).select_related("sales_order", "store").get(pk=pk)
-    if online.stage != "received" or online.hold_expires_at > now or online.sales_order.status != SalesOrderStatus.CONFIRMED:
+    if online.stage not in ("received", "unpaid") or online.hold_expires_at > now or online.sales_order.status != SalesOrderStatus.CONFIRMED:
+        return False
+    if online.amount_kept:  # somebody's money is in it: only a person may cancel it
         return False
     online.sales_order = cancel_sales_order(sales_order=online.sales_order)
     online.expired_at = now
     online.save(update_fields=["expired_at", "updated_at"])
-    transaction.on_commit(lambda: send_order_email(online, "expired"))
+    if not online.pay_now:
+        transaction.on_commit(lambda: send_order_email(online, "expired"))
     return True
 
 
@@ -210,12 +224,21 @@ def expire_holds(now=None):
     """Puts the stock of orders nobody accepted back on sale. One bad order
     never stops the rest. Safe to run as often as you like."""
     now = now or timezone.now()
-    due = OnlineOrder.objects.filter(
-        hold_expires_at__lte=now, accepted_at__isnull=True, expired_at__isnull=True, sales_order__status=SalesOrderStatus.CONFIRMED
-    ).values_list("pk", flat=True)
+    due = (
+        OnlineOrder.objects.filter(
+            hold_expires_at__lte=now, accepted_at__isnull=True, expired_at__isnull=True, paid_now_at__isnull=True, sales_order__status=SalesOrderStatus.CONFIRMED
+        )
+        .select_related("sales_order__payment")
+        .order_by("pk")
+    )
     done = 0
-    for pk in list(due):
+    for online in list(due):
+        pk = online.pk
         try:
+            if online.pay_now and online_pay.note_payment(online):
+                continue  # staff recorded the payment themselves
+            if online.pay_now and not online_pay.last_look(online, now):
+                continue
             done += _expire(pk, now)
         except Exception:  # noqa: BLE001
             logger.exception("storefront.expire_failed", extra={"online_order_id": pk})
@@ -237,7 +260,8 @@ def describe(online):
         "number": order.order_number,
         "stage": online.stage,
         "placedAt": online.created_at.isoformat(),
-        "confirmBy": online.hold_expires_at.isoformat() if online.stage == "received" else None,
+        "confirmBy": online.hold_expires_at.isoformat() if online.stage == "received" and not online.amount_kept else None,
+        "holdUntil": online.hold_expires_at.isoformat() if online.stage == "unpaid" else None,
         "currency": order.currency,
         "lines": [
             {
@@ -255,5 +279,8 @@ def describe(online):
         "total": money(order.total_amount),
         "paymentMethod": online.payment_method,
         "paid": online.paid,
+        "payNow": money(online.left_to_pay_now) if online.stage == "unpaid" else None,
+        "paidSoFar": money(online.amount_kept),
+        "leftToPay": money(max(order.total_amount - online.amount_kept, 0)),
         "tracking": _tracking(online),
     }

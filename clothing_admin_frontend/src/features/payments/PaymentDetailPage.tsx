@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { paymentMethodsApi, paymentProvidersApi, paymentsApi } from "@/api/services/payments";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -11,12 +10,13 @@ import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function PaymentDetailPage() {
   const { id } = useParams();
@@ -55,8 +55,8 @@ export function PaymentDetailPage() {
         title={`Payment — ${payment.sales_order_number}`}
         breadcrumbs={[{ label: "Payments", to: "/app/payments" }, { label: payment.sales_order_number }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(payment.status)}>{payment.status.replace(/_/g, " ")}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={payment.status} />
             {canProcess && (
               <Can code={PERMISSIONS.payment.process}>
                 <Button onClick={() => setProcessOpen(true)}>Record Payment</Button>
@@ -87,12 +87,12 @@ export function PaymentDetailPage() {
 
       <Card>
         <CardHeader title="Transaction History" />
-        <CardBody>
+        <CardBody tabIndex={0} role="region" aria-label="Transactions">
           {!payment.transactions?.length ? (
-            <p className="py-6 text-center text-sm text-slate-500">No transactions recorded yet.</p>
+            <NoneYet>No transactions recorded yet.</NoneYet>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
+              <thead className="text-xs text-slate-400">
                 <tr>
                   <th className="py-1.5">Transaction #</th>
                   <th className="py-1.5">Type</th>
@@ -109,7 +109,7 @@ export function PaymentDetailPage() {
                     <td className="py-1.5 capitalize">{t.transaction_type.toLowerCase()}</td>
                     <td className="py-1.5">{t.payment_method_name}</td>
                     <td className="py-1.5">{formatMoney(t.amount, t.currency)}</td>
-                    <td className="py-1.5"><Badge status={statusVariant(t.status)}>{t.status}</Badge></td>
+                    <td className="py-1.5"><StatusBadge value={t.status} /></td>
                     <td className="py-1.5">{formatDateTime(t.initiated_at)}</td>
                   </tr>
                 ))}
@@ -301,7 +301,7 @@ function RefundModal({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -67,6 +67,11 @@ function CourierCard({ courier: c, live }: { courier: ShopCourier; live: boolean
       refresh();
     },
   });
+  const { data: addresses, error: addressError } = useQuery({
+    queryKey: ["courier-addresses", c.courier],
+    queryFn: () => couriersApi.addresses(c.courier),
+    enabled: c.lists_addresses && c.configured && isPlatformAdmin,
+  });
   const ready = c.configured && c.is_active;
   const changed = address !== c.pickup_address || source !== c.source_branch;
 
@@ -93,14 +98,35 @@ function CourierCard({ courier: c, live }: { courier: ShopCourier; live: boolean
             save.mutate({ pickup_address: address.trim(), source_branch: source });
           }}
         >
-          <Input
-            label="Where the rider collects"
-            maxLength={200}
-            value={address}
-            disabled={!can(PERMISSIONS.setting.update)}
-            placeholder="Shop name, street, landmark"
-            onChange={(e) => setAddress(e.target.value)}
-          />
+          {!c.lists_addresses ? (
+            <Input
+              label="Where the rider collects"
+              maxLength={200}
+              value={address}
+              disabled={!can(PERMISSIONS.setting.update)}
+              placeholder="Shop name, street, landmark"
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          ) : !isPlatformAdmin ? (
+            <p className="text-sm text-slate-600">
+              {c.pickup_address ? <>The rider collects at <strong className="text-slate-900">{c.pickup_address}</strong>.</> : "The platform admin still has to choose where the rider collects."}
+            </p>
+          ) : addressError ? (
+            <Alert variant="warning" title={`${c.name} did not give its pickup addresses`}>
+              {friendlyErrorMessage(addressError)}
+            </Alert>
+          ) : (
+            c.configured && (
+              <Select
+                label="Where the rider collects"
+                placeholder={addresses ? "Choose this shop's address" : "Asking them…"}
+                hint={`These are the addresses saved in the ${c.name} account. Add a new one on their website.`}
+                options={[...new Set([...(address ? [address] : []), ...(addresses ?? [])])].map((a) => ({ value: a, label: a }))}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            )
+          )}
           {c.needs_source_branch && c.configured && <BranchField courier={c.courier} value={source} onChange={setSource} label="The branch your parcels start from" />}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={!changed || !can(PERMISSIONS.setting.update)} loading={save.isPending}>

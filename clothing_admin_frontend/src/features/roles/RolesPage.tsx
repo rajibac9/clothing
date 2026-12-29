@@ -1,9 +1,9 @@
-import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { RolesPanel } from "./RolesPanel";
 import { TeamPanel } from "./TeamPanel";
 
@@ -13,7 +13,7 @@ import { TeamPanel } from "./TeamPanel";
  * member) as one page, mirroring the Payments/Loyalty tabbed
  * precedent. */
 export function RolesPage() {
-  const [tab, setTab] = useState("roles");
+  const [tab, setTab] = useUrlState("tab", "roles", "list");
 
   return (
     <div className="flex flex-col gap-4">

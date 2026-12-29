@@ -1,9 +1,9 @@
-import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { LoyaltyAccountsPanel } from "./LoyaltyAccountsPanel";
 import { LoyaltyProgramsPanel } from "./LoyaltyProgramsPanel";
 import { LoyaltyTiersPanel } from "./LoyaltyTiersPanel";
@@ -13,7 +13,7 @@ import { LoyaltyTiersPanel } from "./LoyaltyTiersPanel";
  * suspend); Programs/Tiers are configuration a handful of users touch
  * rarely, matching the Payments/Methods/Providers precedent. */
 export function LoyaltyPage() {
-  const [tab, setTab] = useState("accounts");
+  const [tab, setTab] = useUrlState("tab", "accounts", "list");
 
   return (
     <div className="flex flex-col gap-4">

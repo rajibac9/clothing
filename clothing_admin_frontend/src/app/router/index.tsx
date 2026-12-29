@@ -46,6 +46,8 @@ const StockCountsListPage = page(() => import("@/features/inventory/StockCountsL
 
 const SalesListPage = page(() => import("@/features/sales/SalesListPage"), "SalesListPage");
 const SalesOrderFormPage = page(() => import("@/features/sales/SalesOrderFormPage"), "SalesOrderFormPage");
+const ChatOrderPage = page(() => import("@/features/sales/ChatOrderPage"), "ChatOrderPage");
+const CourierCashPage = page(() => import("@/features/shipping/CourierCashPage"), "CourierCashPage");
 const SalesOrderDetailPage = page(() => import("@/features/sales/SalesOrderDetailPage"), "SalesOrderDetailPage");
 const FulfillmentDetailPage = page(() => import("@/features/sales/FulfillmentDetailPage"), "FulfillmentDetailPage");
 const ReturnsListPage = page(() => import("@/features/sales/ReturnsListPage"), "ReturnsListPage");
@@ -163,6 +165,7 @@ export const router = createBrowserRouter([
       // Sales
       { path: "sales", element: <RequirePermission code={P.order.view}><SalesListPage /></RequirePermission> },
       { path: "sales/new", element: <RequirePermission code={P.order.create}><SalesOrderFormPage /></RequirePermission> },
+      { path: "sales/chat", element: <RequirePermission code={P.order.create}><ChatOrderPage /></RequirePermission> },
       { path: "sales/returns", element: <RequirePermission code={P.returnRecord.view}><ReturnsListPage /></RequirePermission> },
       { path: "sales/returns/new", element: <RequirePermission code={P.returnRecord.create}><ReturnFormPage /></RequirePermission> },
       { path: "sales/returns/:id", element: <RequirePermission code={P.returnRecord.view}><ReturnDetailPage /></RequirePermission> },
@@ -229,6 +232,7 @@ export const router = createBrowserRouter([
       { path: "ecommerce/orders", element: <RequirePermission code={P.order.view}><EcommerceOrdersPage /></RequirePermission> },
       { path: "ecommerce/website", element: <RequirePermission code={P.setting.view}><WebsiteSettingsPage /></RequirePermission> },
       { path: "ecommerce/couriers", element: <RequirePermission code={P.order.view}><CouriersPage /></RequirePermission> },
+      { path: "ecommerce/cash", element: <RequirePermission code={P.payment.view}><CourierCashPage /></RequirePermission> },
       { path: "shops", element: <ShopsPage /> },
 
       // Settings

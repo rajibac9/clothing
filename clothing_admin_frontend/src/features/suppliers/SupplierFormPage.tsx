@@ -47,7 +47,7 @@ export function SupplierFormPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const { data: supplier, isLoading } = useQuery({ queryKey: ["suppliers", id], queryFn: () => suppliersApi.get(id!), enabled: isEdit });
+  const { data: supplier } = useQuery({ queryKey: ["suppliers", id], queryFn: () => suppliersApi.get(id!), enabled: isEdit });
 
   const {
     register,
@@ -90,7 +90,8 @@ export function SupplierFormPage() {
     },
   });
 
-  if (isEdit && isLoading) return <FullPageSpinner />;
+  // Never an empty form for a record that did not load: saving it would wipe the record.
+  if (isEdit && !supplier) return <FullPageSpinner />;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">

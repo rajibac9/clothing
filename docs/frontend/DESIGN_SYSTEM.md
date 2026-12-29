@@ -12,6 +12,16 @@ every domain status string (`draft`, `pending`, `completed`,
 `cancelled`, ...) this project's backends actually use to one of the
 five `<Badge>` variants.
 
+Two themes and two list densities come from the same tokens, set by the
+person in Settings, My Preferences (`app/theme.ts`). So a page never
+writes `bg-white` or `text-white`: cards and inputs are `bg-surface`,
+text on a solid colour is `text-on-fill`, the shade behind a dialog is
+`bg-scrim`. White on a photo stays white.
+
+One accent colour, for the main action and for where you are. A status
+has a colour only when it means something; a figure only when it is a
+problem. No capitals, no coloured icon tiles, no box inside a box.
+
 ## Components (`src/components/ui/`)
 
 `Button`, `Input`/`Textarea`/`Select` (all via one `FieldWrapper` for
@@ -38,16 +48,37 @@ Every data-driven view goes through the same four states: loading
 and success. This is enforced structurally by `DataTable`/
 `ResourceListPage` rather than left to each page to remember.
 
+**"Nothing here" may only be said once the server has said so.** Outside
+those lists write `<NoneYet>No branches yet.</NoneYet>`, never a bare
+`<p>`. `useQueryTrouble` knows which questions of the page failed or are
+still open: `NoneYet`, `FullPageSpinner` and the notice above every page
+(`LoadTrouble`, with Try again) all read it. An edit form waits for its
+record (`if (isEdit && !record)`): an empty form, saved, wipes it.
+
+A bin is a `RemoveButton`: it asks first. Removing usually only marks a
+row, so lists and dropdowns go through `stillUsed()`.
+
+## Lists remember
+
+Search, filters, tab, order and page live in the address (`useListState`,
+`useUrlState`), so Back, reload and a shared link all return to them.
+
+## Finding things
+
+`app/config/navigation.ts` is the whole menu, `app/config/actions.ts` the
+New menu; the search box (Ctrl+K or /) reads both, plus the records.
+
 ## Accessibility
 
 Visible focus rings (`:focus-visible` in `styles/index.css`), semantic
 `<table>`/`<nav>`/`<dialog role="dialog">` markup, `aria-label` on
-icon-only buttons, `role="alert"`/`role="status"` on error text and
-toasts. Not a full WCAG audit — the basics spec section 53 asks for.
+every icon-only button, `role="alert"`/`role="status"` on error text and
+toasts. Checked with axe on 44 pages, light, dark and phone width; a
+machine check, not a full WCAG audit.
 
 ## Responsive
 
 Desktop/tablet-first (spec section 52's own priority for the main ERP
-experience); the sidebar collapses to a drawer below `md`, wide tables
-scroll inside their own container rather than the page body, and POS
+experience); the sidebar collapses to a drawer below `md`, a list's
+rows become cards on a phone and small tables scroll inside their own box, and POS
 retains a usable two-column layout down to tablet width.

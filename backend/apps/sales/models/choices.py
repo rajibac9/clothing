@@ -37,6 +37,35 @@ class SalesOrderStatus(models.TextChoices):
         return {cls.DRAFT, cls.CONFIRMED, cls.PROCESSING}
 
 
+class OrderSource(models.TextChoices):
+    """Where the customer ordered. The website and the till say so themselves;
+    for the rest, whoever types the order in says it."""
+
+    WEBSITE = "website", "Website"
+    POS = "pos", "Till"
+    WHATSAPP = "whatsapp", "WhatsApp"
+    INSTAGRAM = "instagram", "Instagram"
+    FACEBOOK = "facebook", "Facebook"
+    TIKTOK = "tiktok", "TikTok"
+    VIBER = "viber", "Viber"
+    PHONE = "phone", "Phone call"
+    WALK_IN = "walk_in", "Walk-in"
+    OTHER = "other", "Other"
+
+    @classmethod
+    def automatic(cls):
+        return [cls.WEBSITE, cls.POS]
+
+    @classmethod
+    def chat(cls):
+        return [cls.WHATSAPP, cls.INSTAGRAM, cls.FACEBOOK, cls.TIKTOK, cls.VIBER, cls.PHONE]
+
+    @classmethod
+    def by_hand(cls):
+        """[(value, label)] a person may choose."""
+        return [c for c in cls.choices if c[0] not in cls.automatic()]
+
+
 class SalesFulfillmentStatus(models.TextChoices):
     """DRAFT -> POSTED is one-way — mirrors Phase 10's
     `GoodsReceiptStatus` exactly, including the same "a POSTED

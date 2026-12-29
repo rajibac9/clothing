@@ -4,6 +4,7 @@ from apps.branches.models import Branch
 from apps.settings.models import BusinessSettings
 
 from ..meta import as_dict, media_url
+from . import online_pay
 
 
 def _coordinate(value):
@@ -66,7 +67,7 @@ def get_world(shop):
         "rooms": {"atelier": {"enabled": as_dict(as_dict(own.get("rooms")).get("atelier")).get("enabled") is True}},
         "secrets": {"enabled": secrets.get("enabled") is True, "items": secrets.get("items")},
         # A shop that charges no VAT must not claim its prices include it.
-        "commerce": {"enabled": shop.ecommerce.enabled, "vat": shop.tax.tax_enabled},
+        "commerce": {"enabled": shop.ecommerce.enabled, "vat": shop.tax.tax_enabled, "payFirst": "delivery" if online_pay.ready(shop) and shop.asks_delivery_first else None},
         "legal": {
             "name": tenant.legal_name or tenant.name,
             "pan": business.tax_number or None,

@@ -4,17 +4,18 @@ export interface DashboardInsight {
 }
 
 export interface DashboardTopRow {
+  product_id?: string | number;
   product_name?: string;
   category_name?: string;
   brand_name?: string;
-  quantity_sold?: string;
-  revenue?: string;
+  units_sold?: string;
+  net_sales?: string;
 }
 
 export interface BusinessDashboard {
   period: { from: string; to: string };
   today: { sales: string; orders: number; returns: string; expenses: string; profit?: string };
-  monthly: { sales: string; expenses: string; growth_percent: string; profit?: string; margin_percent?: string };
+  monthly: { sales: string; expenses: string; /** Null when nothing was sold last month. */ growth_percent: string | null; profit?: string; margin_percent?: string };
   customers: { total: number; new: number };
   inventory: { inventory_value: string; low_stock: number; out_of_stock: number };
   top_products: DashboardTopRow[];
@@ -53,15 +54,17 @@ export interface RecentActivityItem {
   description: string;
   amount?: string;
   occurred_at: string;
+  /** Its own page, when it has one. */
+  to?: string;
 }
 
 export function flattenRecentActivity(feed: RecentActivityFeed, limit = 10): RecentActivityItem[] {
   const items: RecentActivityItem[] = [
-    ...feed.recent_sales.map((r) => ({ type: "sale" as const, description: `Sale ${r.order_number}`, amount: r.total_amount, occurred_at: r.created_at })),
-    ...feed.recent_returns.map((r) => ({ type: "return" as const, description: `Return ${r.return_number}`, amount: r.total_refund_amount, occurred_at: r.completed_at })),
-    ...feed.recent_purchases.map((r) => ({ type: "purchase" as const, description: `Purchase Order ${r.po_number}`, amount: r.total_amount, occurred_at: r.created_at })),
+    ...feed.recent_sales.map((r) => ({ type: "sale" as const, description: `Sale ${r.order_number}`, amount: r.total_amount, occurred_at: r.created_at, to: `/app/sales/${r.public_id}` })),
+    ...feed.recent_returns.map((r) => ({ type: "return" as const, description: `Return ${r.return_number}`, amount: r.total_refund_amount, occurred_at: r.completed_at, to: `/app/sales/returns/${r.public_id}` })),
+    ...feed.recent_purchases.map((r) => ({ type: "purchase" as const, description: `Purchase order ${r.po_number}`, amount: r.total_amount, occurred_at: r.created_at, to: `/app/purchases/${r.public_id}` })),
     ...feed.recent_payments.map((r) => ({ type: "payment" as const, description: `Payment ${r.transaction_number}`, amount: r.amount, occurred_at: r.initiated_at })),
-    ...feed.recent_expenses.map((r) => ({ type: "expense" as const, description: `Expense ${r.expense_number}`, amount: r.total_amount, occurred_at: r.paid_at })),
+    ...feed.recent_expenses.map((r) => ({ type: "expense" as const, description: `Expense ${r.expense_number}`, amount: r.total_amount, occurred_at: r.paid_at, to: `/app/expenses/${r.public_id}` })),
   ];
   return items
     .filter((i) => i.occurred_at)

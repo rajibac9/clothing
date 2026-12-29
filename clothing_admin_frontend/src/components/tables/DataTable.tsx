@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 import { Pagination } from "@/components/ui/Pagination";
@@ -13,6 +13,8 @@ export interface Column<T> {
   header: string;
   render: (row: T) => ReactNode;
   sortable?: boolean;
+  /** Money and counts: they line up on the right. */
+  numeric?: boolean;
   className?: string;
 }
 
@@ -21,6 +23,8 @@ interface DataTableProps<T> {
   rows: T[] | undefined;
   rowKey: (row: T) => string | number;
   isLoading: boolean;
+  /** New rows are on their way; the old ones stay, dimmed. */
+  isUpdating?: boolean;
   isError: boolean;
   error?: unknown;
   count: number;
@@ -53,6 +57,7 @@ export function DataTable<T>({
   rows,
   rowKey,
   isLoading,
+  isUpdating,
   isError,
   error,
   count,
@@ -70,9 +75,23 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const allKeys = rows?.map(rowKey) ?? [];
   const allSelected = selection ? allKeys.length > 0 && allKeys.every((k) => selection.selectedKeys.has(k)) : false;
+  const [box, fits] = useFits();
+
+  const onRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, row: T) => {
+    if (e.target !== e.currentTarget) return; // a button inside the row answers for itself
+    if (e.key === "Enter") {
+      e.preventDefault();
+      onRowClick?.(row);
+    }
+    const next = e.key === "ArrowDown" ? e.currentTarget.nextElementSibling : e.key === "ArrowUp" ? e.currentTarget.previousElementSibling : null;
+    if (next) {
+      e.preventDefault();
+      (next as HTMLElement).focus();
+    }
+  };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-clip rounded-xl border border-slate-200 bg-surface">
       {toolbar && <div className="border-b border-slate-100 p-3">{toolbar}</div>}
 
       {isError ? (
@@ -81,65 +100,62 @@ export function DataTable<T>({
             {friendlyErrorMessage(error)}
           </Alert>
         </div>
-      ) : isLoading ? (
+      ) : isLoading || !rows ? (
         <TableSkeleton cols={columns.length} />
-      ) : !rows || rows.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
+        <div ref={box} className={fits ? undefined : "overflow-x-auto"} tabIndex={fits ? undefined : 0}>
+          {/* The phone layout changes `display`, which would drop the table's meaning: the roles keep it. */}
+          <table role="table" aria-busy={isUpdating || undefined} className={cn("data-table w-full text-left text-sm transition-opacity", isUpdating && "opacity-55")}>
+            <thead role="rowgroup" className={cn("bg-slate-50 text-xs text-slate-500", fits && "sticky top-0 z-10 shadow-[0_1px_0_var(--color-slate-200)]")}>
+              <tr role="row">
                 {selection && (
-                  <th className="w-10 px-4 py-2.5">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all rows"
-                      checked={allSelected}
-                      onChange={() => selection.onToggleAll(allKeys)}
-                    />
+                  <th role="columnheader" className="w-10">
+                    <input type="checkbox" aria-label="Select all rows" checked={allSelected} onChange={() => selection.onToggleAll(allKeys)} />
                   </th>
                 )}
                 {columns.map((col) => {
                   const isSorted = ordering === col.key || ordering === `-${col.key}`;
+                  const down = ordering?.startsWith("-");
                   return (
-                    <th key={col.key} className={cn("px-4 py-2.5 font-medium", col.className)}>
+                    <th
+                      key={col.key}
+                      role="columnheader"
+                      aria-sort={isSorted ? (down ? "descending" : "ascending") : undefined}
+                      className={cn("whitespace-nowrap font-medium", col.numeric && "text-right", col.className)}
+                    >
                       {col.sortable && onSort ? (
                         <button
                           type="button"
                           onClick={() => onSort(col.key)}
-                          className="inline-flex items-center gap-1 hover:text-slate-700"
+                          className={cn("inline-flex items-center gap-1 hover:text-slate-900", isSorted && "text-slate-900", col.numeric && "flex-row-reverse")}
                         >
                           {col.header}
-                          {isSorted ? (
-                            ordering?.startsWith("-") ? (
-                              <ArrowDown className="h-3 w-3" />
-                            ) : (
-                              <ArrowUp className="h-3 w-3" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="h-3 w-3 opacity-40" />
-                          )}
+                          {isSorted ? down ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" /> : <ArrowUpDown className="h-3 w-3 opacity-40" />}
                         </button>
                       ) : (
-                        col.header
+                        col.header || <span className="sr-only">Actions</span>
                       )}
                     </th>
                   );
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody role="rowgroup" className="divide-y divide-slate-100">
               {rows.map((row) => {
                 const key = rowKey(row);
                 return (
                   <tr
                     key={key}
+                    role="row"
+                    tabIndex={onRowClick ? 0 : undefined}
                     onClick={() => onRowClick?.(row)}
-                    className={cn("text-slate-700", onRowClick && "cursor-pointer hover:bg-slate-50")}
+                    onKeyDown={onRowClick && ((e) => onRowKeyDown(e, row))}
+                    className={cn("text-slate-600", onRowClick && "cursor-pointer hover:bg-slate-50 focus-visible:-outline-offset-2")}
                   >
                     {selection && (
-                      <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <td role="cell" data-label="" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label="Select row"
@@ -148,8 +164,14 @@ export function DataTable<T>({
                         />
                       </td>
                     )}
-                    {columns.map((col) => (
-                      <td key={col.key} className={cn("px-4 py-2.5", col.className)}>
+                    {columns.map((col, i) => (
+                      <td
+                        key={col.key}
+                        role="cell"
+                        data-title={i === 0 || undefined}
+                        data-label={i === 0 ? undefined : col.header}
+                        className={cn(col.numeric && "whitespace-nowrap md:text-right", col.className)}
+                      >
                         {col.render(row)}
                       </td>
                     ))}
@@ -166,4 +188,26 @@ export function DataTable<T>({
       )}
     </div>
   );
+}
+
+/** Whether the table fits its box. When it does the header can stick to the top
+ * of the page; when it does not, the box scrolls sideways instead. */
+function useFits() {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [fits, setFits] = useState(true);
+  const was = useRef(true);
+
+  useEffect(() => {
+    const table = box?.querySelector("table");
+    if (!box || !table || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => {
+      const now = table.offsetWidth <= box.clientWidth + 1;
+      if (now !== was.current) setFits((was.current = now));
+    });
+    watch.observe(box);
+    watch.observe(table);
+    return () => watch.disconnect();
+  }, [box]);
+
+  return [setBox, fits] as const;
 }

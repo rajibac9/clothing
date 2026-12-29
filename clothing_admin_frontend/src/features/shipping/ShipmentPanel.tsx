@@ -101,14 +101,20 @@ function Parcel({ parcel: p, onChange }: { parcel: Shipment; onChange: () => voi
       {p.state === "returned" && <Alert variant="warning">When the pieces are back in the shop, record a return on the sales order so the stock is right.</Alert>}
       {p.state === "unsure" && (
         <Alert variant="warning" title="We don't know if they got it">
-          {p.problem} Open {p.courier_name}&rsquo;s website and look for <strong>{p.reference}</strong>. Never send it again before you have looked.
+          {p.problem} {p.finds ? "Look for it first. If that finds nothing, open" : "Open"} {p.courier_name}&rsquo;s website and look for <strong>{p.reference}</strong>. Never send it again before
+          you have looked.
         </Alert>
       )}
       {p.state === "unsure" && (
         <Can code={PERMISSIONS.fulfillment.create}>
           <div className="flex flex-wrap items-end gap-2">
+            {p.finds && (
+              <Button loading={act.isPending} onClick={() => go(() => shipmentsApi.check(p.id), "Found. They have it.")}>
+                Look for it there
+              </Button>
+            )}
             <Input label="Their number for it" value={number} onChange={(e) => setNumber(e.target.value)} />
-            <Button disabled={!number.trim()} loading={act.isPending} onClick={() => go(() => shipmentsApi.settle(p.id, number.trim()), "Saved. We follow it from here.")}>
+            <Button variant={p.finds ? "outline" : "primary"} disabled={!number.trim()} loading={act.isPending} onClick={() => go(() => shipmentsApi.settle(p.id, number.trim()), "Saved. We follow it from here.")}>
               It is there
             </Button>
             {asking === "absent" ? (
@@ -138,19 +144,23 @@ function Parcel({ parcel: p, onChange }: { parcel: Shipment; onChange: () => voi
           {p.state === "booked" && (
             <Can code={PERMISSIONS.fulfillment.cancel}>
               {asking === "cancelled" ? (
-                <Button variant="danger" loading={act.isPending} onClick={() => go(() => shipmentsApi.cancelled(p.id), "Marked as cancelled")}>
-                  Yes, {p.courier_name} cancelled it
+                <Button variant="danger" loading={act.isPending} onClick={() => go(() => shipmentsApi.cancelled(p.id), p.cancels ? `Cancelled with ${p.courier_name}` : "Marked as cancelled")}>
+                  {p.cancels ? "Yes, cancel the parcel" : `Yes, ${p.courier_name} cancelled it`}
                 </Button>
               ) : (
                 <Button variant="ghost" onClick={() => setAsking("cancelled")}>
-                  Cancelled with them
+                  {p.cancels ? "Cancel the parcel" : "Cancelled with them"}
                 </Button>
               )}
             </Can>
           )}
         </div>
       )}
-      {asking === "cancelled" && <p className="text-slate-500">This only records it here. Cancel it with {p.courier_name} first, or a rider still comes.</p>}
+      {asking === "cancelled" && (
+        <p className="text-slate-500">
+          {p.cancels ? `${p.courier_name} is told not to take it. The order stays, and you can send it again.` : `This only records it here. Cancel it with ${p.courier_name} first, or a rider still comes.`}
+        </p>
+      )}
     </section>
   );
 }

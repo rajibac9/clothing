@@ -1,8 +1,8 @@
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
-import { AxiosHeaders } from "axios";
-import { afterEach, describe, expect, it } from "vitest";
+import axios, { AxiosHeaders } from "axios";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiClient, ApiError } from "./client";
+import { apiClient, ApiError, refreshAccessToken, registerSessionExpiredHandler } from "./client";
 import { setAccessToken } from "./tokenStore";
 import { setCurrentTenantId } from "./tenantStore";
 import type { ErrorEnvelope } from "@/types/api";
@@ -45,6 +45,40 @@ function makeAxiosError(status: number, data?: ErrorEnvelope, config?: InternalA
 afterEach(() => {
   setAccessToken(null);
   setCurrentTenantId(null);
+  vi.restoreAllMocks();
+});
+
+describe("refreshing the session", () => {
+  it.each([
+    [429, "too many tries"],
+    [503, "a server restarting"],
+    [0, "no internet"],
+  ])("a %i (%s) never logs anybody out", async (status) => {
+    vi.spyOn(axios, "post").mockRejectedValue(status ? makeAxiosError(status) : { isAxiosError: true });
+    const expired = vi.fn();
+    registerSessionExpiredHandler(expired);
+    setAccessToken("still-good");
+    await expect(responseErrorInterceptor(makeAxiosError(401, undefined, makeConfig("/orders/")))).rejects.toMatchObject({ status });
+    expect(expired).not.toHaveBeenCalled();
+  });
+
+  it("waits its turn behind another tab, whose renewal replaces the cookie", async () => {
+    const request = vi.fn((_name: string, ask: () => Promise<unknown>) => ask());
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    vi.spyOn(axios, "post").mockResolvedValue({ data: { data: { access: "new" } } });
+    expect(await refreshAccessToken()).toBe("new");
+    expect(request).toHaveBeenCalledWith("erp.refresh", expect.any(Function));
+    vi.unstubAllGlobals();
+  });
+
+  it("a refusal does", async () => {
+    vi.spyOn(axios, "post").mockRejectedValue(makeAxiosError(401));
+    expect(await refreshAccessToken()).toBeNull();
+    const expired = vi.fn();
+    registerSessionExpiredHandler(expired);
+    await expect(responseErrorInterceptor(makeAxiosError(401, undefined, makeConfig("/orders/")))).rejects.toBeInstanceOf(ApiError);
+    expect(expired).toHaveBeenCalledOnce();
+  });
 });
 
 describe("apiClient request interceptor", () => {

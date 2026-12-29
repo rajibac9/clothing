@@ -42,6 +42,9 @@ export interface SalesOrder {
   branch_name: string | null;
   status: string;
   is_editable: boolean;
+  /** Where the customer ordered; "" when nobody said. */
+  source: string;
+  source_label: string;
   order_date: string;
   currency: string;
   subtotal?: string;
@@ -87,6 +90,8 @@ export interface SalesOrderCreateInput {
   shipping_amount?: string;
   other_charges?: string;
   customer_reference?: string;
+  /** One of the places staff can say: the website and the till set their own. */
+  source?: string;
   notes?: string;
   internal_notes?: string;
   applied_coupon_code?: string;

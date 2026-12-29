@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { returnsApi } from "@/api/services/returns";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -12,12 +10,13 @@ import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Field";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 /** Mirrors ReturnStatus's own one-way DAG exactly (see the model's own
  * docstring): draft -> requested -> approved -> received -> completed,
@@ -100,8 +99,8 @@ export function ReturnDetailPage() {
         title={ret.return_number}
         breadcrumbs={[{ label: "Returns", to: "/app/sales/returns" }, { label: ret.return_number }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(ret.status)}>{ret.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={ret.status} />
             {actions.canSubmit && (
               <Can code={PERMISSIONS.returnRecord.submit}>
                 <Button loading={action.isPending} onClick={() => action.mutate(returnsApi.submit)}>Submit</Button>
@@ -155,7 +154,7 @@ export function ReturnDetailPage() {
         <CardHeader title="Lines" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Product</th>
                 <th className="py-1.5">Qty</th>
@@ -175,9 +174,7 @@ export function ReturnDetailPage() {
                   <td className="py-1.5">{formatMoney(l.refund_amount)}</td>
                   {actions.canEditLines && (
                     <td className="py-1.5 text-right">
-                      <button type="button" onClick={() => removeLine.mutate(l.id)} className="text-slate-400 hover:text-danger-600">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <RemoveButton what={l.product_name || "this item"} onRemove={() => removeLine.mutate(l.id)} />
                     </td>
                   )}
                 </tr>
@@ -233,7 +230,7 @@ export function ReturnDetailPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

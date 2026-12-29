@@ -1,11 +1,12 @@
 """
 Sending an order with a courier.
 
-Couriers have no "undo" and no "did you already get this?", so the danger is a
+Not every courier can be asked "did you already get this?", so the danger is a
 parcel booked twice. The order is therefore claimed in the database BEFORE the
 courier is asked, in its own transaction, and one parcel per order is a
 database rule. If the courier's answer is lost, the parcel becomes "unsure" and
-stays claimed until a person has looked at the courier's own dashboard.
+stays claimed until it is found there by our reference, or a person has looked
+at the courier's own website.
 """
 
 import logging
@@ -66,7 +67,9 @@ def why_not_sendable(order):
     online = getattr(order, "online_order", None)
     if online and online.stage == "received":
         return "Call the shopper and confirm the order first."
-    if online and online.payment_method == "advance" and not online.paid:
+    if online and online.stage == "unpaid":
+        return "The shopper has not paid yet."
+    if online and online.payment_method in ("advance", "fonepay") and not online.paid:
         return "This shopper pays before it is sent. Record the payment on the sales order first."
     if order.status not in SalesOrderStatus.fulfillable_statuses():
         return f"An order that is {order.get_status_display().lower()} can't be sent."
@@ -105,6 +108,9 @@ def _claim(*, order, actor, data):
         raise ApplicationError("This courier is not set up for this shop.")
     if courier_for(sender.courier).needs_source_branch and not sender.source_branch:
         raise ApplicationError("Choose the branch your parcels start from first, in E-commerce, Couriers.")
+    if courier_for(sender.courier).lists_addresses and not sender.pickup_address:
+        # every shop shares the account: without it, the rider may go to another shop
+        raise ApplicationError("Choose where the rider collects first, in E-commerce, Couriers.")
     if not CourierBranch.objects.filter(courier=sender.courier, name=data["branch"], is_active=True).exists():
         raise ApplicationError("The courier has no such branch. Pick one from the list.")
     contents = ", ".join(f"{line.quantity.normalize():f} x {line.product_name_snapshot}" for line in order.lines.all())
@@ -187,8 +193,27 @@ def settle_unsure(*, shipment, courier_order_id):
 
 @transaction.atomic
 def mark_cancelled(*, shipment):
-    """Neither courier lets us cancel by API: staff did it with them, and say so here."""
-    return _finish(_locked(shipment, S.BOOKED), state=S.CANCELLED, next_check_at=None)
+    """Cancels it with the courier where they let us. With the others, staff did that themselves and say so here."""
+    shipment = _locked(shipment, S.BOOKED)
+    if courier_for(shipment.courier).cancels:
+        _must_be_live()
+        _cancel_there(shipment)
+    return _finish(shipment, state=S.CANCELLED, next_check_at=None)
+
+
+def _cancel_there(shipment):
+    courier = courier_for(shipment.courier)
+    try:
+        courier.cancel(shipment.courier_order_id)
+    except CourierUnsure as exc:
+        raise ApplicationError(f"{exc} It may be cancelled or not: ask where it is, then try again.") from None
+    except CourierRefused as exc:
+        try:
+            words = courier.statuses([shipment.courier_order_id]).get(shipment.courier_order_id)
+        except (CourierRefused, CourierUnsure):
+            words = None
+        if courier.state_of(words) != S.CANCELLED:  # else it was already cancelled there
+            raise ApplicationError(f"They did not cancel it: {exc}") from None
 
 
 @transaction.atomic
@@ -230,7 +255,9 @@ def apply_status(shipment, words):
 
 
 def check(shipment):
-    """Asks the courier about one parcel now."""
+    """Asks the courier about one parcel now. One we are unsure of is looked for by our own reference."""
+    if shipment.state == S.UNSURE and courier_for(shipment.courier).finds:
+        return _look_for(shipment)
     if shipment.state not in OPEN:
         return shipment
     try:
@@ -241,6 +268,18 @@ def check(shipment):
     if not words:
         raise ApplicationError("The courier has no status for it yet.")
     return apply_status(shipment, words)
+
+
+def _look_for(shipment):
+    try:
+        found = courier_for(shipment.courier).find(shipment.reference)
+    except (CourierRefused, CourierUnsure) as exc:
+        raise ApplicationError(str(exc)) from None
+    if found is None:  # proves nothing: it may show up there a little later
+        raise ApplicationError(f"They have nothing under {shipment.reference} yet. Look on their website before you send it again.")
+    shipment = settle_unsure(shipment=shipment, courier_order_id=found.order_id)
+    shipment = _finish(shipment, charge=found.charge)
+    return apply_status(shipment, found.status) if found.status else shipment
 
 
 def poll(now=None):
@@ -279,4 +318,4 @@ def poll(now=None):
 
 def refuse_cancel_if_sent(order):
     if order.shipments.filter(~Q(state=S.DELIVERED), state__in=S.active()).exists():
-        raise ApplicationError("A courier has this order. Cancel it with the courier first, then mark the parcel cancelled here.")
+        raise ApplicationError("A courier has this order. Cancel the parcel first.")

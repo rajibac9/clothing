@@ -2,14 +2,13 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { journalEntriesApi } from "@/api/services/accounting";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import type { JournalEntry } from "@/types/accounting";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function JournalEntriesPanel() {
   const navigate = useNavigate();
@@ -32,8 +31,8 @@ export function JournalEntriesPanel() {
         { key: "journal_number", header: "Journal #", render: (j) => <span className="font-medium text-slate-900">{j.journal_number}</span> },
         { key: "entry_date", header: "Date", render: (j) => formatDate(j.entry_date) },
         { key: "description", header: "Description", render: (j) => j.description || "-" },
-        { key: "total_debit", header: "Amount", render: (j) => formatMoney(j.total_debit) },
-        { key: "status", header: "Status", render: (j) => <Badge status={statusVariant(j.status)}>{j.status}</Badge> },
+        { key: "total_debit", header: "Amount", numeric: true, render: (j) => formatMoney(j.total_debit) },
+        { key: "status", header: "Status", render: (j) => <StatusBadge value={j.status} /> },
       ]}
     />
   );

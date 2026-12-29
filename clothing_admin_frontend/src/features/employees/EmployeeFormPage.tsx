@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { useToast } from "@/components/ui/ToastProvider";
 import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
+import { stillUsed } from "@/utils/stillUsed";
 
 const schema = z.object({
   first_name: z.string().min(1, "First name is required.").max(100),
@@ -48,7 +49,7 @@ export function EmployeeFormPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const { data: employee, isLoading } = useQuery({ queryKey: ["employees", id], queryFn: () => employeesApi.get(id!), enabled: isEdit });
+  const { data: employee } = useQuery({ queryKey: ["employees", id], queryFn: () => employeesApi.get(id!), enabled: isEdit });
   const { data: departments } = useQuery({ queryKey: ["departments", "options"], queryFn: () => departmentsApi.list({ page_size: 100 }) });
   const { data: positions } = useQuery({ queryKey: ["job-positions", "options"], queryFn: () => jobPositionsApi.list({ page_size: 100 }) });
   const { data: branches } = useQuery({ queryKey: ["branches", "options"], queryFn: () => branchesApi.list({ page_size: 100 }) });
@@ -106,10 +107,11 @@ export function EmployeeFormPage() {
     },
   });
 
-  if (isEdit && isLoading) return <FullPageSpinner />;
+  // Never an empty form for a record that did not load: saving it would wipe the record.
+  if (isEdit && !employee) return <FullPageSpinner />;
 
-  const departmentOptions = (departments?.results ?? []).map((d) => ({ value: d.id, label: d.name }));
-  const positionOptions = (positions?.results ?? []).map((p) => ({ value: p.id, label: p.name }));
+  const departmentOptions = stillUsed(departments?.results, employee?.department_id).map((d) => ({ value: d.id, label: d.name }));
+  const positionOptions = stillUsed(positions?.results, employee?.position_id).map((p) => ({ value: p.id, label: p.name }));
   const branchOptions = (branches?.results ?? []).map((b) => ({ value: b.id, label: b.name }));
   const warehouseOptions = (warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }));
 

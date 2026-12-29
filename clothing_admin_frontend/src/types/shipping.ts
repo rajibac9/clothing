@@ -25,6 +25,10 @@ export interface Shipment {
   handed_over_at: string | null;
   delivered_at: string | null;
   created_at: string;
+  /** We can cancel it with them from here; else staff do that themselves. */
+  cancels: boolean;
+  /** After a lost answer, we can look for it there by our reference. */
+  finds: boolean;
 }
 
 export interface BranchSuggestion {
@@ -80,5 +84,7 @@ export interface ShopCourier {
   pickup_address: string;
   source_branch: string;
   needs_source_branch: boolean;
+  /** The pickup address is one of theirs, chosen by the platform admin. */
+  lists_addresses: boolean;
   pickup_asked_at: string | null;
 }

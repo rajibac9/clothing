@@ -19,10 +19,10 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const VARIANT_STYLES: Record<ToastVariant, { icon: typeof CheckCircle2; classes: string }> = {
-  success: { icon: CheckCircle2, classes: "border-success-500/30 bg-success-50 text-success-600" },
-  error: { icon: XCircle, classes: "border-danger-500/30 bg-danger-50 text-danger-600" },
-  warning: { icon: AlertTriangle, classes: "border-warning-500/30 bg-warning-50 text-warning-600" },
-  info: { icon: Info, classes: "border-info-500/30 bg-info-50 text-info-600" },
+  success: { icon: CheckCircle2, classes: "text-success-600" },
+  error: { icon: XCircle, classes: "text-danger-600" },
+  warning: { icon: AlertTriangle, classes: "text-warning-600" },
+  info: { icon: Info, classes: "text-info-600" },
 };
 
 let nextId = 1;
@@ -38,7 +38,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (toast: Omit<Toast, "id">) => {
       const id = nextId++;
       setToasts((prev) => [...prev, { ...toast, id }]);
-      window.setTimeout(() => remove(id), 5000);
+      // What went wrong takes longer to read than "saved".
+      window.setTimeout(() => remove(id), toast.variant === "error" ? 12_000 : 5000);
     },
     [remove],
   );
@@ -48,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+      <div className="fixed inset-x-4 bottom-4 z-[100] flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm">
         {toasts.map((t) => {
           const style = VARIANT_STYLES[t.variant];
           const Icon = style.icon;
@@ -56,12 +57,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className={cn(
-                "flex items-start gap-3 rounded-lg border bg-white p-3 shadow-lg ring-1 ring-black/5",
-                style.classes,
-              )}
+              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3 shadow-lg"
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0" />
+              <Icon className={cn("mt-0.5 h-4.5 w-4.5 shrink-0", style.classes)} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-slate-900">{t.title}</p>
                 {t.description && <p className="mt-0.5 text-sm text-slate-500">{t.description}</p>}

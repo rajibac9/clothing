@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/Field";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
+import { AuthLayout } from "./AuthLayout";
+
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
@@ -43,38 +45,33 @@ export function VerifyEmailPage() {
 
   if (status === "verifying") return <FullPageSpinner />;
 
+  if (status === "success") {
+    return (
+      <AuthLayout title="Email verified" description="You can sign in now.">
+        <Link to="/login" className="flex h-10 items-center justify-center rounded-lg bg-brand-600 text-sm font-medium text-on-fill hover:bg-brand-700">
+          Sign in
+        </Link>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-        {status === "success" ? (
-          <>
-            <h1 className="text-lg font-semibold text-slate-900">Email verified</h1>
-            <p className="mt-2 text-sm text-slate-500">Your email address has been verified. You can now sign in.</p>
-            <Link to="/login">
-              <Button className="mt-4 w-full">Sign in</Button>
-            </Link>
-          </>
-        ) : (
-          <>
-            <h1 className="text-lg font-semibold text-slate-900">{token ? "Couldn't verify your email" : "Missing verification link"}</h1>
-            {error && (
-              <div className="mt-2 text-left">
-                <Alert variant="danger">{error}</Alert>
-              </div>
-            )}
-            <p className="mt-3 text-sm text-slate-500">{token ? "The link may have expired. Request a new one below." : "Enter your email to receive a new verification link."}</p>
-            {resendSent ? (
-              <Alert variant="success">A new verification email has been sent, if that address is registered.</Alert>
-            ) : (
-              <form onSubmit={onResend} className="mt-4 flex flex-col gap-3 text-left">
-                <Input label="Email" type="email" required value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} />
-                <Button type="submit" loading={resending} className="w-full">Resend verification email</Button>
-              </form>
-            )}
-            <Link to="/login" className="mt-4 block text-sm text-brand-600 hover:underline">Back to login</Link>
-          </>
-        )}
-      </div>
-    </div>
+    <AuthLayout
+      title={token ? "Couldn't verify your email" : "Verify your email"}
+      description={token ? "The link may be too old. Ask for a new one." : "Enter your email and we'll send you a new link."}
+      footer={<Link to="/login" className="text-brand-600 hover:underline">Back to sign in</Link>}
+    >
+      {resendSent ? (
+        <Alert variant="success">If that address is registered, a new link is on its way.</Alert>
+      ) : (
+        <form onSubmit={onResend} className="flex flex-col gap-4">
+          {error && <Alert variant="danger">{error}</Alert>}
+          <Input label="Email" type="email" required value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} />
+          <Button type="submit" loading={resending} className="w-full">
+            Send a new link
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }

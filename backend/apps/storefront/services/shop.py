@@ -61,6 +61,20 @@ class Shop:
             raise StorefrontError("This shop has no warehouse to sell from yet.", code="no_warehouse", status_code=503)
         return found
 
+    @property
+    def _payments(self):
+        return as_dict(self.owner_settings.get("payments"))
+
+    @property
+    def pays_online(self):
+        """The owner lets shoppers pay by QR."""
+        return self._payments.get("online") is True
+
+    @property
+    def asks_delivery_first(self):
+        """The owner asks for the delivery fee by QR before a cash order counts."""
+        return self.pays_online and self._payments.get("advance") == "delivery"
+
     @cached_property
     def zones(self):
         """Delivery areas with a usable code and fee."""

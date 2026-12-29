@@ -31,6 +31,17 @@ import type { SalesOrderLineInput } from "@/types/sales";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatMoney, resolveMediaUrl } from "@/utils/format";
 
+const SOURCES = [
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "instagram", label: "Instagram" },
+  { value: "facebook", label: "Facebook" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "viber", label: "Viber" },
+  { value: "phone", label: "Phone call" },
+  { value: "walk_in", label: "Walk-in" },
+  { value: "other", label: "Other" },
+];
+
 interface DraftLine {
   key: string;
   product: PickedProduct;
@@ -70,6 +81,7 @@ export function SalesOrderFormPage() {
   const [warehouseId, setWarehouseId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [customerReference, setCustomerReference] = useState("");
+  const [source, setSource] = useState("");
   const [orderDiscount, setOrderDiscount] = useState("");
   const [shippingAmount, setShippingAmount] = useState("");
   const [notes, setNotes] = useState("");
@@ -177,6 +189,7 @@ export function SalesOrderFormPage() {
         discount_amount: orderDiscount && Number(orderDiscount) > 0 ? orderDiscount : undefined,
         shipping_amount: shippingAmount && Number(shippingAmount) > 0 ? shippingAmount : undefined,
         customer_reference: customerReference,
+        source: source || undefined,
         notes,
         lines: payloadLines,
       });
@@ -265,7 +278,7 @@ export function SalesOrderFormPage() {
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500">
                       <tr>
                         <th className="px-3.5 py-2.5">Style / Variant</th>
                         <th className="px-3 py-2.5 text-center">Quantity</th>
@@ -275,7 +288,7 @@ export function SalesOrderFormPage() {
                         <th className="w-10 px-2 py-2.5" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
+                    <tbody className="divide-y divide-slate-100 bg-surface">
                       {lines.map((l, idx) => {
                         const qty = Number(l.quantity) || 0;
                         const price = Number(l.unit_price) || 0;
@@ -316,8 +329,8 @@ export function SalesOrderFormPage() {
                               </div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <div className="mx-auto flex w-fit items-center rounded-lg border border-slate-200 bg-white">
-                                <button
+                              <div className="mx-auto flex w-fit items-center rounded-lg border border-slate-200 bg-surface">
+                                <button aria-label="One less" title="One less"
                                   type="button"
                                   onClick={() => stepQty(idx, -1)}
                                   className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-800"
@@ -332,7 +345,7 @@ export function SalesOrderFormPage() {
                                   onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                                   className="h-7 w-12 border-x border-slate-200 text-center text-xs font-semibold text-slate-900 focus:outline-none"
                                 />
-                                <button
+                                <button aria-label="One more" title="One more"
                                   type="button"
                                   onClick={() => stepQty(idx, 1)}
                                   className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-800"
@@ -448,16 +461,17 @@ export function SalesOrderFormPage() {
                 onChange={(e) => setBranchId(e.target.value)}
                 options={branchOptions}
               />
+              <Select label="Ordered on" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES} placeholder="Not said" />
               <Input
                 label="Customer Reference / Bill Ref"
-                placeholder="e.g. WhatsApp Order, PO #"
+                placeholder="e.g. PO #"
                 value={customerReference}
                 onChange={(e) => setCustomerReference(e.target.value)}
               />
             </CardBody>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-slate-200 ">
             <CardHeader title="Order Summary" />
             <CardBody className="flex flex-col gap-3">
               <div className="flex flex-col gap-2 text-sm">
@@ -471,7 +485,7 @@ export function SalesOrderFormPage() {
                   </span>
                 </div>
                 {totals.totalDiscount > 0 && (
-                  <div className="flex items-center justify-between text-emerald-700">
+                  <div className="flex items-center justify-between text-success-700">
                     <span>Discount</span>
                     <span className="font-medium">− {formatMoney(String(totals.totalDiscount), currency)}</span>
                   </div>

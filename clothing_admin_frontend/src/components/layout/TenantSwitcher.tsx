@@ -1,18 +1,29 @@
-import { Building2, Check, ChevronDown } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 import { useTenant } from "@/app/providers/TenantProvider";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
+import { cn } from "@/utils/cn";
+import { initials } from "@/utils/format";
 
-/** Business switcher (spec section 9) -- shown only when the user
- * actually belongs to more than one tenant. */
-export function TenantSwitcher() {
+/** Whose shop this is, and the way to another one for who works in several. */
+export function TenantSwitcher({ compact = false }: { compact?: boolean }) {
   const { tenant, tenants, switchTenant } = useTenant();
   if (!tenant) return null;
-  if (tenants.length <= 1) {
+  const several = tenants.length > 1;
+
+  const shop = (
+    <>
+      <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-semibold text-on-fill">
+        {initials(tenant.name)}
+      </span>
+      <span className={cn("min-w-0 flex-1 truncate text-left text-sm font-semibold text-slate-900", compact && "sr-only")}>{tenant.name}</span>
+    </>
+  );
+  const look = cn("flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5", compact && "justify-center px-0");
+  if (!several) {
     return (
-      <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700">
-        <Building2 className="h-4 w-4 text-slate-400" />
-        {tenant.name}
+      <div className={look} title={compact ? tenant.name : undefined}>
+        {shop}
       </div>
     );
   }
@@ -20,35 +31,27 @@ export function TenantSwitcher() {
   return (
     <Dropdown
       align="left"
-      trigger={({ toggle }) => (
-        <button
-          type="button"
-          onClick={toggle}
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          <Building2 className="h-4 w-4 text-slate-400" />
-          {tenant.name}
-          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+      className="max-h-[70vh] w-60 overflow-y-auto"
+      trigger={({ open, toggle }) => (
+        <button type="button" onClick={toggle} aria-expanded={open} title={compact ? tenant.name : "Change shop"} className={cn(look, "hover:bg-slate-100")}>
+          {shop}
+          {!compact && <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
         </button>
       )}
     >
       {(close) => (
         <>
-          <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Switch business
-          </div>
+          <p className="px-3 py-1 text-xs text-slate-500">Change shop</p>
           {tenants.map((t) => (
             <DropdownItem
               key={t.id}
               onClick={() => {
-                switchTenant(t.id);
+                if (t.id !== tenant.id) switchTenant(t.id);
                 close();
               }}
             >
-              <span className="flex flex-1 items-center justify-between gap-2">
-                {t.name}
-                {t.id === tenant.id && <Check className="h-4 w-4 text-brand-600" />}
-              </span>
+              <span className="min-w-0 flex-1 truncate">{t.name}</span>
+              {t.id === tenant.id && <Check aria-label="Open now" className="h-4 w-4 text-brand-600" />}
             </DropdownItem>
           ))}
         </>

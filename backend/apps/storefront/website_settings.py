@@ -12,6 +12,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.branches.models import Branch
+from apps.payments.providers import fonepay
 from apps.settings.models import Store
 from apps.shipping.services import places
 from apps.tenants.models import Tenant
@@ -114,6 +115,16 @@ class DeliverySerializer(serializers.Serializer):
         return zones
 
 
+class PaymentsSerializer(serializers.Serializer):
+    online = serializers.BooleanField(help_text="Shoppers may pay by QR.")
+    advance = serializers.ChoiceField(choices=("none", "delivery"), default="none", help_text="What a cash order pays by QR first.")
+
+    def validate(self, payments):
+        if payments["advance"] != "none" and not payments["online"]:
+            raise serializers.ValidationError({"advance": "The delivery fee is paid by QR, so switch that on too."})
+        return payments
+
+
 class PolicySerializer(serializers.Serializer):
     return_days = serializers.IntegerField(min_value=7, max_value=365)
     complaints_phone = serializers.CharField(max_length=30, required=False, allow_blank=True, allow_null=True)
@@ -144,6 +155,7 @@ class WebsiteSettingsSerializer(serializers.Serializer):
     hero_piece = serializers.CharField(max_length=120, allow_blank=True, allow_null=True)
     contact = ContactSerializer()
     delivery = DeliverySerializer()
+    payments = PaymentsSerializer()
     policy = PolicySerializer()
     locations = serializers.DictField(child=LocationSerializer())
     hours = serializers.DictField()
@@ -156,6 +168,11 @@ class WebsiteSettingsSerializer(serializers.Serializer):
         # Not `partial=True`: that would also excuse a section from its own required fields.
         for field in self.fields.values():
             field.required = False
+
+    def validate_payments(self, value):
+        if value["online"] and fonepay.account_of(self.context["business"].tenant) is None:
+            raise serializers.ValidationError({"online": "This shop has no Fonepay merchant account on the server yet."})
+        return value
 
     def _own_branches(self, by_code):
         known = set(Branch.objects.filter(business=self.context["business"]).values_list("code", flat=True))
@@ -280,6 +297,7 @@ def describe(shop):
         **{key: own.get(key) for key in sections},
         "delivery": _delivery(own),
         "districts": places.district_names(),
+        "fonepay_ready": fonepay.account_of(shop.tenant) is not None,
         "brand_name_ne": as_dict(own.get("brand")).get("name_ne"),
         "branches": [
             {"code": b.code, "name": b.name, "street": b.address_line_1, "city": b.city}

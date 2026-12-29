@@ -11,6 +11,7 @@ from apps.products.models import ProductStatus, ProductVariant
 
 from ..meta import money, storefront_meta
 from ..models import OnlinePaymentMethod
+from . import online_pay
 from .catalogue import AVAILABLE_CAP, available_by_variant, axes_of, hidden_reason
 from .delivery import delivery_to
 
@@ -68,14 +69,21 @@ def _line(variant_id, quantity, variant, available):
     }
 
 
-def payment_methods(zone):
+def payment_methods(shop, zone, goods):
     """Every area can be ordered to: where the shop takes no cash at the door, the
-    shopper pays it first. eSewa is listed so the site can say it is coming."""
+    shopper pays first, by QR or, without one, however the shop says when it calls.
+    `payNow` is what they pay by QR before the order counts, `payLater` the rest.
+    eSewa is listed so the site can say it is coming."""
     cod = bool(zone and zone["cod"])
+    by_qr = online_pay.ready(shop)
+    fee = Decimal(zone["fee"]) if zone else PAISA * 0
+    first = fee if by_qr and shop.asks_delivery_first else PAISA * 0
+    qr = [{"code": OnlinePaymentMethod.FONEPAY, "available": bool(zone), "comingSoon": False, "payNow": str(goods + fee), "payLater": "0.00"}]
     return [
-        {"code": OnlinePaymentMethod.COD, "available": cod, "comingSoon": False},
-        {"code": OnlinePaymentMethod.ADVANCE, "available": bool(zone) and not cod, "comingSoon": False},
-        {"code": OnlinePaymentMethod.ESEWA, "available": False, "comingSoon": True},
+        {"code": OnlinePaymentMethod.COD, "available": cod, "comingSoon": False, "payNow": str(first), "payLater": str(goods + fee - first)},
+        *(qr if by_qr else []),
+        {"code": OnlinePaymentMethod.ADVANCE, "available": bool(zone) and not cod and not by_qr, "comingSoon": False, "payNow": "0.00", "payLater": str(goods + fee)},
+        {"code": OnlinePaymentMethod.ESEWA, "available": False, "comingSoon": True, "payNow": "0.00", "payLater": "0.00"},
     ]
 
 
@@ -106,7 +114,7 @@ def quote(shop, *, lines, branch=""):
         "delivery": zone,
         "total": str(goods + fee) if fee is not None else None,
         "vatIncluded": str(vat_inside(goods)) if shop.tax.tax_enabled else None,
-        "paymentMethods": payment_methods(zone),
+        "paymentMethods": payment_methods(shop, zone, goods),
         "canOrder": problem is None,
         "problem": problem,
     }

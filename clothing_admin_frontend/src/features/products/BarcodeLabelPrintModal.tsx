@@ -381,7 +381,7 @@ export function BarcodeLabelPrintModal({ open, onClose, productId, targets }: Ba
                         {barcodeText ? (
                           barcodeText
                         ) : (
-                          <span className="text-amber-600">Auto-assigned on print</span>
+                          <span className="text-warning-600">Auto-assigned on print</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right text-xs text-slate-500">
@@ -389,7 +389,7 @@ export function BarcodeLabelPrintModal({ open, onClose, productId, targets }: Ba
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-end gap-1">
-                          <button
+                          <button aria-label="One less" title="One less"
                             type="button"
                             onClick={() =>
                               setQuantities((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] ?? 0) - 1) }))
@@ -411,7 +411,7 @@ export function BarcodeLabelPrintModal({ open, onClose, productId, targets }: Ba
                             }
                             className="h-7 w-16 rounded border border-slate-300 text-center text-xs font-medium"
                           />
-                          <button
+                          <button aria-label="One more" title="One more"
                             type="button"
                             onClick={() =>
                               setQuantities((prev) => ({ ...prev, [key]: Math.min(500, (prev[key] ?? 0) + 1) }))

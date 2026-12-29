@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { departmentsApi, jobPositionsApi } from "@/api/services/employees";
@@ -11,12 +11,16 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
+import { stillUsed } from "@/utils/stillUsed";
 
 export function OrganizationPage() {
-  const [tab, setTab] = useState("departments");
+  const [tab, setTab] = useUrlState("tab", "departments", "list");
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,19 +69,19 @@ function DepartmentsPanel() {
         </div>
         {isLoading ? (
           <TableSkeleton cols={3} />
-        ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No departments yet.</p>
+        ) : !stillUsed(data?.results).length ? (
+          <NoneYet>No departments yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Manager</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Manager</th><th className="py-1.5" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.results.map((d) => (
+              {stillUsed(data?.results).map((d) => (
                 <tr key={d.id}>
                   <td className="py-1.5 font-medium text-slate-900">{d.name} <span className="ml-1 text-xs text-slate-400">{d.code}</span></td>
                   <td className="py-1.5">{d.manager_name ?? "-"}</td>
                   <td className="py-1.5 text-right">
                     <Can code={PERMISSIONS.department.delete}>
-                      <button type="button" onClick={() => remove.mutate(d.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                      <RemoveButton what={d.name} onRemove={() => remove.mutate(d.id)} />
                     </Can>
                   </td>
                 </tr>
@@ -128,7 +132,7 @@ function PositionsPanel() {
     onError: (err) => push({ variant: "error", title: "Couldn't remove position", description: friendlyErrorMessage(err) }),
   });
 
-  const departmentOptions = (departments?.results ?? []).map((d) => ({ value: d.id, label: d.name }));
+  const departmentOptions = stillUsed(departments?.results).map((d) => ({ value: d.id, label: d.name }));
 
   return (
     <Card>
@@ -138,19 +142,19 @@ function PositionsPanel() {
         </div>
         {isLoading ? (
           <TableSkeleton cols={3} />
-        ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No positions yet.</p>
+        ) : !stillUsed(data?.results).length ? (
+          <NoneYet>No positions yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Department</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Department</th><th className="py-1.5" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.results.map((p) => (
+              {stillUsed(data?.results).map((p) => (
                 <tr key={p.id}>
                   <td className="py-1.5 font-medium text-slate-900">{p.name} <span className="ml-1 text-xs text-slate-400">{p.code}</span></td>
                   <td className="py-1.5">{p.department_name ?? "-"}</td>
                   <td className="py-1.5 text-right">
                     <Can code={PERMISSIONS.jobPosition.delete}>
-                      <button type="button" onClick={() => remove.mutate(p.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                      <RemoveButton what={p.name} onRemove={() => remove.mutate(p.id)} />
                     </Can>
                   </td>
                 </tr>

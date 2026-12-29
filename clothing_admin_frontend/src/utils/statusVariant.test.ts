@@ -23,8 +23,8 @@ describe("statusVariant", () => {
 });
 
 describe("statusLabel", () => {
-  it("title-cases a snake_case status", () => {
-    expect(statusLabel("pending_approval")).toBe("Pending Approval");
+  it("writes a snake_case status as a sentence", () => {
+    expect(statusLabel("pending_approval")).toBe("Pending approval");
   });
 
   it("returns a dash for a missing status", () => {

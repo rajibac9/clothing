@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { alertRulesApi } from "@/api/services/notifications";
@@ -11,6 +11,8 @@ import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -96,10 +98,10 @@ export function AlertRulesPage() {
           {isLoading ? (
             <TableSkeleton cols={5} />
           ) : !data?.results.length ? (
-            <p className="py-6 text-center text-sm text-slate-500">No custom alert rules yet -- built-in defaults still apply.</p>
+            <NoneYet>No custom alert rules yet -- built-in defaults still apply.</NoneYet>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Event</th><th className="py-1.5">Threshold</th><th className="py-1.5">Channels</th><th className="py-1.5">Active</th><th className="py-1.5" /></tr></thead>
+              <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Event</th><th className="py-1.5">Threshold</th><th className="py-1.5">Channels</th><th className="py-1.5">Active</th><th className="py-1.5" /></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.results.map((r) => (
                   <tr key={r.id}>
@@ -116,7 +118,7 @@ export function AlertRulesPage() {
                     </td>
                     <td className="py-1.5 text-right">
                       <Can code={PERMISSIONS.notificationRule.delete}>
-                        <button type="button" onClick={() => remove.mutate(r.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                        <RemoveButton what={r.name} onRemove={() => remove.mutate(r.id)} />
                       </Can>
                     </td>
                   </tr>

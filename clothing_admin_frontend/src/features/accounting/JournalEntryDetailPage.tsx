@@ -2,17 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
 import { journalEntriesApi } from "@/api/services/accounting";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function JournalEntryDetailPage() {
   const { id } = useParams();
@@ -48,8 +47,8 @@ export function JournalEntryDetailPage() {
         title={entry.journal_number}
         breadcrumbs={[{ label: "Accounting", to: "/app/accounting" }, { label: entry.journal_number }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(entry.status)}>{entry.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={entry.status} />
             {entry.status === "draft" && (
               <Can code={PERMISSIONS.accountingJournal.post}>
                 <Button disabled={!isBalanced} loading={post.isPending} onClick={() => post.mutate()}>Post Entry</Button>
@@ -80,7 +79,7 @@ export function JournalEntryDetailPage() {
         <CardHeader title="Lines" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Description</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Description</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {entry.lines.map((l) => (
                 <tr key={l.id}>
@@ -115,7 +114,7 @@ export function JournalEntryDetailPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

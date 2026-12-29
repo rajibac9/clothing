@@ -1,9 +1,9 @@
-import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { CustomerReportsPanel } from "./CustomerReportsPanel";
 import { FinancialReportsPanel } from "./FinancialReportsPanel";
 import { InventoryReportsPanel } from "./InventoryReportsPanel";
@@ -24,11 +24,11 @@ import { SalesReportsPanel } from "./SalesReportsPanel";
  * 69) -- nothing here re-derives a total from raw rows.
  */
 export function ReportsPage() {
-  const [tab, setTab] = useState("sales");
+  const [tab, setTab] = useUrlState("tab", "sales", "list");
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Reports" description="Backend-aggregated reports across every part of your business." />
+      <PageHeader title="Reports" description="What sold, what is left, and what it earned." />
       <Tabs
         items={[
           { key: "sales", label: "Sales" },

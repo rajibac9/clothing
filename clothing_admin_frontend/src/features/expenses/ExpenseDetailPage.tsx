@@ -5,7 +5,6 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { expensesApi } from "@/api/services/expenses";
 import { paymentMethodsApi } from "@/api/services/payments";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -13,12 +12,13 @@ import { Input, Select, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import type { ExpenseAttachmentInput } from "@/types/expenses";
 
 function availableActions(status: string) {
@@ -79,8 +79,8 @@ export function ExpenseDetailPage() {
         title={expense.expense_number}
         breadcrumbs={[{ label: "Expenses", to: "/app/expenses" }, { label: expense.expense_number }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(expense.status)}>{expense.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={expense.status} />
             {actions.canEdit && <Can code={PERMISSIONS.expense.update}><Button variant="outline" onClick={() => navigate(`/app/expenses/${expense.id}/edit`)}>Edit</Button></Can>}
             {actions.canSubmit && <Can code={PERMISSIONS.expense.submit}><Button loading={action.isPending} onClick={() => action.mutate(expensesApi.submit)}>Submit</Button></Can>}
             {actions.canApprove && <Can code={PERMISSIONS.expense.approve}><Button loading={action.isPending} onClick={() => action.mutate(expensesApi.approve)}>Approve</Button></Can>}
@@ -117,7 +117,7 @@ export function ExpenseDetailPage() {
         <CardHeader title="Attachments" action={<Can code={PERMISSIONS.expenseAttachment.upload}><Button size="sm" onClick={() => setAttachmentModalOpen(true)}><Plus className="h-4 w-4" /> Add Attachment</Button></Can>} />
         <CardBody>
           {!expense.attachments.length ? (
-            <p className="py-6 text-center text-sm text-slate-500">No attachments (receipts, invoices) uploaded yet.</p>
+            <NoneYet>No attachments (receipts, invoices) uploaded yet.</NoneYet>
           ) : (
             <ul className="flex flex-col gap-1.5 text-sm">
               {expense.attachments.map((a) => (
@@ -227,7 +227,7 @@ function AddAttachmentModal({ expenseId, onClose, onAdded }: { expenseId: string
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

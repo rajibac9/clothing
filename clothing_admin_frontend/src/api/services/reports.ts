@@ -47,9 +47,8 @@ export const salesReportsApi = {
   trend: (params: ReportParams) => getList<Row>("/reports/sales/trend/", params),
   byBranch: (params: ReportParams) => getList<Row>("/reports/sales/branches/", params),
   byWarehouse: (params: ReportParams) => getList<Row>("/reports/sales/warehouses/", params),
-  /** {pos: {sales, orders}, sales: {sales, orders}} -- a fixed two-key
-   * dict, not a row list (apps.reports.selectors.sales.sales_by_channel). */
-  byChannel: (params: ReportParams) => getDict<{ pos: Row; sales: Row }>("/reports/sales/channels/", params),
+  /** Where customers ordered: website, chat, till, other, and each source by itself. */
+  byChannel: (params: ReportParams) => getDict<{ channels: Row[]; sources: Row[] }>("/reports/sales/channels/", params),
   byPaymentMethod: (params: ReportParams) => getList<Row>("/reports/sales/payment-methods/", params),
   byCashier: (params: ReportParams) => getList<Row>("/reports/sales/cashiers/", params),
   products: (params: ReportParams) => getList<Row>("/reports/sales/products/", params),

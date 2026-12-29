@@ -141,6 +141,7 @@ export const PERMISSIONS = {
   },
   fulfillment: { view: "sales.fulfillment.view", create: "sales.fulfillment.create", update: "sales.fulfillment.update", post: "sales.fulfillment.post", cancel: "sales.fulfillment.cancel" },
   salesDiscount: { approve: "sales.discount.approve" },
+  posRegister: { view: "pos.register.view", create: "pos.register.create" },
   posSale: { view: "pos.sale.view", create: "pos.sale.create" },
   posSession: { view: "pos.session.view", manage: "pos.session.manage" },
   payment: { view: "payments.payment.view", create: "payments.payment.create", process: "payments.payment.process", cancel: "payments.payment.cancel", refund: "payments.payment.refund" },

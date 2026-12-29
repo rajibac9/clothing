@@ -5,10 +5,10 @@ import { useTenant } from "@/app/providers/TenantProvider";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AccessDenied } from "@/pages/errors/AccessDenied";
 import type { ShopRow } from "@/types/website";
 import { formatDate, formatRelative } from "@/utils/format";
-import { statusLabel, statusVariant } from "@/utils/statusVariant";
 
 /** For platform administrators: every shop, its website, and who needs attention first. */
 export function ShopsPage() {
@@ -53,13 +53,13 @@ export function ShopsPage() {
               ))
             ),
         },
-        { key: "status", header: "Status", render: (s) => <Badge status={statusVariant(s.status)}>{statusLabel(s.status)}</Badge> },
+        { key: "status", header: "Status", render: (s) => <StatusBadge value={s.status} /> },
         {
           key: "waiting_orders",
-          header: "Waiting orders",
+          header: "Waiting orders", numeric: true,
           render: (s) => (s.waiting_orders ? <Badge status="warning">{s.waiting_orders}</Badge> : <span className="text-slate-500">0</span>),
         },
-        { key: "online_orders", header: "Website orders", render: (s) => s.online_orders },
+        { key: "online_orders", header: "Website orders", numeric: true, render: (s) => s.online_orders },
         { key: "last_order_at", header: "Last order", render: (s) => formatRelative(s.last_order_at) },
         { key: "created_at", header: "Joined", render: (s) => formatDate(s.created_at) },
         {

@@ -26,13 +26,13 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { Can } from "@/permissions/Can";
 import type { Product, ProductVariant } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatMoney, formatNumber } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "./BarcodeLabelPrintModal";
 import { BulkVariantGeneratorModal } from "./BulkVariantGeneratorModal";
 
@@ -267,7 +267,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                   onClick={() => setViewMode("matrix")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     viewMode === "matrix"
-                      ? "bg-white text-slate-900 shadow-2xs"
+                      ? "bg-surface text-slate-900 "
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -278,7 +278,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                   onClick={() => setViewMode("table")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     viewMode === "table"
-                      ? "bg-white text-slate-900 shadow-2xs"
+                      ? "bg-surface text-slate-900 "
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -294,7 +294,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                  className="border-danger-200 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                   onClick={() => setDeleteTarget({ mode: "all", count: variants.length })}
                 >
                   <Trash2 className="h-4 w-4" /> Delete All ({variants.length})
@@ -382,7 +382,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="border-r border-slate-200 px-3 py-2.5 font-semibold uppercase tracking-wider text-slate-600">
+                  <th className="border-r border-slate-200 px-3 py-2.5 font-semibold text-slate-600">
                     {matrix.row_axis.name} \ {matrix.col_axis.name}
                   </th>
                   {matrix.col_axis.options.map((colOpt) => (
@@ -419,14 +419,14 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                           >
                             {cellVariant ? (
                               <div
-                                className={`group relative flex w-full flex-col gap-1 rounded-lg border p-2 text-left transition-all hover:shadow-xs ${
+                                className={`group relative flex w-full flex-col gap-1 rounded-lg border p-2 text-left transition-all hover: ${
                                   cellVariant.status !== "active"
                                     ? "border-slate-200 bg-slate-100/70 opacity-60"
                                     : cellVariant.is_out_of_stock
-                                      ? "border-red-200 bg-red-50/40 hover:border-red-300"
+                                      ? "border-danger-200 bg-danger-50/40 hover:border-danger-300"
                                       : cellVariant.is_low_stock
-                                        ? "border-amber-200 bg-amber-50/40 hover:border-amber-300"
-                                        : "border-emerald-200 bg-emerald-50/30 hover:border-emerald-300"
+                                        ? "border-warning-200 bg-warning-50/40 hover:border-warning-300"
+                                        : "border-success-200 bg-success-50/30 hover:border-success-300"
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-1">
@@ -456,7 +456,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                                         e.stopPropagation();
                                         setDeleteTarget({ mode: "single", variant: cellVariant });
                                       }}
-                                      className="rounded p-0.5 text-slate-400 opacity-0 transition-opacity hover:bg-red-100 hover:text-red-600 group-hover:opacity-100"
+                                      className="rounded p-0.5 text-slate-400 opacity-0 transition-opacity hover:bg-danger-100 hover:text-danger-600 group-hover:opacity-100"
                                     >
                                       <Trash2 className="h-3 w-3" />
                                     </button>
@@ -530,7 +530,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
           />
           <CardBody className="overflow-x-auto p-0">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="w-10 px-4 py-3">
                     <input
@@ -602,7 +602,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                         {formatNumber(v.available_quantity ?? "0")}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge status={statusVariant(v.status)}>{v.status}</Badge>
+                        <StatusBadge value={v.status} />
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
@@ -635,7 +635,7 @@ export function ProductVariantsTab({ product }: ProductVariantsTabProps) {
                               size="sm"
                               variant="ghost"
                               title={`Delete variant ${v.sku}`}
-                              className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                              className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                               onClick={() => setDeleteTarget({ mode: "single", variant: v })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -712,14 +712,14 @@ function StatCard({
 }) {
   const borderClass =
     tone === "danger"
-      ? "border-red-200 bg-red-50/40"
+      ? "border-danger-200 bg-danger-50/40"
       : tone === "warning"
-        ? "border-amber-200 bg-amber-50/40"
-        : "border-slate-200 bg-white";
+        ? "border-warning-200 bg-warning-50/40"
+        : "border-slate-200 bg-surface";
 
   return (
     <div className={`rounded-lg border p-3.5 ${borderClass}`}>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
       <p className="mt-1 text-xl font-bold text-slate-900">{value}</p>
       <p className="text-[11px] text-slate-500">{sub}</p>
     </div>
@@ -890,7 +890,7 @@ function VariantEditAndStockModal({
         {/* Warehouse Breakdown */}
         {variant.warehouses && variant.warehouses.length > 0 && (
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <p className="mb-2 text-xs font-semibold text-slate-500">
               Current Stock by Warehouse
             </p>
             <div className="divide-y divide-slate-200 text-xs">
@@ -912,7 +912,7 @@ function VariantEditAndStockModal({
 
         {/* Quick Variant Stock Movement */}
         <Can code={PERMISSIONS.inventoryStock.receive}>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <div className="rounded-lg border border-slate-200 bg-surface p-4">
             <h4 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <PackagePlus className="h-4 w-4 text-brand-600" /> Quick Variant Stock Action
             </h4>

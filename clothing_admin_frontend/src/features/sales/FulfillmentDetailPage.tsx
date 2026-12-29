@@ -2,17 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
 import { fulfillmentsApi } from "@/api/services/sales";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function FulfillmentDetailPage() {
   const { id } = useParams();
@@ -46,8 +45,8 @@ export function FulfillmentDetailPage() {
           { label: fulfillment.fulfillment_number },
         ]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(fulfillment.status)}>{fulfillment.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={fulfillment.status} />
             {fulfillment.status === "draft" && (
               <Can code={PERMISSIONS.fulfillment.cancel}>
                 <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>
@@ -72,7 +71,7 @@ export function FulfillmentDetailPage() {
         <CardHeader title="Lines" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Product</th>
                 <th className="py-1.5">Quantity</th>
@@ -105,7 +104,7 @@ export function FulfillmentDetailPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

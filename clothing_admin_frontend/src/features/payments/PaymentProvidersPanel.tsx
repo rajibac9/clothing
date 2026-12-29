@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -51,10 +52,10 @@ export function PaymentProvidersPanel() {
         {isLoading ? (
           <TableSkeleton cols={3} />
         ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No payment providers configured. Cash and manual methods don't need one.</p>
+          <NoneYet>No payment providers configured. Cash and manual methods don't need one.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Name</th>
                 <th className="py-1.5">Type</th>

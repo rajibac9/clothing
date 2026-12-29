@@ -14,15 +14,18 @@ The website's API, called only by the site's own server (see authentication.py):
     POST  /api/v1/storefront/checkout/email/verify/
     POST  /api/v1/storefront/checkout/place/
     GET   /api/v1/storefront/orders/<uuid>/          the shopper's tracking page
+    POST  /api/v1/storefront/orders/<uuid>/pay/      a QR code for what is to be paid now
+    GET   /api/v1/storefront/orders/<uuid>/pay/      the same page, after asking Fonepay
 
 And for staff, with their usual login and permissions:
 
-    GET   /api/v1/online-orders/                     ?waiting=true  ?to_send=true
+    GET   /api/v1/online-orders/                     ?waiting=true  ?to_send=true  ?unpaid=true  ?to_return=true
     GET   /api/v1/online-orders/<id>/
     POST  /api/v1/online-orders/<id>/accept/
     POST  /api/v1/online-orders/<id>/decline/
 """
 
+from django.db.models import F
 from rest_framework import filters, mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -41,7 +44,7 @@ from apps.tenants.permissions import HasTenantContext
 from .authentication import IsStore, StoreKeyAuthentication
 from .models import OnlineOrder
 from .serializers import OnlineOrderSerializer, PlaceOrderSerializer, QuoteSerializer, SendCodeSerializer, VerifyCodeSerializer
-from .services import catalogue, email_codes, orders
+from .services import catalogue, email_codes, online_pay, orders
 from .services.delivery import delivery_areas
 from .services.quote import quote
 from .services.shop import Shop
@@ -142,14 +145,26 @@ class PlaceOrderView(StoreView):
 
 
 class OrderView(StoreView):
+    def find(self, public_id):
+        rows = OnlineOrder.objects.select_related("sales_order", "sales_order__payment", "tenant").prefetch_related("sales_order__lines")
+        online = rows.filter(store=self.request.auth.store, public_id=public_id).first()
+        if online is None:
+            raise NotFound("Not found.")
+        return online
+
     def get(self, request, public_id):
-        online = (
-            OnlineOrder.objects.select_related("sales_order")
-            .prefetch_related("sales_order__lines")
-            .filter(store=request.auth.store, public_id=public_id)
-            .first()
-        )
-        return self.answer(orders.describe(online) if online else None)
+        return self.answer(orders.describe(self.find(public_id)))
+
+
+class PayView(OrderView):
+    """GET: did it arrive? POST: a QR code to pay with."""
+
+    def get(self, request, public_id):
+        online_pay.check(self.find(public_id))
+        return self.answer(orders.describe(self.find(public_id)))
+
+    def post(self, request, public_id):
+        return self.answer(online_pay.describe_code(online_pay.start(self.find(public_id))))
 
 
 class OnlineOrderViewSet(
@@ -173,7 +188,12 @@ class OnlineOrderViewSet(
     def get_queryset(self):
         rows = super().get_queryset()
         if self.request.query_params.get("waiting") == "true":
-            rows = rows.filter(accepted_at__isnull=True, expired_at__isnull=True, sales_order__status=SalesOrderStatus.CONFIRMED)
+            rows = rows.filter(accepted_at__isnull=True, expired_at__isnull=True, sales_order__status=SalesOrderStatus.CONFIRMED).exclude(online_pay.UNPAID)
+        if self.request.query_params.get("unpaid") == "true":
+            rows = rows.filter(online_pay.UNPAID, accepted_at__isnull=True, expired_at__isnull=True, sales_order__status=SalesOrderStatus.CONFIRMED)
+        if self.request.query_params.get("to_return") == "true":
+            kept = F("sales_order__payment__amount_refunded")
+            rows = rows.filter(sales_order__status=SalesOrderStatus.CANCELLED, sales_order__payment__amount_paid__gt=kept)
         if self.request.query_params.get("to_send") == "true":
             sent = Shipment.objects.filter(state__in=ShipmentState.active(), handed_over_at__isnull=False).values("sales_order")
             rows = rows.filter(accepted_at__isnull=False, sales_order__status__in=SalesOrderStatus.fulfillable_statuses()).exclude(sales_order__in=sent)

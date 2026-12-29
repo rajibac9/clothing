@@ -5,7 +5,6 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { goodsReceiptsApi, purchasingApi } from "@/api/services/purchasing";
 import { warehousesApi } from "@/api/services/org";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -15,12 +14,14 @@ import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProductPicker, type PickedProduct } from "@/components/patterns/ProductPicker";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 /** Mirrors apps.purchasing.services.purchase_orders.VALID_PO_TRANSITIONS
  * exactly: draft->submitted|cancelled, submitted->approved|cancelled,
@@ -43,7 +44,7 @@ export function PurchaseOrderDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("lines");
+  const [tab, setTab] = useUrlState("tab", "lines", "list");
   const [confirmingAction, setConfirmingAction] = useState<"submit" | "approve" | "send" | "cancel" | "close" | null>(null);
   const [receiveModalOpen, setReceiveModalOpen] = useState(false);
 
@@ -96,8 +97,8 @@ export function PurchaseOrderDetailPage() {
         title={order.po_number}
         breadcrumbs={[{ label: "Purchases", to: "/app/purchases" }, { label: order.po_number }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(order.status)}>{order.status.replace(/_/g, " ")}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={order.status} />
             {actions.canReceive && (
               <Can code={PERMISSIONS.goodsReceipt.create}>
                 <Button variant="outline" onClick={() => setReceiveModalOpen(true)}>Receive Goods</Button>
@@ -133,7 +134,7 @@ export function PurchaseOrderDetailPage() {
         <Card>
           <CardBody>
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
+              <thead className="text-xs text-slate-400">
                 <tr>
                   <th className="py-1.5">Product</th>
                   <th className="py-1.5">Qty</th>
@@ -176,10 +177,10 @@ export function PurchaseOrderDetailPage() {
           <CardHeader title="Goods Receipts" description="Stock is added the moment a receipt is posted." />
           <CardBody>
             {!receipts || receipts.results.length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-500">No goods receipts yet.</p>
+              <NoneYet>No goods receipts yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Receipt #</th>
                     <th className="py-1.5">Warehouse</th>
@@ -192,7 +193,7 @@ export function PurchaseOrderDetailPage() {
                     <tr key={r.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/app/purchases/receipts/${r.id}`)}>
                       <td className="py-1.5 font-medium text-slate-900">{r.receipt_number}</td>
                       <td className="py-1.5">{r.warehouse_name}</td>
-                      <td className="py-1.5"><Badge status={statusVariant(r.status)}>{r.status}</Badge></td>
+                      <td className="py-1.5"><StatusBadge value={r.status} /></td>
                       <td className="py-1.5">{formatDateTime(r.created_at)}</td>
                     </tr>
                   ))}
@@ -208,12 +209,12 @@ export function PurchaseOrderDetailPage() {
           <CardHeader title="Notes" />
           <CardBody className="flex flex-col gap-3 text-sm text-slate-700">
             <div>
-              <p className="text-xs uppercase text-slate-400">Notes</p>
+              <p className="text-xs text-slate-400">Notes</p>
               <p>{order.notes || "-"}</p>
             </div>
             {order.internal_notes !== undefined && (
               <div>
-                <p className="text-xs uppercase text-slate-400">Internal</p>
+                <p className="text-xs text-slate-400">Internal</p>
                 <p>{order.internal_notes || "-"}</p>
               </div>
             )}
@@ -353,7 +354,7 @@ function ReceiveGoodsModal({
         <Select label="Warehouse" placeholder="Order's own warehouse" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} options={warehouseOptions} />
         <Input label="Supplier Delivery Note" value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} />
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-slate-400">
+          <thead className="text-xs text-slate-400">
             <tr>
               <th className="py-1.5">Product</th>
               <th className="py-1.5">Remaining</th>
@@ -388,7 +389,7 @@ function ReceiveGoodsModal({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

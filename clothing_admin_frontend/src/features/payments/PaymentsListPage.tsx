@@ -1,17 +1,16 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { paymentsApi } from "@/api/services/payments";
-import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Field";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { Payment } from "@/types/payments";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import { PaymentMethodsPanel } from "./PaymentMethodsPanel";
 import { PaymentProvidersPanel } from "./PaymentProvidersPanel";
 
@@ -30,8 +29,8 @@ const STATUS_OPTIONS = [
  * Payments list, so that's the default tab. */
 export function PaymentsListPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("payments");
-  const [status, setStatus] = useState("");
+  const [tab, setTab] = useUrlState("tab", "payments", "list");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <div className="flex flex-col gap-4">
@@ -57,10 +56,10 @@ export function PaymentsListPage() {
           extraFilters={<Select value={status} onChange={(e) => setStatus(e.target.value)} options={STATUS_OPTIONS} placeholder="All statuses" className="w-44" />}
           columns={[
             { key: "sales_order_number", header: "Order", render: (p) => <span className="font-medium text-slate-900">{p.sales_order_number}</span> },
-            { key: "amount_due", header: "Due", render: (p) => formatMoney(p.amount_due, p.currency) },
-            { key: "amount_paid", header: "Paid", render: (p) => formatMoney(p.amount_paid, p.currency) },
-            { key: "remaining_amount", header: "Remaining", render: (p) => formatMoney(p.remaining_amount, p.currency) },
-            { key: "status", header: "Status", render: (p) => <Badge status={statusVariant(p.status)}>{p.status.replace(/_/g, " ")}</Badge> },
+            { key: "amount_due", header: "Due", numeric: true, render: (p) => formatMoney(p.amount_due, p.currency) },
+            { key: "amount_paid", header: "Paid", numeric: true, render: (p) => formatMoney(p.amount_paid, p.currency) },
+            { key: "remaining_amount", header: "Remaining", numeric: true, render: (p) => formatMoney(p.remaining_amount, p.currency) },
+            { key: "status", header: "Status", render: (p) => <StatusBadge value={p.status} /> },
             { key: "created_at", header: "Date", render: (p) => formatDate(p.created_at) },
           ]}
         />

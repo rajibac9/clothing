@@ -112,8 +112,10 @@ class SalesByBranchChannelTests(TestCase):
         checkout_pos_cart(cart=cart, actor=self.owner)
 
         result = sales_by_channel(tenant=self.tenant, period=self.period)
-        self.assertEqual(result["sales"]["orders"], 1)
-        self.assertEqual(result["pos"]["orders"], 1)
+        by_key = {row["key"]: (row["orders"], row["sales"]) for row in result["channels"]}
+        one = (1, Decimal("100.0000"))
+        self.assertEqual(by_key, {"website": (0, 0), "chat": (0, 0), "pos": one, "other": one})
+        self.assertEqual({row["label"] for row in result["sources"]}, {"Till", "Not said"})
 
 
 class ProductCategoryBrandReportTests(TestCase):

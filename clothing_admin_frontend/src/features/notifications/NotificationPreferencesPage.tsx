@@ -88,7 +88,7 @@ export function NotificationPreferencesPage() {
         <CardHeader title="By Notification Type" description="Choose which channels each type of notification uses." />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr><th className="py-1.5">Type</th><th className="py-1.5">In-App</th><th className="py-1.5">Email</th><th className="py-1.5">Push</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

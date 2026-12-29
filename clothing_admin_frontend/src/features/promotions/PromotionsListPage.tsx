@@ -1,17 +1,16 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { promotionsApi } from "@/api/services/promotions";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { Promotion } from "@/types/promotions";
 import { formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
@@ -24,7 +23,7 @@ const STATUS_OPTIONS = [
 
 export function PromotionsListPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <ResourceListPage<Promotion>
@@ -47,9 +46,9 @@ export function PromotionsListPage() {
         { key: "name", header: "Name", render: (p) => <span className="font-medium text-slate-900">{p.name}</span> },
         { key: "code", header: "Code", render: (p) => p.code || "-" },
         { key: "promotion_type", header: "Type", render: (p) => <span className="capitalize">{p.promotion_type.replace(/_/g, " ")}</span> },
-        { key: "value", header: "Value", render: (p) => (p.percentage ? `${p.percentage}%` : p.fixed_amount ? formatMoney(p.fixed_amount, p.currency) : "-") },
-        { key: "usage_count", header: "Used", render: (p) => `${p.usage_count}${p.usage_limit ? ` / ${p.usage_limit}` : ""}` },
-        { key: "status", header: "Status", render: (p) => <Badge status={statusVariant(p.status)}>{p.status}</Badge> },
+        { key: "value", header: "Value", numeric: true, render: (p) => (p.percentage ? `${p.percentage}%` : p.fixed_amount ? formatMoney(p.fixed_amount, p.currency) : "-") },
+        { key: "usage_count", header: "Used", numeric: true, render: (p) => `${p.usage_count}${p.usage_limit ? ` / ${p.usage_limit}` : ""}` },
+        { key: "status", header: "Status", render: (p) => <StatusBadge value={p.status} /> },
       ]}
     />
   );

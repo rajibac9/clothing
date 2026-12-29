@@ -154,6 +154,28 @@ class BookingTests(ShippingCase):
         self.assertEqual(self.press(shipment, "settle", {}).data["data"]["state"], "failed")
         self.assertEqual(self.sent().state, "booked")
 
+    def test_a_parcel_with_a_lost_answer_is_found_by_our_reference(self):
+        self.courier.answer = "lost"
+        shipment = self.sent()
+        self.assertEqual(shipment.state, "unsure")
+        self.assertSays(self.press(shipment, "check"), 400, "did not answer")
+        self.courier.answer = None
+        r = self.press(shipment, "check").data["data"]
+        self.assertEqual((r["state"], r["courier_order_id"], r["charge"], r["courier_status"], r["problem"]), ("booked", "PND-1", "100.00", "Open", ""))
+        self.assertEqual(len(self.courier.booked()), 1)
+
+    def test_not_finding_it_never_frees_the_order(self):
+        self.courier.answer = "silence"
+        shipment = self.sent()
+        self.courier.answer = None
+        self.assertSays(self.press(shipment, "check"), 400, "nothing under")
+        other = (200, {"message": {"status": "success", "data": [{"order_name": "PND-7", "reference_id": "SOMEONE-ELSE", "status": "Open"}]}})
+        self.courier.answer = other
+        self.assertSays(self.press(shipment, "check"), 400, "nothing under")
+        shipment.refresh_from_db()
+        self.assertEqual(shipment.state, "unsure")
+        self.assertSays(self.send(self.order), 400, "already has a parcel")
+
     def test_a_server_that_stopped_halfway_leaves_it_unsure(self):
         with patch("apps.shipping.services.parcels.courier_for") as broken:
             broken.return_value.configured.return_value = True
@@ -180,6 +202,8 @@ class BookingTests(ShippingCase):
             self.assertSays(self.send(self.order), 201, "https://")
         ShopCourier.objects.filter(courier="ncm").update(source_branch="")
         self.assertSays(self.send(self.order, courier="ncm", branch="POKHARA"), 400, "start from")
+        ShopCourier.objects.filter(courier="pickndrop").update(pickup_address="")
+        self.assertSays(self.send(self.order), 400, "where the rider collects")
         ShopCourier.objects.update(is_active=False)
         self.assertSays(self.send(self.order), 400, "not set up")
         self.assertEqual(self.courier.calls, [])
@@ -247,10 +271,36 @@ class JourneyTests(ShippingCase):
 
     def test_the_courier_has_it_so_the_order_can_not_be_cancelled_here_first(self):
         shipment = self.sent()
-        self.assertSays(self.call("post", f"online-orders/{self.online.public_id}/decline/"), 400, "Cancel it with the courier first")
+        self.assertSays(self.call("post", f"online-orders/{self.online.public_id}/decline/"), 400, "Cancel the parcel first")
         self.assertEqual(self.press(shipment, "cancelled").data["data"]["state"], "cancelled")
         self.assertEqual(self.call("post", f"online-orders/{self.online.public_id}/decline/").status_code, 200)
         self.assertEqual(SalesOrder.objects.get(pk=self.order.pk).status, "cancelled")
+
+    def test_cancelling_a_parcel_cancels_it_with_them(self):
+        shipment = self.sent()
+        self.courier.answer = "silence"
+        self.assertSays(self.press(shipment, "cancelled"), 400, "may be cancelled or not")
+        self.courier.answer = None
+        with override_settings(COURIERS_LIVE=False):
+            self.assertSays(self.press(shipment, "cancelled"), 400, "switched off")
+        self.courier.orders["PND-1"] = "Out for delivery"
+        self.assertSays(self.press(shipment, "cancelled"), 400, "Only open orders")
+        shipment.refresh_from_db()
+        self.assertEqual(shipment.state, "booked")
+        self.courier.orders["PND-1"] = "Open"
+        r = self.press(shipment, "cancelled").data["data"]
+        self.assertEqual((r["state"], r["cancels"], self.courier.orders["PND-1"]), ("cancelled", True, "Cancelled"))
+
+    def test_one_already_cancelled_with_them_is_cancelled_here(self):
+        shipment = self.sent()
+        self.courier.orders["PND-1"] = "Cancelled"
+        self.assertEqual(self.press(shipment, "cancelled").data["data"]["state"], "cancelled")
+
+    def test_nepal_can_move_is_cancelled_by_staff(self):
+        shipment = self.sent(courier="ncm", branch="POKHARA")
+        self.courier.calls.clear()
+        r = self.press(shipment, "cancelled").data["data"]
+        self.assertEqual((r["state"], r["cancels"], r["finds"], self.courier.calls), ("cancelled", False, False, []))
 
     def test_the_to_send_list(self):
         self.place("hari@example.com", accept=False)
@@ -346,6 +396,20 @@ class CourierTests(ShippingCase):
         shown = self.call("get", "couriers/").data["data"]
         self.assertEqual([(c["courier"], c["configured"], c["is_active"]) for c in shown["couriers"]], [("pickndrop", True, True), ("ncm", True, False)])
         self.assertNotIn("secret", str(shown))
+
+    def test_the_platform_picks_the_pickup_address_from_their_list(self):
+        admin = User.objects.create_superuser(email="platform@example.com", password="x-long-password-1")
+        self.assertEqual(self.call("get", "couriers/pickndrop/addresses/").status_code, 403)
+        listed = self.call("get", "couriers/pickndrop/addresses/", user=admin).data["data"]["addresses"]
+        self.assertEqual(listed, ["Jhamsikhel", "Kalo Dhaago, Jhamsikhel Road", "Patan"])
+        self.assertEqual(self.call("get", "couriers/ncm/addresses/", user=admin).data["data"]["addresses"], [])
+        self.assertSays(self.call("patch", "couriers/pickndrop/", {"pickup_address": "Patan"}), 400, "platform admin")
+        self.assertEqual(self.call("patch", "couriers/pickndrop/", {"pickup_address": "Jhamsikhel"}).status_code, 200)  # as it was
+        self.assertSays(self.call("patch", "couriers/pickndrop/", {"pickup_address": "patan"}, user=admin), 400, "no such pickup")
+        r = self.call("patch", "couriers/pickndrop/", {"pickup_address": "Patan"}, user=admin)
+        self.assertEqual((r.data["data"]["pickup_address"], r.data["data"]["lists_addresses"]), ("Patan", True))
+        self.sent()
+        self.assertEqual(self.courier.booked()[0]["businessAddress"], "Patan")
 
     def test_another_shop_or_a_stranger_gets_nothing(self):
         shipment, other, nobody = self.sent(), Site(), make_user()

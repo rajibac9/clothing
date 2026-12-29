@@ -1,6 +1,7 @@
 """What the website may send, checked before anything runs."""
 
 import re
+from decimal import Decimal
 
 from rest_framework import serializers
 
@@ -9,6 +10,19 @@ from apps.shipping.services import places
 from .models import OnlineOrder, OnlinePaymentMethod
 
 MOBILE = re.compile(r"(?:00977|\+?977)?(9[678]\d{8})")
+
+
+class PhoneField(serializers.CharField):
+    """A Nepali mobile number however it was written; gives back its ten digits."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**{"max_length": 30, **kwargs})
+
+    def to_internal_value(self, value):
+        match = MOBILE.fullmatch(re.sub(r"[\s().-]", "", super().to_internal_value(value)))
+        if not match:
+            raise serializers.ValidationError("Enter a Nepali mobile number, like 9812345678.")
+        return match.group(1)
 
 
 class LineSerializer(serializers.Serializer):
@@ -59,21 +73,16 @@ class PlaceOrderSerializer(serializers.Serializer):
     idempotency_key = serializers.UUIDField()
     email_proof = serializers.CharField(max_length=1000)
     name = serializers.CharField(max_length=150)
-    phone = serializers.CharField(max_length=30)
+    phone = PhoneField()
     address = AddressSerializer()
     lines = LineSerializer(many=True, allow_empty=False, max_length=20)
     payment_method = serializers.ChoiceField(choices=OnlinePaymentMethod.choices)
     expected_total = serializers.DecimalField(max_digits=14, decimal_places=2)
+    expected_pay_now = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, default=Decimal(0))
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
     def validate_name(self, value):
         return " ".join(value.split())
-
-    def validate_phone(self, value):
-        match = MOBILE.fullmatch(re.sub(r"[\s()-]", "", value))
-        if not match:
-            raise serializers.ValidationError("Enter a Nepali mobile number, like 9812345678.")
-        return match.group(1)
 
 
 class OnlineOrderSerializer(serializers.ModelSerializer):
@@ -90,6 +99,8 @@ class OnlineOrderSerializer(serializers.ModelSerializer):
     shipping_amount = serializers.DecimalField(source="sales_order.shipping_amount", max_digits=14, decimal_places=2, read_only=True)
     total_amount = serializers.DecimalField(source="sales_order.total_amount", max_digits=14, decimal_places=2, read_only=True)
     store = serializers.CharField(source="store.domain", default=None, read_only=True)
+    paid_so_far = serializers.DecimalField(source="amount_kept", max_digits=14, decimal_places=2, read_only=True)
+    to_return = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
     lines = serializers.SerializerMethodField()
     parcel = serializers.SerializerMethodField()
 
@@ -99,6 +110,7 @@ class OnlineOrderSerializer(serializers.ModelSerializer):
             "id", "order_number", "sales_order_id", "sales_order_status", "stage", "store", "customer_name", "email", "phone",
             "shipping_address", "zone_code", "zone_label", "payment_method", "note", "lines", "subtotal", "shipping_amount",
             "total_amount", "vat_included", "hold_expires_at", "accepted_at", "expired_at", "created_at", "parcel", "paid",
+            "pay_now", "paid_now_at", "paid_so_far", "to_return",
         ]  # fmt: skip
 
     def get_parcel(self, obj):

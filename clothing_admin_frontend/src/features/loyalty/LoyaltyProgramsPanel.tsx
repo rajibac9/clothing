@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useTenant } from "@/app/providers/TenantProvider";
@@ -58,10 +59,10 @@ export function LoyaltyProgramsPanel() {
         {isLoading ? (
           <TableSkeleton cols={4} />
         ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No loyalty programs yet.</p>
+          <NoneYet>No loyalty programs yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Name</th>
                 <th className="py-1.5">Points Rate</th>

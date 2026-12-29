@@ -75,6 +75,7 @@ class AccountMappingType(models.TextChoices):
     INVENTORY = "inventory", "Inventory"
     CASH = "cash", "Cash"
     BANK = "bank", "Bank"
+    COURIER_CASH = "courier_cash", "Cash With the Courier"  # optional: without it, that cash counts as bank
     ACCOUNTS_RECEIVABLE = "accounts_receivable", "Accounts Receivable"
     ACCOUNTS_PAYABLE = "accounts_payable", "Accounts Payable"
     SALES_RETURNS = "sales_returns", "Sales Returns"

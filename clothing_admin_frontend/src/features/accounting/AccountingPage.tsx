@@ -1,9 +1,9 @@
-import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { AccountsPanel } from "./AccountsPanel";
 import { FiscalYearsPanel } from "./FiscalYearsPanel";
 import { JournalEntriesPanel } from "./JournalEntriesPanel";
@@ -16,7 +16,7 @@ import { ReportsPanel } from "./ReportsPanel";
  * no balance, total, or journal calculation is ever re-derived here.
  */
 export function AccountingPage() {
-  const [tab, setTab] = useState("accounts");
+  const [tab, setTab] = useUrlState("tab", "accounts", "list");
 
   return (
     <div className="flex flex-col gap-4">

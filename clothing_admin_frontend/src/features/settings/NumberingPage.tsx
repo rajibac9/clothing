@@ -80,7 +80,7 @@ export function NumberingPage() {
                   <Input
                     value={value}
                     maxLength={10}
-                    className="w-28 uppercase"
+                    className="w-28"
                     onChange={(e) => setEdits((prev) => ({ ...prev, [type]: e.target.value.toUpperCase() }))}
                   />
                   <Button

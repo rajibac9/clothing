@@ -21,11 +21,10 @@ valuation engine, never FIFO/weighted-average (this project has none).
 
 from decimal import Decimal
 
-from django.db.models import Count, DecimalField, Exists, F, OuterRef, Sum
+from django.db.models import Count, DecimalField, F, Q, Sum
 from django.db.models.functions import TruncDay, TruncMonth, TruncQuarter, TruncWeek, TruncYear
 
-from apps.pos.models import POSCart
-from apps.sales.models import SalesOrder, SalesOrderLine, SalesOrderStatus
+from apps.sales.models import OrderSource, SalesOrder, SalesOrderLine, SalesOrderStatus
 
 from ..dates import calculate_growth, safe_divide, safe_percentage
 
@@ -226,23 +225,39 @@ def sales_by_warehouse(*, tenant, period):
     return results
 
 
+CHANNELS = [
+    ("website", "Website", [OrderSource.WEBSITE]),
+    ("chat", "Chat and phone", OrderSource.chat()),
+    ("pos", "Till", [OrderSource.POS]),
+    ("other", "Other and not said", [OrderSource.WALK_IN, OrderSource.OTHER, ""]),
+]
+
+
+def _channel_row(key, label, rows):
+    orders, sales = sum(r["orders"] for r in rows), sum((r["sales"] or Decimal("0") for r in rows), Decimal("0"))
+    return {
+        "key": key, "label": label, "orders": orders, "sales": sales,
+        "average_order": safe_divide(sales, orders), "cancelled": sum(r["cancelled"] for r in rows),
+    }  # fmt: skip
+
+
 def sales_by_channel(*, tenant, period):
-    """Spec section 15 — channels this system actually has today: POS
-    (a SalesOrder linked to a POSCart) and SALES (everything else,
-    i.e. placed directly through the Sales API). ECOMMERCE is a real
-    enum-shaped bucket ready for a future e-commerce phase but is never
-    populated by anything in this codebase yet — it simply never
-    appears with a nonzero count, the same "defined but unreachable"
-    posture this project uses elsewhere."""
-    orders = _base_orders(tenant, period).annotate(
-        is_pos=Exists(POSCart.objects.filter(sales_order_id=OuterRef("pk")))
-    )
-    rows = orders.values("is_pos").annotate(sales=Sum("total_amount"), orders=Count("id"))
-    result = {"pos": {"sales": Decimal("0"), "orders": 0}, "sales": {"sales": Decimal("0"), "orders": 0}}
-    for row in rows:
-        key = "pos" if row["is_pos"] else "sales"
-        result[key] = {"sales": row["sales"] or Decimal("0"), "orders": row["orders"]}
-    return result
+    """Where customers ordered (`SalesOrder.source`): four channels, and each
+    source by itself. `sales` is what customers were charged, delivery included.
+    Cancelled orders are counted beside, never in the money."""
+    orders = SalesOrder.objects.filter(tenant=tenant, order_date__gte=period.start_date, order_date__lte=period.end_date)
+    counted = Q(status__in=COUNTED_STATUSES)
+    rows = {
+        row["source"]: row
+        for row in orders.values("source").order_by("source").annotate(
+            orders=Count("id", filter=counted), sales=Sum("total_amount", filter=counted), cancelled=Count("id", filter=Q(status=SalesOrderStatus.CANCELLED))
+        )
+    }
+    labels = {**dict(OrderSource.choices), "": "Not said"}
+    return {
+        "channels": [_channel_row(key, label, [rows[s] for s in sources if s in rows]) for key, label, sources in CHANNELS],
+        "sources": sorted((_channel_row(s or "not_said", labels[s], [row]) for s, row in rows.items()), key=lambda r: -r["sales"]),
+    }
 
 
 def sales_by_payment_method(*, tenant, period):

@@ -189,7 +189,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     uploadMode === "file"
-                      ? "bg-white text-slate-900 shadow-xs"
+                      ? "bg-surface text-slate-900 "
                       : "text-slate-600 hover:text-slate-900",
                   )}
                 >
@@ -202,7 +202,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     uploadMode === "url"
-                      ? "bg-white text-slate-900 shadow-xs"
+                      ? "bg-surface text-slate-900 "
                       : "text-slate-600 hover:text-slate-900",
                   )}
                 >
@@ -256,7 +256,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                   </>
                 ) : (
                   <>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-xs ring-1 ring-slate-200">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface  ring-1 ring-slate-200">
                       <ImagePlus className="h-6 w-6 text-brand-600" />
                     </div>
                     <div>
@@ -326,7 +326,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                   <div
                     key={img.id}
                     className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-xl border bg-white transition-shadow hover:shadow-md",
+                      "group relative flex flex-col overflow-hidden rounded-xl border bg-surface transition-shadow hover:shadow-md",
                       img.is_primary ? "border-brand-500 ring-2 ring-brand-500/20" : "border-slate-200",
                     )}
                   >
@@ -339,7 +339,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                       />
 
                       {img.is_primary && (
-                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-medium text-white shadow-xs">
+                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-medium text-on-fill ">
                           <CheckCircle2 className="h-3 w-3" />
                           Primary
                         </span>
@@ -350,7 +350,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                           type="button"
                           title="View full size"
                           onClick={() => setPreviewImage(img)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900/75 text-white backdrop-blur-xs hover:bg-slate-900"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white hover:bg-black"
                         >
                           <Eye className="h-4 w-4" />
                         </button>
@@ -359,7 +359,7 @@ export function ProductImagesManager({ productId, productName, images }: Product
                             type="button"
                             title="Delete image"
                             onClick={() => setDeletingImage(img)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-danger-600/90 text-white backdrop-blur-xs hover:bg-danger-600"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-danger-600/90 text-on-fill backdrop-blur-xs hover:bg-danger-600"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

@@ -14,6 +14,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useListState } from "@/hooks/useListState";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { Category } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -23,7 +24,7 @@ export function CategoriesPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const [statusFilter, setStatusFilter] = useState<"" | "true" | "false">("");
+  const [statusFilter, setStatusFilter] = useUrlState("status");
   const [modalItem, setModalItem] = useState<Category | null | "new">(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
@@ -321,7 +322,6 @@ export function CategoriesPage() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as "" | "true" | "false");
-                list.setPage(1);
               }}
               options={[
                 { value: "true", label: "Active Only" },
@@ -394,7 +394,7 @@ export function CategoriesPage() {
 
 function SummaryTile({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+    <div className="rounded-xl border border-slate-200 bg-surface px-4 py-3 ">
       <p className="text-xs font-medium text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
       <p className="mt-0.5 text-[11px] text-slate-400">{hint}</p>

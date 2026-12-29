@@ -29,6 +29,7 @@ STATES = {
 class NepalCanMove:
     name = "Nepal Can Move"
     needs_source_branch = True
+    lists_addresses = cancels = finds = False
 
     def configured(self):
         return bool(settings.NCM_API_TOKEN)

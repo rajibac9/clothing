@@ -288,6 +288,21 @@ NCM_BASE_URL = env("NCM_BASE_URL", default="https://portal.nepalcanmove.com/api"
 NCM_API_TOKEN = env("NCM_API_TOKEN", default="")
 
 # -----------------------------------------------------------------------
+# Fonepay QR (apps.payments.providers.fonepay). Each shop has its own merchant
+# account, so its money goes straight to its own bank:
+#   FONEPAY_ACCOUNTS=KALO
+#   FONEPAY_KALO_SHOP=<the shop's id, shown to platform admins in Website settings>
+#   FONEPAY_KALO_MERCHANT_CODE / _SECRET / _USERNAME / _PASSWORD
+# -----------------------------------------------------------------------
+FONEPAY_BASE_URL = env("FONEPAY_BASE_URL", default="https://merchantapi.fonepay.com/api")
+FONEPAY_ACCOUNTS = {
+    env(f"FONEPAY_{name}_SHOP", default="").lower(): {
+        part: env(f"FONEPAY_{name}_{part.upper()}", default="") for part in ("merchant_code", "secret", "username", "password")
+    }
+    for name in env.list("FONEPAY_ACCOUNTS", default=[])
+}
+
+# -----------------------------------------------------------------------
 # Django REST Framework
 # -----------------------------------------------------------------------
 REST_FRAMEWORK = {

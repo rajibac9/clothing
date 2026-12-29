@@ -52,6 +52,14 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 // five refresh calls (and never each try to set a new cookie at once). ---
 let refreshPromise: Promise<string | null> | null = null;
 
+/** One tab at a time. Every tab holds the same cookie, and its token works
+ * once: two tabs renewing together signed one of them out. The next tab waits,
+ * and by then the browser has the new cookie. (`locks` is missing on plain
+ * http, except localhost.) */
+function inTurn<T>(ask: () => Promise<T>): Promise<T> {
+  return navigator.locks ? (navigator.locks.request("erp.refresh", ask) as Promise<T>) : ask();
+}
+
 /** Exported so AuthProvider's own mount-time bootstrap (see
  * auth/AuthContext.tsx) shares this exact singleton instead of calling
  * `/auth/token/refresh/` through a separate path -- React 19 StrictMode
@@ -59,20 +67,36 @@ let refreshPromise: Promise<string | null> | null = null;
  * racing for the same rotate-and-blacklist-on-use refresh token would
  * otherwise have a real chance of the second one losing the race
  * against the first's blacklist and forcing a spurious logout. */
+/** The server could not be asked. It says nothing about the session. */
+export class ServerUnreachable extends Error {
+  status: number;
+
+  constructor(status = 0) {
+    super(status === 429 ? "Too many tries at once. Wait a moment and try again." : "Can't reach the server. Check the internet and try again.");
+    this.name = "ServerUnreachable";
+    this.status = status;
+  }
+}
+
+/** `null`: the server refused, the session is over. Throws `ServerUnreachable`
+ * for everything else (offline, 429, 5xx): nobody is logged out for that. */
 export async function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
-    refreshPromise = axios
-      .post<{ success: boolean; data: { access: string } }>(
+    refreshPromise = inTurn(() =>
+      axios.post<{ success: boolean; data: { access: string } }>(
         `${API_BASE_URL}/auth/token/refresh/`,
         {},
-        { withCredentials: true },
-      )
+        { withCredentials: true, timeout: 30_000 },
+      ),
+    )
       .then((res) => {
         const token = res.data.data.access;
         setAccessToken(token);
         return token;
       })
-      .catch(() => {
+      .catch((error: AxiosError) => {
+        const status = error.response?.status ?? 0;
+        if (![400, 401, 403].includes(status)) throw new ServerUnreachable(status);
         setAccessToken(null);
         return null;
       })
@@ -100,7 +124,13 @@ apiClient.interceptors.response.use(
 
     if (status === 401 && original && !original._retried && !isAuthEndpoint) {
       original._retried = true;
-      const newToken = await refreshAccessToken();
+      let newToken: string | null;
+      try {
+        newToken = await refreshAccessToken();
+      } catch (unreachable) {
+        const { message, status: code } = unreachable as ServerUnreachable;
+        throw new ApiError(message, code);
+      }
       if (newToken) {
         original.headers.set("Authorization", `Bearer ${newToken}`);
         return apiClient(original);
@@ -109,7 +139,9 @@ apiClient.interceptors.response.use(
     }
 
     const data = error.response?.data;
-    const message = data?.message || error.message || "Something went wrong. Please try again.";
+    // Never axios's own words ("Network Error"). Without a sentence from the
+    // server, friendlyErrorMessage() has one for the status.
+    const message = data?.message || (error.response ? "" : new ServerUnreachable().message);
     throw new ApiError(message, status ?? 0, data?.errors ?? null);
   },
 );

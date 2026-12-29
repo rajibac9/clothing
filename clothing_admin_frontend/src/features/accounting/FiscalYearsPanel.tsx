@@ -10,12 +10,13 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function FiscalYearsPanel() {
   const queryClient = useQueryClient();
@@ -60,7 +61,7 @@ export function FiscalYearsPanel() {
         {isLoading ? (
           <TableSkeleton cols={4} />
         ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No fiscal years yet.</p>
+          <NoneYet>No fiscal years yet.</NoneYet>
         ) : (
           <div className="flex flex-col gap-3">
             {data.results.map((fy) => (
@@ -70,7 +71,7 @@ export function FiscalYearsPanel() {
                     {fy.name} {fy.is_current && <Badge status="info">Current</Badge>}
                   </p>
                   <div className="flex items-center gap-2">
-                    <Badge status={statusVariant(fy.status)}>{fy.status}</Badge>
+                    <StatusBadge value={fy.status} />
                     {fy.status !== "closed" && (
                       <Can code={PERMISSIONS.accountingAccount.view}>
                         <Button size="sm" variant="outline" onClick={() => setClosingId(fy.id)}>Close</Button>

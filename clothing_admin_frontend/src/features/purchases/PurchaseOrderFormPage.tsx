@@ -104,7 +104,7 @@ export function PurchaseOrderFormPage() {
         <CardBody className="flex flex-col gap-3">
           {lines.length > 0 && (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
+              <thead className="text-xs text-slate-400">
                 <tr>
                   <th className="py-1.5">Product</th>
                   <th className="py-1.5">Qty</th>
@@ -119,7 +119,7 @@ export function PurchaseOrderFormPage() {
                     <td className="py-1.5">{l.quantity}</td>
                     <td className="py-1.5">{l.unit_cost ? formatMoney(l.unit_cost, tenant?.currency) : "-"}</td>
                     <td className="py-1.5 text-right">
-                      <button type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-danger-600">
+                      <button aria-label="Remove" title="Remove" type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-danger-600">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </td>

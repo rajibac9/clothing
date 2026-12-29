@@ -46,3 +46,11 @@ backend deliberately doesn't expose to end users yet").
 Login → refresh → `/auth/me/` was exercised against the real dev
 backend end to end during this phase (see `API_INTEGRATION.md`'s "Bugs
 found" section for what that caught).
+
+## Several tabs
+
+Every tab holds the same refresh cookie, and its token works once. The
+tabs take turns (`navigator.locks`, in `api/client.ts`): without that, two
+tabs renewing together signed one of them out. Signing out in one tab
+closes the others. Only a refusal (400, 401, 403) ends a session; no
+internet, a restart or "too many requests" shows "Try again" instead.

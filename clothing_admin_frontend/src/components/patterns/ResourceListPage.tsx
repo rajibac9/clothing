@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { DataTable, type Column } from "@/components/tables/DataTable";
+import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useListState } from "@/hooks/useListState";
@@ -13,6 +14,8 @@ interface ResourceListPageProps<T> {
   title?: string;
   description?: string;
   queryKey: string;
+  /** Needed when a page has two lists: they share one address. */
+  name?: string;
   listFn: (params: ListParams) => Promise<PaginatedResponse<T>>;
   columns: Column<T>[];
   rowKey: (row: T) => string | number;
@@ -22,6 +25,7 @@ interface ResourceListPageProps<T> {
   headerAction?: ReactNode;
   onRowClick?: (row: T) => void;
   extraFilters?: ReactNode;
+  emptyAction?: ReactNode;
 }
 
 /**
@@ -37,6 +41,7 @@ export function ResourceListPage<T>({
   title,
   description,
   queryKey,
+  name,
   listFn,
   columns,
   rowKey,
@@ -46,10 +51,11 @@ export function ResourceListPage<T>({
   headerAction,
   onRowClick,
   extraFilters,
+  emptyAction,
 }: ResourceListPageProps<T>) {
-  const list = useListState();
+  const list = useListState("", name);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, isPlaceholderData } = useQuery({
     queryKey: [queryKey, list.params],
     queryFn: () => listFn(list.params),
     placeholderData: (prev) => prev,
@@ -64,6 +70,7 @@ export function ResourceListPage<T>({
         rows={data?.results}
         rowKey={rowKey}
         isLoading={isLoading}
+        isUpdating={isPlaceholderData}
         isError={isError}
         error={error}
         count={data?.count ?? 0}
@@ -72,11 +79,20 @@ export function ResourceListPage<T>({
         onPageChange={list.setPage}
         ordering={list.ordering}
         onSort={list.toggleOrdering}
-        emptyTitle={emptyTitle}
-        emptyDescription={emptyDescription}
+        emptyTitle={list.search ? `Nothing matches “${list.search}”` : emptyTitle}
+        emptyDescription={list.search ? undefined : emptyDescription}
+        emptyAction={
+          list.search ? (
+            <Button variant="outline" onClick={() => list.setSearch("")}>
+              Clear the search
+            </Button>
+          ) : (
+            emptyAction
+          )
+        }
         onRowClick={onRowClick}
         toolbar={
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <SearchInput value={list.search} onChange={list.setSearch} placeholder={searchPlaceholder} />
             {extraFilters}
           </div>

@@ -64,7 +64,7 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
                 className="h-7 w-7 shrink-0 rounded object-cover"
               />
             ) : (
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-white ring-1 ring-slate-200">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-surface ring-1 ring-slate-200">
                 <Package className="h-3.5 w-3.5 text-slate-400" />
               </div>
             )}
@@ -164,7 +164,7 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
                       setPendingParent(null);
                       setQuery("");
                     }}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/40"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/40"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {swatch && (
@@ -202,10 +202,10 @@ export function ProductPicker({ label = "Product / Variant", value, onChange, er
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search style name, SKU, or scan barcode..."
-          className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          className="h-10 w-full rounded-lg border border-slate-300 bg-surface pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         />
         {debounced.length >= 1 && (
-          <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+          <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-surface py-1 shadow-xl">
             {isFetching && !(data?.results?.length) ? (
               <p className="px-3 py-2 text-xs text-slate-400">Searching catalog...</p>
             ) : !data?.results?.length ? (

@@ -13,15 +13,16 @@ import { POSTerminal } from "./POSTerminal";
 export function POSPage() {
   const { user } = useAuth();
 
-  const { data: sessions, isLoading } = useQuery({ queryKey: ["pos-sessions"], queryFn: posApi.listOpenSessions });
+  const { data: sessions } = useQuery({ queryKey: ["pos-sessions"], queryFn: posApi.listOpenSessions });
 
-  if (isLoading) return <FullPageSpinner />;
+  // Not known is not "no shift": that would open a second one.
+  if (!sessions) return <FullPageSpinner />;
 
-  const mySession = sessions?.find((s) => s.cashier_email === user?.email);
+  const mySession = sessions.find((s) => s.cashier_email === user?.email);
 
   return (
     <div className="h-[calc(100vh-8rem)]">
-      {mySession ? <POSTerminal session={mySession} /> : <OpenRegisterPanel />}
+      {mySession ? <><h1 className="sr-only">Point of Sale</h1><POSTerminal session={mySession} /></> : <OpenRegisterPanel />}
     </div>
   );
 }

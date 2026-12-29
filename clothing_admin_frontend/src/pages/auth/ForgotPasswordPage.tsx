@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
+import { AuthLayout } from "./AuthLayout";
+
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -28,17 +30,17 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">Reset your password</h1>
-        <p className="mt-1 text-sm text-slate-500">We'll email you a link to reset it.</p>
-
+    <AuthLayout
+      title="Reset your password"
+      description="We'll email you a link."
+      footer={<Link to="/login" className="text-brand-600 hover:underline">Back to sign in</Link>}
+    >
         {sent ? (
           <Alert variant="success" title="Check your email">
             If an account exists for {email}, a reset link is on its way.
           </Alert>
         ) : (
-          <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
             {error && <Alert variant="danger">{error}</Alert>}
             <Input label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" loading={loading} className="w-full">
@@ -46,10 +48,6 @@ export function ForgotPasswordPage() {
             </Button>
           </form>
         )}
-        <Link to="/login" className="mt-4 block text-center text-sm text-brand-600 hover:underline">
-          Back to login
-        </Link>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

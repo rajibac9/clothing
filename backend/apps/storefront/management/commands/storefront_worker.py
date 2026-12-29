@@ -4,7 +4,7 @@ The website's background work, in one small process:
     python manage.py storefront_worker            # keeps running (use this in production)
     python manage.py storefront_worker --once     # one round, for cron or by hand
 
-It puts the stock of unconfirmed orders back on sale, tells the site which
+It asks Fonepay which QR codes were paid, puts the stock of unconfirmed orders back on sale, tells the site which
 pages changed, forgets old checkout codes, and asks the couriers where the
 parcels are. Running two is harmless.
 """
@@ -17,11 +17,12 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
 from apps.shipping.services import couriers, parcels
-from apps.storefront.services import email_codes, orders, refresh
+from apps.storefront.services import email_codes, online_pay, orders, refresh
 
 logger = logging.getLogger("erpfornepal.storefront")
 
 JOBS = (
+    ("payments arrived", online_pay.poll),
     ("holds expired", orders.expire_holds),
     ("sites refreshed", refresh.deliver),
     ("old codes forgotten", email_codes.forget_old_codes),

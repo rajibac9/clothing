@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { expenseCategoriesApi, expensePayeesApi, recurringExpensesApi } from "@/api/services/expenses";
@@ -12,13 +12,17 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate, formatMoney } from "@/utils/format";
+import { stillUsed } from "@/utils/stillUsed";
 
 export function ExpenseSettingsPage() {
-  const [tab, setTab] = useState("categories");
+  const [tab, setTab] = useUrlState("tab", "categories", "list");
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Categories & Payees" breadcrumbs={[{ label: "Expenses", to: "/app/expenses" }, { label: "Settings" }]} />
@@ -53,14 +57,14 @@ function CategoriesPanel() {
     <Card>
       <CardBody className="flex flex-col gap-3">
         <div className="flex justify-end"><Can code={PERMISSIONS.expenseCategory.create}><Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Category</Button></Can></div>
-        {isLoading ? <TableSkeleton cols={2} /> : !data?.results.length ? <p className="py-6 text-center text-sm text-slate-500">No categories yet.</p> : (
+        {isLoading ? <TableSkeleton cols={2} /> : !stillUsed(data?.results).length ? <NoneYet>No categories yet.</NoneYet> : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.results.map((c) => (
+              {stillUsed(data?.results).map((c) => (
                 <tr key={c.id}>
                   <td className="py-1.5 font-medium text-slate-900">{c.name} <span className="ml-1 text-xs text-slate-400">{c.code}</span></td>
-                  <td className="py-1.5 text-right"><Can code={PERMISSIONS.expenseCategory.delete}><button type="button" onClick={() => remove.mutate(c.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button></Can></td>
+                  <td className="py-1.5 text-right"><Can code={PERMISSIONS.expenseCategory.delete}><RemoveButton what={c.name} onRemove={() => remove.mutate(c.id)} /></Can></td>
                 </tr>
               ))}
             </tbody>
@@ -99,15 +103,15 @@ function PayeesPanel() {
     <Card>
       <CardBody className="flex flex-col gap-3">
         <div className="flex justify-end"><Can code={PERMISSIONS.expensePayee.create}><Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Payee</Button></Can></div>
-        {isLoading ? <TableSkeleton cols={3} /> : !data?.results.length ? <p className="py-6 text-center text-sm text-slate-500">No payees yet.</p> : (
+        {isLoading ? <TableSkeleton cols={3} /> : !stillUsed(data?.results).length ? <NoneYet>No payees yet.</NoneYet> : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Type</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Type</th><th className="py-1.5" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data.results.map((p) => (
+              {stillUsed(data?.results).map((p) => (
                 <tr key={p.id}>
                   <td className="py-1.5 font-medium text-slate-900">{p.name}</td>
                   <td className="py-1.5 capitalize">{p.payee_type}</td>
-                  <td className="py-1.5 text-right"><Can code={PERMISSIONS.expensePayee.delete}><button type="button" onClick={() => remove.mutate(p.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button></Can></td>
+                  <td className="py-1.5 text-right"><Can code={PERMISSIONS.expensePayee.delete}><RemoveButton what={p.name} onRemove={() => remove.mutate(p.id)} /></Can></td>
                 </tr>
               ))}
             </tbody>
@@ -145,15 +149,15 @@ function RecurringPanel() {
     onError: (err) => push({ variant: "error", title: "Couldn't generate expense", description: friendlyErrorMessage(err) }),
   });
 
-  const categoryOptions = (categories?.results ?? []).map((c) => ({ value: c.id, label: c.name }));
+  const categoryOptions = stillUsed(categories?.results).map((c) => ({ value: c.id, label: c.name }));
 
   return (
     <Card>
       <CardBody className="flex flex-col gap-3">
         <div className="flex justify-end"><Can code={PERMISSIONS.recurringExpense.create}><Button size="sm" onClick={() => setModalOpen(true)}><Plus className="h-4 w-4" /> New Template</Button></Can></div>
-        {isLoading ? <TableSkeleton cols={5} /> : !data?.results.length ? <p className="py-6 text-center text-sm text-slate-500">No recurring expense templates yet.</p> : (
+        {isLoading ? <TableSkeleton cols={5} /> : !data?.results.length ? <NoneYet>No recurring expense templates yet.</NoneYet> : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Category</th><th className="py-1.5">Amount</th><th className="py-1.5">Frequency</th><th className="py-1.5">Next Run</th><th className="py-1.5">Status</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Category</th><th className="py-1.5">Amount</th><th className="py-1.5">Frequency</th><th className="py-1.5">Next Run</th><th className="py-1.5">Status</th><th className="py-1.5" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.results.map((t) => (
                 <tr key={t.id}>

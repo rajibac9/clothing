@@ -2,17 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
 import { inventoryApi } from "@/api/services/inventory";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 /** Status shown exactly as the backend reports it (spec section 20:
  * Draft/Pending/Approved/Completed/Cancelled) -- never a client-side
@@ -61,7 +60,7 @@ export function TransferDetailPage() {
       />
 
       <div className="flex items-center gap-3">
-        <Badge status={statusVariant(transfer.status)}>{transfer.status}</Badge>
+        <StatusBadge value={transfer.status} />
         <span className="text-sm text-slate-500">
           {transfer.source_warehouse_name} &rarr; {transfer.destination_warehouse_name}
         </span>
@@ -71,7 +70,7 @@ export function TransferDetailPage() {
         <CardHeader title="Lines" />
         <CardBody>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Product</th>
                 <th className="py-1.5">Quantity</th>
@@ -93,15 +92,15 @@ export function TransferDetailPage() {
         <CardHeader title="Details" />
         <CardBody className="grid grid-cols-2 gap-4 text-sm">
           <div>
-            <p className="text-xs uppercase text-slate-400">Requested By</p>
+            <p className="text-xs text-slate-400">Requested By</p>
             <p>{transfer.requested_by_email ?? "-"}</p>
           </div>
           <div>
-            <p className="text-xs uppercase text-slate-400">Created</p>
+            <p className="text-xs text-slate-400">Created</p>
             <p>{formatDateTime(transfer.created_at)}</p>
           </div>
           <div>
-            <p className="text-xs uppercase text-slate-400">Notes</p>
+            <p className="text-xs text-slate-400">Notes</p>
             <p>{transfer.notes || "-"}</p>
           </div>
         </CardBody>

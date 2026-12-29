@@ -11,9 +11,10 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useTenant } from "@/app/providers/TenantProvider";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 /** Assigns/removes Phase 04 RBAC roles per member -- distinct from the
  * Phase 02 owner/member flag shown in the "Base Role" column, which
@@ -55,10 +56,10 @@ export function TeamPanel() {
         {isLoading ? (
           <TableSkeleton cols={4} />
         ) : !members?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No team members yet.</p>
+          <NoneYet>No team members yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Member</th><th className="py-1.5">Base Role</th><th className="py-1.5">RBAC Roles</th><th className="py-1.5">Status</th></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Member</th><th className="py-1.5">Base Role</th><th className="py-1.5">RBAC Roles</th><th className="py-1.5">Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {members.results.map((m) => (
                 <tr key={m.id}>
@@ -94,7 +95,7 @@ export function TeamPanel() {
                       </Can>
                     </div>
                   </td>
-                  <td className="py-1.5"><Badge status={statusVariant(m.status)}>{m.status}</Badge> <span className="ml-1 text-xs text-slate-400">since {formatDate(m.joined_at)}</span></td>
+                  <td className="py-1.5"><StatusBadge value={m.status} /> <span className="ml-1 text-xs text-slate-400">since {formatDate(m.joined_at)}</span></td>
                 </tr>
               ))}
             </tbody>

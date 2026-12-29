@@ -1,38 +1,165 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (Phase 26 spec section 54-55).
+ * Design tokens. Every colour in the app comes from here, as a full scale, so
+ * a class like `border-brand-200` can never silently resolve to nothing.
  *
- * Semantic status colors only -- never an arbitrary color picked per
- * page. Every feature module reuses `success`/`warning`/`danger`/`info`
- * rather than inventing its own palette.
+ * - `slate` is redefined as the app's one neutral: calmer than Tailwind's, and
+ *   dark enough at 400 for small text to pass 4.5:1.
+ * - `surface` is what cards and inputs are made of; `on-fill` is text on a
+ *   solid coloured button. Never write `bg-white` or `text-white`: they do not
+ *   follow the theme.
+ * - success / warning / danger / info mean a state, never decoration.
+ *
+ * The dark theme below changes the values only. No component knows about it.
  */
 @theme {
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-300: #93c5fd;
-  --color-brand-500: #2563eb;
-  --color-brand-600: #1d4ed8;
-  --color-brand-700: #1e40af;
+  --color-surface: #ffffff;
+  --color-on-fill: #ffffff;
+  --color-scrim: #15181b;
 
-  --color-success-50: #f0fdf4;
-  --color-success-500: #16a34a;
-  --color-success-600: #15803d;
+  --color-slate-50: #f6f7f7;
+  --color-slate-100: #eeefef;
+  --color-slate-200: #e1e3e4;
+  --color-slate-300: #cbced0;
+  --color-slate-400: #6a7076;
+  --color-slate-500: #5c6268;
+  --color-slate-600: #454a50;
+  --color-slate-700: #33373c;
+  --color-slate-800: #23272b;
+  --color-slate-900: #15181b;
 
-  --color-warning-50: #fffbeb;
-  --color-warning-500: #d97706;
-  --color-warning-600: #b45309;
+  /* Indigo dye. */
+  --color-brand-50: #eef2fb;
+  --color-brand-100: #dde5f7;
+  --color-brand-200: #c0cdef;
+  --color-brand-300: #98ace2;
+  --color-brand-400: #6c85d0;
+  --color-brand-500: #4763bb;
+  --color-brand-600: #2f4b9b;
+  --color-brand-700: #263d80;
+  --color-brand-800: #1f3266;
+  --color-brand-900: #182750;
 
-  --color-danger-50: #fef2f2;
-  --color-danger-300: #fca5a5;
-  --color-danger-500: #dc2626;
-  --color-danger-600: #b91c1c;
+  --color-success-50: #edf7f0;
+  --color-success-100: #d6ecdd;
+  --color-success-200: #b0d9bd;
+  --color-success-300: #7fbf93;
+  --color-success-400: #4fa36a;
+  --color-success-500: #2b8a4b;
+  --color-success-600: #1f6f3a;
+  --color-success-700: #185a2f;
+  --color-success-800: #134726;
 
-  --color-info-50: #eff6ff;
-  --color-info-500: #0284c7;
-  --color-info-600: #0369a1;
+  --color-warning-50: #fdf6e7;
+  --color-warning-100: #f9e8c3;
+  --color-warning-200: #f1d28e;
+  --color-warning-300: #e5b657;
+  --color-warning-400: #d0972b;
+  --color-warning-500: #b57a0c;
+  --color-warning-600: #8a5a05;
+  --color-warning-700: #6f4805;
+  --color-warning-800: #573906;
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-danger-50: #fdf1f0;
+  --color-danger-100: #fadcda;
+  --color-danger-200: #f4b9b5;
+  --color-danger-300: #ea8f89;
+  --color-danger-400: #dc655d;
+  --color-danger-500: #cf3a32;
+  --color-danger-600: #b02a23;
+  --color-danger-700: #8f211c;
+  --color-danger-800: #701b17;
+
+  --color-info-50: #edf5f9;
+  --color-info-100: #d5e8f1;
+  --color-info-200: #b3d5e5;
+  --color-info-300: #82b8d0;
+  --color-info-400: #5299b8;
+  --color-info-500: #2a7ca3;
+  --color-info-600: #1f6283;
+  --color-info-700: #184e69;
+  --color-info-800: #133d53;
+
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+
+  /* The device's own interface font: nothing to download, and it draws Nepali. */
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Noto Sans Devanagari",
+    "Nirmala UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-surface: #1b1e22;
+  --color-on-fill: #111316;
+  --color-scrim: #000000;
+
+  --color-slate-50: #131517;
+  --color-slate-100: #25292e;
+  --color-slate-200: #2f343a;
+  --color-slate-300: #454b53;
+  --color-slate-400: #949ba2;
+  --color-slate-500: #a3aab0;
+  --color-slate-600: #bbc1c6;
+  --color-slate-700: #d2d6da;
+  --color-slate-800: #e3e6e8;
+  --color-slate-900: #f2f4f5;
+
+  --color-brand-50: #202840;
+  --color-brand-100: #283355;
+  --color-brand-200: #344372;
+  --color-brand-300: #4d629f;
+  --color-brand-400: #6b84cf;
+  --color-brand-500: #8299e6;
+  --color-brand-600: #9bb0f1;
+  --color-brand-700: #b7c6f6;
+  --color-brand-800: #d0dafa;
+  --color-brand-900: #e6ecfd;
+
+  --color-success-50: #17281d;
+  --color-success-100: #1d3525;
+  --color-success-200: #285036;
+  --color-success-300: #387049;
+  --color-success-400: #479260;
+  --color-success-500: #5cb87b;
+  --color-success-600: #7fcf99;
+  --color-success-700: #a2deb5;
+  --color-success-800: #c5ecd1;
+
+  --color-warning-50: #2c2414;
+  --color-warning-100: #3b2f17;
+  --color-warning-200: #57441c;
+  --color-warning-300: #7d6124;
+  --color-warning-400: #a88230;
+  --color-warning-500: #d0a03c;
+  --color-warning-600: #e3b95e;
+  --color-warning-700: #efcf8b;
+  --color-warning-800: #f7e2b7;
+
+  --color-danger-50: #321c1b;
+  --color-danger-100: #452322;
+  --color-danger-200: #643130;
+  --color-danger-300: #8d4441;
+  --color-danger-400: #c25d58;
+  --color-danger-500: #e47972;
+  --color-danger-600: #f0958f;
+  --color-danger-700: #f6b4b0;
+  --color-danger-800: #fad2cf;
+
+  --color-info-50: #17262f;
+  --color-info-100: #1c323e;
+  --color-info-200: #27495b;
+  --color-info-300: #37667f;
+  --color-info-400: #4a87a6;
+  --color-info-500: #62a8ca;
+  --color-info-600: #87c0db;
+  --color-info-700: #abd4e7;
+  --color-info-800: #cce5f0;
 }
 
 html,
@@ -45,17 +172,119 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
-/* Visible focus states everywhere (spec section 53) -- never suppressed. */
+/* Buttons are pressable: Tailwind 4 took the pointer away. */
+button:not(:disabled),
+summary,
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Focus is always visible, never suppressed. */
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+:is(input, select, textarea):focus-visible {
+  outline-offset: -1px;
 }
-::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 9999px;
+
+/* Figures line up in every table. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+
+/* --- Lists (components/tables/DataTable.tsx) --------------------------- */
+
+.data-table :is(th, td) {
+  padding: var(--row-y, 0.625rem) 0.75rem;
+}
+.data-table :is(th, td):first-child {
+  padding-left: 1rem;
+}
+.data-table :is(th, td):last-child {
+  padding-right: 1rem;
+}
+.data-table th {
+  padding-block: 0.5rem;
+}
+:root[data-density="compact"] {
+  --row-y: 0.3125rem;
+}
+
+/* A small table written into a page: room between its columns, and on a phone
+   it slides inside its box instead of squeezing its words. */
+@layer base {
+  main table :is(th, td):not(:last-child) {
+    padding-right: 0.75rem;
+  }
+  @media (max-width: 639.98px) {
+    :has(> table:not(.data-table)) {
+      overflow-x: auto;
+    }
+    main table:not(.data-table) :is(th, td) {
+      white-space: nowrap;
+    }
+  }
+}
+
+/* On a phone a row becomes a card: the first cell is its title, the others
+   are "name: value". Same DOM, so nothing is announced twice. */
+@media (max-width: 47.99rem) {
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .data-table,
+  .data-table tbody {
+    display: block;
+  }
+  .data-table tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    position: relative;
+  }
+  .data-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 !important;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .data-table td[data-title] {
+    display: block;
+    text-align: left;
+  }
+  .data-table td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    flex: none;
+    text-align: left;
+    color: var(--color-slate-500);
+  }
+  .data-table td[data-label=""] {
+    justify-content: flex-end;
+  }
+  .data-table td:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

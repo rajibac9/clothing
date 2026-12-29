@@ -51,7 +51,7 @@ export function SalesOrderPicker({ value, onChange, error, statusIn }: SalesOrde
           className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus-visible:border-brand-500"
         />
         {debounced.length >= 2 && !!results.length && (
-          <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-surface py-1 shadow-lg">
             {results.map((o) => (
               <button
                 key={o.id}

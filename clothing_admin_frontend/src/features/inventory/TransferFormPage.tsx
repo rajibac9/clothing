@@ -102,7 +102,7 @@ export function TransferFormPage() {
                   <span>{l.product.name}</span>
                   <div className="flex items-center gap-3">
                     <span className="text-slate-500">Qty {l.quantity}</span>
-                    <button type="button" onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))} className="text-slate-400 hover:text-danger-600">
+                    <button aria-label="Remove" title="Remove" type="button" onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))} className="text-slate-400 hover:text-danger-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

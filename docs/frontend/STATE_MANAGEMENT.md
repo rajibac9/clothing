@@ -21,8 +21,8 @@ without an extra round trip).
 
 - `AuthContext` — the authenticated user + session status.
 - `TenantProvider` — the active tenant, its role/permissions, the
-  business's branches, and the currently-selected branch filter. This
-  is also where the business switcher and branch switcher read from.
+  business's branches. The business switcher reads from it. A branch is a
+  filter on the pages that have one, not a setting of the whole app.
 
 Both are plain `createContext` + a provider component, not a state
 library — there's exactly one of each per app, and neither needs

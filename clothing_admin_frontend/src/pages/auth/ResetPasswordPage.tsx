@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { friendlyErrorMessage } from "@/utils/apiError";
 
+import { AuthLayout } from "./AuthLayout";
+
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -30,15 +32,13 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">Set a new password</h1>
+    <AuthLayout title="Set a new password" footer={<Link to="/login" className="text-brand-600 hover:underline">Back to sign in</Link>}>
         {!token && (
           <Alert variant="warning" title="Missing reset token">
             This link looks incomplete. Please use the link from your email.
           </Alert>
         )}
-        <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
           {error && <Alert variant="danger">{error}</Alert>}
           <Input
             label="New password"
@@ -52,10 +52,6 @@ export function ResetPasswordPage() {
             Reset password
           </Button>
         </form>
-        <Link to="/login" className="mt-4 block text-center text-sm text-brand-600 hover:underline">
-          Back to login
-        </Link>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

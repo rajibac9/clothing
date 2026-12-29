@@ -84,3 +84,10 @@ def _on_goods_receipt_saved(sender, instance, **kwargs):
     if instance.status != "posted":
         return
     _safe_post(post_purchase_to_accounting, instance=instance)
+
+
+@receiver(post_save, sender="shipping.ShopPayout")
+def _on_courier_payout_saved(sender, instance, **kwargs):
+    from .services.posting import post_courier_payout_to_accounting
+
+    _safe_post(post_courier_payout_to_accounting, instance=instance)

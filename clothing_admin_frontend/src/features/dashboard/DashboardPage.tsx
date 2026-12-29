@@ -1,177 +1,149 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, Receipt, ShoppingCart, Wallet } from "lucide-react";
+import { format } from "date-fns";
+import { Link } from "react-router-dom";
 
 import { reportsApi } from "@/api/services/reports";
+import { useTenant } from "@/app/providers/TenantProvider";
+import { useAuth } from "@/auth/AuthContext";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { StatCard } from "@/components/ui/StatCard";
-import { useAuth } from "@/auth/AuthContext";
-import { useTenant } from "@/app/providers/TenantProvider";
-import { formatMoney, formatNumber } from "@/utils/format";
+import { PERMISSIONS } from "@/constants/permissions";
+import { useCan } from "@/permissions/useCan";
+import { flattenRecentActivity, type BusinessDashboard } from "@/types/reports";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { flattenRecentActivity } from "@/types/reports";
+import { cn } from "@/utils/cn";
+import { formatMoney, formatNumber, formatRelative } from "@/utils/format";
 
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
+import { NeedsDoing } from "./NeedsDoing";
+import { SalesOverTime } from "./SalesOverTime";
 
+/** The day at a glance: what to do first, then how the shop is doing. */
 export function DashboardPage() {
   const { user } = useAuth();
   const { tenant } = useTenant();
-
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["dashboard"],
-    queryFn: reportsApi.dashboard,
-  });
-
-  const { data: activityFeed } = useQuery({
-    queryKey: ["dashboard", "recent-activity"],
-    queryFn: reportsApi.recentActivity,
-  });
-  const activity = activityFeed ? flattenRecentActivity(activityFeed) : undefined;
-
+  const { can } = useCan();
+  const seesReports = can(PERMISSIONS.reportsDashboard.view);
   const currency = tenant?.currency ?? "NPR";
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">
-          {greeting()}, {user?.first_name || user?.email}
-        </h1>
-        <p className="text-sm text-slate-500">Here's what's happening with {tenant?.name ?? "your business"} today.</p>
-      </div>
+  const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: reportsApi.dashboard, enabled: seesReports });
 
-      {isError && (
-        <Alert variant="danger" title="Couldn't load your dashboard">
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Dashboard" description={`${format(new Date(), "EEEE, MMMM d")}${user?.first_name ? `. Hello, ${user.first_name}.` : ""}`} />
+      {error && (
+        <Alert variant="danger" title="Couldn't load the figures">
           {friendlyErrorMessage(error)}
         </Alert>
       )}
-
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28" />
-          ))}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <NeedsDoing currency={currency} />
+        {seesReports && (isLoading ? <Skeleton className="h-64" /> : data && <Figures data={data} currency={currency} />)}
+      </div>
+      {can(PERMISSIONS.reportsSales.view) && <SalesOverTime currency={currency} />}
+      {seesReports && data && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <TopProducts rows={data.top_products} currency={currency} />
+          <RecentActivity currency={currency} />
         </div>
-      ) : data ? (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Today's Sales" value={formatMoney(data.today.sales, currency)} icon={Receipt} tone="brand" />
-            <StatCard label="Today's Orders" value={formatNumber(data.today.orders)} icon={ShoppingCart} tone="success" />
-            <StatCard label="Low Stock" value={formatNumber(data.inventory.low_stock)} icon={Boxes} tone="warning" />
-            <StatCard label="Out of Stock" value={formatNumber(data.inventory.out_of_stock)} icon={AlertTriangle} tone="danger" />
-          </div>
+      )}
+    </div>
+  );
+}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card>
-              <CardHeader title="This Month" description={`${data.period.from} to ${data.period.to}`} />
-              <CardBody className="flex flex-col gap-3">
-                <Row label="Sales" value={formatMoney(data.monthly.sales, currency)} />
-                <Row label="Expenses" value={formatMoney(data.monthly.expenses, currency)} />
-                <Row
-                  label="Growth"
-                  value={`${Number(data.monthly.growth_percent) >= 0 ? "+" : ""}${data.monthly.growth_percent}%`}
-                />
-                {data.receivables_payables && (
-                  <>
-                    <Row
-                      label="Receivables"
-                      value={
-                        data.receivables_payables.outstanding_receivables !== null
-                          ? formatMoney(data.receivables_payables.outstanding_receivables, currency)
-                          : "N/A"
-                      }
-                    />
-                    <Row
-                      label="Payables"
-                      value={
-                        data.receivables_payables.outstanding_payables !== null
-                          ? formatMoney(data.receivables_payables.outstanding_payables, currency)
-                          : "N/A"
-                      }
-                    />
-                  </>
-                )}
-              </CardBody>
-            </Card>
+function Figures({ data, currency }: { data: BusinessDashboard; currency: string }) {
+  const money = (v: string | undefined) => formatMoney(v ?? "0", currency);
+  const { today, monthly, inventory, customers } = data;
+  const growth = monthly.growth_percent === null ? null : Number(monthly.growth_percent);
+  const owed = data.receivables_payables;
 
-            <Card>
-              <CardHeader title="Top Products" description="This month" />
-              <CardBody>
-                {data.top_products.length === 0 ? (
-                  <EmptyRow />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {data.top_products.map((p, i) => (
-                      <li key={i} className="flex items-center justify-between text-sm">
-                        <span className="truncate text-slate-700">{p.product_name}</span>
-                        <span className="font-medium text-slate-900">{formatMoney(p.revenue ?? "0", currency)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardBody>
-            </Card>
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200">
+      <Figure label="Sold today" value={money(today.sales)} note={`${today.orders} ${today.orders === 1 ? "order" : "orders"}`} />
+      <Figure
+        label="Sold this month"
+        value={money(monthly.sales)}
+        note={growth === null ? "Nothing last month to compare with" : `${growth >= 0 ? "+" : "−"}${Math.abs(growth)}% on last month`}
+        tone={growth === null ? undefined : growth >= 0 ? "good" : "bad"}
+      />
+      {monthly.profit !== undefined ? (
+        <Figure label="Gross profit this month" value={money(monthly.profit)} note={monthly.margin_percent ? `${Math.round(Number(monthly.margin_percent))}% of sales` : undefined} />
+      ) : (
+        <Figure label="New customers this month" value={formatNumber(customers.new)} note={`${formatNumber(customers.total)} in all`} />
+      )}
+      <Figure label="Spent this month" value={money(monthly.expenses)} note="Expenses paid" />
+      <Figure
+        label="Stock value"
+        value={money(inventory.inventory_value)}
+        note={inventory.out_of_stock ? `${formatNumber(inventory.out_of_stock)} out of stock` : "Nothing out of stock"}
+        tone={inventory.out_of_stock ? "bad" : undefined}
+      />
+      {owed && owed.outstanding_receivables !== null ? (
+        <Figure label="Customers owe you" value={money(owed.outstanding_receivables)} note={owed.outstanding_payables !== null ? `You owe ${money(owed.outstanding_payables)}` : undefined} />
+      ) : (
+        <Figure label="Customers" value={formatNumber(customers.total)} note={`${formatNumber(customers.new)} new this month`} />
+      )}
+    </dl>
+  );
+}
 
-            <Card>
-              <CardHeader title="Insights" />
-              <CardBody>
-                {data.insights.length === 0 ? (
-                  <EmptyRow text="No new insights right now." />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {data.insights.map((insight, i) => (
-                      <li key={i}>
-                        <Alert variant="info">{insight.message}</Alert>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardBody>
-            </Card>
-          </div>
+function Figure({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "good" | "bad" }) {
+  return (
+    <div className="bg-surface px-4 py-3 sm:px-5">
+      <dt className="text-[13px] text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold text-slate-900 sm:text-xl">{value}</dd>
+      {note && <dd className={cn("text-[13px]", tone === "good" ? "text-success-600" : tone === "bad" ? "text-danger-600" : "text-slate-500")}>{note}</dd>}
+    </div>
+  );
+}
 
-          <Card>
-            <CardHeader title="Recent Activity" />
-            <CardBody>
-              {!activity || activity.length === 0 ? (
-                <EmptyRow text="No recent activity yet." />
+function TopProducts({ rows, currency }: { rows: BusinessDashboard["top_products"]; currency: string }) {
+  return (
+    <Card>
+      <CardHeader title="Best sellers this month" />
+      {rows.length === 0 ? (
+        <CardBody className="text-sm text-slate-500">Nothing sold yet this month.</CardBody>
+      ) : (
+        <ol className="divide-y divide-slate-100 text-sm">
+          {rows.map((p) => (
+            <li key={p.product_id ?? p.product_name} className="flex items-baseline gap-3 px-4 py-2.5 sm:px-5">
+              <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{p.product_name}</span>
+              <span className="text-slate-500">{formatNumber(p.units_sold ?? 0)} sold</span>
+              <span className="w-28 text-right font-medium tabular-nums text-slate-900">{formatMoney(p.net_sales ?? "0", currency)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+function RecentActivity({ currency }: { currency: string }) {
+  const { data } = useQuery({ queryKey: ["dashboard", "recent-activity"], queryFn: reportsApi.recentActivity });
+  const items = data ? flattenRecentActivity(data, 6) : [];
+  return (
+    <Card>
+      <CardHeader title="Lately" />
+      {items.length === 0 ? (
+        <CardBody className="text-sm text-slate-500">Nothing has happened yet.</CardBody>
+      ) : (
+        <ul className="divide-y divide-slate-100 text-sm">
+          {items.map((item) => (
+            <li key={item.description} className="flex items-baseline gap-3 px-4 py-2.5 sm:px-5">
+              {item.to ? (
+                <Link to={item.to} className="min-w-0 flex-1 truncate font-medium text-slate-900 hover:text-brand-600 hover:underline">
+                  {item.description}
+                </Link>
               ) : (
-                <ul className="flex flex-col divide-y divide-slate-100">
-                  {activity.map((item, i) => (
-                    <li key={i} className="flex items-center justify-between py-2 text-sm">
-                      <span className="text-slate-700">{item.description}</span>
-                      {item.amount && <span className="font-medium text-slate-900">{formatMoney(item.amount, currency)}</span>}
-                    </li>
-                  ))}
-                </ul>
+                <span className="min-w-0 flex-1 truncate text-slate-700">{item.description}</span>
               )}
-            </CardBody>
-          </Card>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium text-slate-900">{value}</span>
-    </div>
-  );
-}
-
-function EmptyRow({ text = "No data yet." }: { text?: string }) {
-  return (
-    <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
-      <Wallet className="h-4 w-4" />
-      {text}
-    </div>
+              <span className="hidden text-slate-500 sm:inline">{formatRelative(item.occurred_at)}</span>
+              {item.amount && <span className="w-28 text-right tabular-nums text-slate-900">{formatMoney(item.amount, currency)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

@@ -10,12 +10,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import { formatDateTime, formatMoney, resolveMediaUrl } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "./BarcodeLabelPrintModal";
 import { ProductImagesManager } from "./ProductImagesManager";
 import { ProductVariantsTab } from "./ProductVariantsTab";
@@ -26,7 +27,7 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("variants");
+  const [tab, setTab] = useUrlState("tab", "variants", "list");
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const [printTargets, setPrintTargets] = useState<PrintableLabelTarget[] | null>(null);
 
@@ -155,7 +156,7 @@ export function ProductDetailPage() {
               type="button"
               onClick={() => setTab("images")}
               title="Manage product photos"
-              className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-xs"
+              className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 "
             >
               {product.primary_image ? (
                 <img
@@ -168,14 +169,14 @@ export function ProductDetailPage() {
                   <Package className="h-7 w-7 text-slate-400" />
                 </div>
               )}
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-900/50 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
                 <ImagePlus className="h-5 w-5 text-white" />
               </div>
             </button>
 
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge status={statusVariant(product.status)}>{product.status}</Badge>
+                <StatusBadge value={product.status} />
                 {product.has_variants ? (
                   <Badge status="info">Size × Color Matrix</Badge>
                 ) : (
@@ -224,25 +225,25 @@ export function ProductDetailPage() {
 
           <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Selling Price</p>
+              <p className="text-[11px] font-medium text-slate-400">Selling Price</p>
               <p className="mt-0.5 text-lg font-semibold text-slate-900">{formatMoney(product.selling_price)}</p>
               {discountPct !== null && (
-                <p className="text-[11px] font-medium text-amber-600">
+                <p className="text-[11px] font-medium text-warning-600">
                   {discountPct}% off {formatMoney(product.compare_at_price!)}
                 </p>
               )}
             </div>
             {product.cost_price !== undefined && (
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Cost &amp; Margin</p>
+                <p className="text-[11px] font-medium text-slate-400">Cost &amp; Margin</p>
                 <p className="mt-0.5 text-lg font-semibold text-slate-800">{formatMoney(product.cost_price)}</p>
                 {marginPct !== null && (
-                  <p className="text-[11px] font-medium text-emerald-600">{marginPct}% gross margin</p>
+                  <p className="text-[11px] font-medium text-success-600">{marginPct}% gross margin</p>
                 )}
               </div>
             )}
             <div className="col-span-2 sm:col-span-1">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Tax Mode</p>
+              <p className="text-[11px] font-medium text-slate-400">Tax Mode</p>
               <p className="mt-0.5 text-sm font-medium text-slate-800">
                 {product.tax_inclusive ? "Tax Inclusive" : "Tax Exclusive"}
               </p>
@@ -340,7 +341,7 @@ export function ProductDetailPage() {
                     key={a.attribute_code}
                     className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
                   >
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                    <dt className="text-[11px] font-medium text-slate-400">
                       {a.attribute_name}
                     </dt>
                     <dd className="mt-0.5 text-sm font-semibold text-slate-800">{String(a.value)}</dd>
@@ -377,7 +378,7 @@ export function ProductDetailPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-[11px] font-medium text-slate-400">{label}</p>
       <p className="mt-0.5 text-sm text-slate-800">{value}</p>
     </div>
   );

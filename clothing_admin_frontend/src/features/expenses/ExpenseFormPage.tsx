@@ -16,6 +16,7 @@ import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useTenant } from "@/app/providers/TenantProvider";
 import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
+import { stillUsed } from "@/utils/stillUsed";
 
 const schema = z.object({
   category_id: z.string().min(1, "Category is required."),
@@ -39,7 +40,7 @@ export function ExpenseFormPage() {
   const { push } = useToast();
   const { tenant } = useTenant();
 
-  const { data: expense, isLoading } = useQuery({ queryKey: ["expenses", id], queryFn: () => expensesApi.get(id!), enabled: isEdit });
+  const { data: expense } = useQuery({ queryKey: ["expenses", id], queryFn: () => expensesApi.get(id!), enabled: isEdit });
   const { data: categories } = useQuery({ queryKey: ["expense-categories", "options"], queryFn: () => expenseCategoriesApi.list({ page_size: 100 }) });
   const { data: payees } = useQuery({ queryKey: ["expense-payees", "options"], queryFn: () => expensePayeesApi.list({ page_size: 100 }) });
   const { data: branches } = useQuery({ queryKey: ["branches", "options"], queryFn: () => branchesApi.list({ page_size: 100 }) });
@@ -87,9 +88,10 @@ export function ExpenseFormPage() {
     },
   });
 
-  if (isEdit && isLoading) return <FullPageSpinner />;
-  const categoryOptions = (categories?.results ?? []).map((c) => ({ value: c.id, label: c.name }));
-  const payeeOptions = (payees?.results ?? []).map((p) => ({ value: p.id, label: p.name }));
+  // Never an empty form for a record that did not load: saving it would wipe the record.
+  if (isEdit && !expense) return <FullPageSpinner />;
+  const categoryOptions = stillUsed(categories?.results, expense?.category_id).map((c) => ({ value: c.id, label: c.name }));
+  const payeeOptions = stillUsed(payees?.results, expense?.payee_id).map((p) => ({ value: p.id, label: p.name }));
   const branchOptions = (branches?.results ?? []).map((b) => ({ value: b.id, label: b.name }));
   const warehouseOptions = (warehouses?.results ?? []).map((w) => ({ value: w.id, label: w.name }));
 

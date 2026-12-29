@@ -1,5 +1,7 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
+import { ChevronDown } from "lucide-react";
+
 import { cn } from "@/utils/cn";
 
 interface FieldWrapperProps {
@@ -35,7 +37,7 @@ export function FieldWrapper({ label, htmlFor, error, hint, required, children }
 }
 
 const baseInputClasses =
-  "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400";
+  "h-9 w-full rounded-lg border border-slate-300 bg-surface px-3 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:hover:border-slate-300";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -118,11 +120,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const fieldId = useFieldId(id);
     return (
       <FieldWrapper label={label} htmlFor={fieldId} error={error} hint={hint} required={required}>
+        <div className={cn("relative", className)}>
         <select
           ref={ref}
           id={fieldId}
           aria-invalid={!!error}
-          className={cn(baseInputClasses, "appearance-none", error && "border-danger-500", className)}
+          // A filter has no label: its "All statuses" says what it is.
+          aria-label={label ? undefined : (placeholder ?? options.find((o) => !o.value)?.label)}
+          className={cn(baseInputClasses, "appearance-none truncate pr-8", error && "border-danger-500")}
           {...props}
         >
           {placeholder && <option value="">{placeholder}</option>}
@@ -132,6 +137,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        </div>
       </FieldWrapper>
     );
   },

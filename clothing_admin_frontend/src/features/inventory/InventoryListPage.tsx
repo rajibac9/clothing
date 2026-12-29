@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PackagePlus, Printer, SlidersHorizontal } from "lucide-react";
+import { PackagePlus, Printer } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "@/features/products/BarcodeLabelPrintModal";
 import { useListState } from "@/hooks/useListState";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { InventoryBalance } from "@/types/inventory";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -25,11 +26,13 @@ import { formatNumber } from "@/utils/format";
 export function InventoryListPage() {
   const navigate = useNavigate();
   const list = useListState();
-  const [warehouseId, setWarehouseId] = useState("");
-  const [sizeFilter, setSizeFilter] = useState("");
-  const [colorFilter, setColorFilter] = useState("");
-  const [lowStockOnly, setLowStockOnly] = useState(false);
-  const [variantsOnly, setVariantsOnly] = useState(false);
+  const [warehouseId, setWarehouseId] = useUrlState("warehouse");
+  const [sizeFilter, setSizeFilter] = useUrlState("size");
+  const [colorFilter, setColorFilter] = useUrlState("color");
+  const [low, setLow] = useUrlState("low");
+  const lowStockOnly = low === "1";
+  const [variants, setVariants] = useUrlState("variants");
+  const variantsOnly = variants === "1";
 
   const [activeBalance, setActiveBalance] = useState<InventoryBalance | null>(null);
   const [printTarget, setPrintTarget] = useState<PrintableLabelTarget | null>(null);
@@ -57,7 +60,7 @@ export function InventoryListPage() {
   const columns: Column<InventoryBalance>[] = [
     {
       key: "product_name",
-      header: "Product / Variant",
+      header: "Product",
       render: (b) => (
         <div className="flex flex-col gap-1">
           <button
@@ -73,9 +76,10 @@ export function InventoryListPage() {
             {(b.variant_attributes ?? []).map((attr) => (
               <span
                 key={attr.attribute_code}
-                className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700"
+                title={attr.attribute_name}
+                className="rounded bg-slate-100 px-1.5 text-xs text-slate-700"
               >
-                {attr.attribute_name}: <strong>{attr.option_value}</strong>
+                {attr.option_value}
               </span>
             ))}
           </div>
@@ -87,22 +91,22 @@ export function InventoryListPage() {
       header: "Warehouse",
       render: (b) => (
         <div>
-          <p className="text-sm text-slate-800">{b.warehouse_name}</p>
-          {b.branch_name && <p className="text-xs text-slate-400">{b.branch_name}</p>}
+          <p className="whitespace-nowrap text-slate-700">{b.warehouse_name}</p>
+          {b.branch_name && <p className="whitespace-nowrap text-xs text-slate-500">{b.branch_name}</p>}
         </div>
       ),
     },
     {
       key: "on_hand_quantity",
-      header: "On Hand",
+      header: "On Hand", numeric: true,
       sortable: true,
       render: (b) => `${formatNumber(b.on_hand_quantity)} ${b.unit_code ?? ""}`,
     },
-    { key: "reserved_quantity", header: "Reserved", render: (b) => formatNumber(b.reserved_quantity) },
-    { key: "available_quantity", header: "Available", render: (b) => formatNumber(b.available_quantity) },
+    { key: "reserved_quantity", header: "Reserved", numeric: true, render: (b) => formatNumber(b.reserved_quantity) },
+    { key: "available_quantity", header: "Available", numeric: true, render: (b) => formatNumber(b.available_quantity) },
     {
       key: "reorder_level",
-      header: "Reorder Level",
+      header: "Reorder Level", numeric: true,
       sortable: true,
       render: (b) => formatNumber(b.reorder_level),
     },
@@ -120,16 +124,16 @@ export function InventoryListPage() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "", className: "text-right",
       render: (b) => (
-        <div className="flex items-center gap-1.5">
-          <Button size="sm" variant="outline" onClick={() => setActiveBalance(b)}>
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Adjust / Threshold
+        <div className="flex items-center justify-end gap-0.5">
+          <Button size="sm" variant="ghost" className="text-brand-600" onClick={() => setActiveBalance(b)}>
+            Adjust
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            title="Print barcode labels"
+            title="Print barcode labels" aria-label={`Print barcode labels of ${b.product_name}`}
             onClick={() =>
               setPrintTarget({
                 variant_id: b.variant_id,
@@ -152,8 +156,8 @@ export function InventoryListPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Inventory & Variant Stock"
-        description="Track and manage stock on hand across every warehouse, size, and color variant."
+        title="Stock Levels"
+        description="How many of each size and color, in every warehouse."
         action={
           <div className="flex items-center gap-2">
             <Can code={PERMISSIONS.inventoryTransfer.create}>
@@ -200,33 +204,33 @@ export function InventoryListPage() {
             />
             <input
               type="text"
-              placeholder="Filter Size (e.g. M, XL)"
+              placeholder="Size" aria-label="Size"
               value={sizeFilter}
               onChange={(e) => setSizeFilter(e.target.value)}
-              className="h-9 w-36 rounded-lg border border-slate-300 px-2.5 text-xs"
+              className="h-9 w-24 rounded-lg border border-slate-300 bg-surface px-2.5 text-sm placeholder:text-slate-400"
             />
             <input
               type="text"
-              placeholder="Filter Color (e.g. Black)"
+              placeholder="Color" aria-label="Color"
               value={colorFilter}
               onChange={(e) => setColorFilter(e.target.value)}
-              className="h-9 w-36 rounded-lg border border-slate-300 px-2.5 text-xs"
+              className="h-9 w-24 rounded-lg border border-slate-300 bg-surface px-2.5 text-sm placeholder:text-slate-400"
             />
-            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <label className="flex items-center gap-1.5 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={variantsOnly}
-                onChange={(e) => setVariantsOnly(e.target.checked)}
+                onChange={(e) => setVariants(e.target.checked ? "1" : "")}
               />
-              Variants only
+              With sizes only
             </label>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <label className="flex items-center gap-1.5 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={lowStockOnly}
-                onChange={(e) => setLowStockOnly(e.target.checked)}
+                onChange={(e) => setLow(e.target.checked ? "1" : "")}
               />
-              Low stock only
+              Running low
             </label>
           </div>
         }
@@ -384,7 +388,7 @@ function BalanceActionModal({
 
         {/* Low-Stock Threshold Section */}
         <Can code={PERMISSIONS.inventorySettings.manage}>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <div className="rounded-lg border border-slate-200 bg-surface p-4">
             <h4 className="mb-1 text-sm font-semibold text-slate-900">
               Variant Low-Stock Threshold ({balance.warehouse_name})
             </h4>

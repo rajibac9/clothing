@@ -6,8 +6,8 @@ import { changesOf, errorLines, toDraft, zoneCode } from "./websiteDraft";
 
 const empty: WebsiteSettings = {
   archetype: null, story: null, tokens: null, brand_name_ne: null, since: null, colophon: null, hero_piece: null, contact: null,
-  delivery: null, policy: null, locations: null, hours: null, closures: null, commerce: null, legal: null,
-  branches: [], warehouses: [], pieces: [], hidden: [], problems: [], districts: [],
+  delivery: null, payments: null, policy: null, locations: null, hours: null, closures: null, commerce: null, legal: null,
+  branches: [], warehouses: [], pieces: [], hidden: [], problems: [], districts: [], fonepay_ready: false,
 };
 const filled: WebsiteSettings = { ...empty, ...toDraft(empty), contact: { whatsapp: "9841234567", order_channel: "whatsapp" } };
 
@@ -18,6 +18,8 @@ describe("website settings draft", () => {
 
   it("sends only the section that changed", () => {
     expect(changesOf(toDraft(filled), filled)).toEqual({});
+    const paying = { ...filled, payments: { online: true, advance: "none" as const } };
+    expect(changesOf({ ...toDraft(paying), payments: { online: false, advance: "none" } }, paying)).toEqual({ payments: { online: false, advance: "none" } });
     expect(changesOf({ ...toDraft(filled), story: "a-gallery" }, filled)).toEqual({ story: "a-gallery" });
   });
 

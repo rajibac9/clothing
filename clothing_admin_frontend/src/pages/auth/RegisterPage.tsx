@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { fieldErrorsFrom, friendlyErrorMessage } from "@/utils/apiError";
 
+import { AuthLayout } from "./AuthLayout";
+
 const schema = z.object({
   first_name: z.string().min(1, "First name is required."),
   last_name: z.string().min(1, "Last name is required."),
@@ -56,27 +58,31 @@ export function RegisterPage() {
 
   if (submittedEmail) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-lg font-semibold text-slate-900">Check your email</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            We sent a verification link to <span className="font-medium text-slate-700">{submittedEmail}</span>. Verify your address, then sign in.
-          </p>
-          <Button className="mt-4 w-full" variant="outline" onClick={() => navigate("/login")}>Back to login</Button>
-        </div>
-      </div>
+      <AuthLayout
+        title="Check your email"
+        description={
+          <>
+            We sent a link to <span className="font-medium text-slate-700">{submittedEmail}</span>. Open it, then sign in.
+          </>
+        }
+      >
+        <Button className="w-full" variant="outline" onClick={() => navigate("/login")}>
+          Back to sign in
+        </Button>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-slate-900">ERPFORNEPAL</h1>
-          <p className="mt-1 text-sm text-slate-500">Create your account.</p>
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <AuthLayout
+      title="Create an account"
+      footer={
+        <>
+          Have one already? <Link to="/login" className="text-brand-600 hover:underline">Sign in</Link>
+        </>
+      }
+    >
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {serverError && <Alert variant="danger" title="Couldn't create your account">{serverError}</Alert>}
           <div className="grid grid-cols-2 gap-3">
             <Input label="First Name" required error={errors.first_name?.message} {...register("first_name")} />
@@ -86,11 +92,6 @@ export function RegisterPage() {
           <Input label="Password" type="password" autoComplete="new-password" required hint="At least 8 characters" error={errors.password?.message} {...register("password")} />
           <Button type="submit" loading={isSubmitting} className="w-full">Create Account</Button>
         </form>
-
-        <p className="mt-4 text-center text-sm text-slate-500">
-          Already have an account? <Link to="/login" className="text-brand-600 hover:underline">Sign in</Link>
-        </p>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

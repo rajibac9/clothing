@@ -63,7 +63,7 @@ def _words(answer):
     return ""
 
 
-def call(url, *, headers, body=None):
+def call(url, *, headers, body=None, method=None):
     """JSON in, JSON out. A 4xx is a clear no; a lost or broken answer is not."""
     address = urlsplit(url)
     if address.scheme != "https" and address.hostname != "127.0.0.1":  # plain http only to a fake courier on this computer
@@ -71,7 +71,7 @@ def call(url, *, headers, body=None):
     request = urllib.request.Request(
         url,
         data=None if body is None else json.dumps(body).encode(),
-        method="GET" if body is None else "POST",
+        method=method or ("GET" if body is None else "POST"),
         headers={"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; shop-backend)", **headers},
     )
     try:

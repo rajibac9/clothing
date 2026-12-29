@@ -1,206 +1,245 @@
-import {
-  Boxes,
-  FileText,
-  Package,
-  Receipt,
-  ShoppingCart,
-  Truck,
-  UserPlus,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
+import { Clock, CornerDownLeft, Loader2, Package, Receipt, Search, Truck, User, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-/** Shared between CommandPalette (the listener) and CommandPaletteHint
- * (the clickable topbar badge) so both open the SAME palette instance
- * rather than each owning a competing copy of its state. */
-export const COMMAND_PALETTE_OPEN_EVENT = "command-palette:open";
-
+import { customersApi, suppliersApi } from "@/api/services/customers";
+import { productsApi } from "@/api/services/products";
+import { purchasingApi } from "@/api/services/purchasing";
+import { salesApi } from "@/api/services/sales";
+import { ACTIONS } from "@/app/config/actions";
+import { visibleNavigation } from "@/app/config/navigation";
+import { useTenant } from "@/app/providers/TenantProvider";
+import { trapTab } from "@/components/ui/Modal";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useCan } from "@/permissions/useCan";
 import { cn } from "@/utils/cn";
 
-interface Action {
+import { COMMAND_PALETTE_OPEN_EVENT, isTyping } from "./commandPaletteEvents";
+
+/** One line that can be opened. */
+interface Entry {
   label: string;
   hint?: string;
-  icon: LucideIcon;
   to: string;
-  permission?: string;
+  icon: LucideIcon;
+}
+
+const RECENT_KEY = "erp.recent";
+const RECENT_MAX = 5;
+
+/** Kept per shop, in this browser only. */
+function readRecent(shop: string): Omit<Entry, "icon">[] {
+  try {
+    const all = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "{}");
+    return Array.isArray(all[shop]) ? all[shop] : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(shop: string, { label, hint, to }: Entry) {
+  const recent = [{ label, hint, to }, ...readRecent(shop).filter((r) => r.to !== to)].slice(0, RECENT_MAX);
+  // Only the shop that is open: a shared computer keeps no trail of the others.
+  localStorage.setItem(RECENT_KEY, JSON.stringify({ [shop]: recent }));
 }
 
 /**
- * Quick Actions (spec sections 24/54/90) -- a keyboard-first shortcut to
- * the create-flows and busiest destinations a retailer reaches for
- * dozens of times a day, so they never have to click through the
- * sidebar for "new sale" or "new product". Every entry is the exact
- * same route + permission code the sidebar/list-page button already
- * uses -- never a second, competing way to reach a page, and never
- * visible for an action the current user's own RBAC doesn't grant
- * (`useCan()` reads the same GET /tenants/current/ permission list
- * every other guard in this app reads from).
+ * The one search of the app: records, pages and things to start. It opens with
+ * Ctrl+K, "/", or the box in the top bar. Records come from the same list
+ * endpoints as the pages, so a person finds here exactly what they may see
+ * there; pages and actions they have no permission for are left out.
  */
-const ACTIONS: Action[] = [
-  { label: "New Sale", hint: "Create a sales order", icon: Receipt, to: "/app/sales/new", permission: PERMISSIONS.order.create },
-  { label: "Open POS", hint: "Point of sale terminal", icon: ShoppingCart, to: "/app/pos", permission: PERMISSIONS.posSale.create },
-  { label: "New Product", icon: Package, to: "/app/products/new", permission: PERMISSIONS.product.create },
-  { label: "New Purchase Order", icon: Truck, to: "/app/purchases/new", permission: PERMISSIONS.purchaseOrder.create },
-  { label: "New Customer", icon: UserPlus, to: "/app/customers/new", permission: PERMISSIONS.customer.create },
-  { label: "New Supplier", icon: Users, to: "/app/suppliers/new", permission: PERMISSIONS.supplier.create },
-  { label: "New Expense", icon: Wallet, to: "/app/expenses/new", permission: PERMISSIONS.expense.create },
-  { label: "Receive Stock", icon: Boxes, to: "/app/inventory/receive", permission: PERMISSIONS.inventoryStock.receive },
-  { label: "New Stock Transfer", icon: Boxes, to: "/app/inventory/transfers/new", permission: PERMISSIONS.inventoryTransfer.create },
-  { label: "New Journal Entry", icon: FileText, to: "/app/accounting/journals/new", permission: PERMISSIONS.accountingJournal.create },
-  { label: "Go to Dashboard", icon: Receipt, to: "/app/dashboard" },
-  { label: "Go to Reports", icon: FileText, to: "/app/reports", permission: PERMISSIONS.reportsDashboard.view },
-];
-
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-  const { can } = useCan();
 
-  const available = useMemo(() => ACTIONS.filter((a) => !a.permission || can(a.permission)), [can]);
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return available;
-    return available.filter((a) => a.label.toLowerCase().includes(q) || a.hint?.toLowerCase().includes(q));
-  }, [available, query]);
-
-  const openPalette = () => {
-    setQuery("");
-    setActiveIndex(0);
-    setOpen(true);
-  };
-
-  // Global Ctrl+K / Cmd+K trigger -- works from anywhere in the app
-  // shell, not just when a particular input has focus. Also listens for
-  // the same COMMAND_PALETTE_OPEN_EVENT the topbar's clickable "⌘K"
-  // hint dispatches, so mouse and keyboard both open the exact same
-  // palette instance rather than two competing implementations.
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((prev) => {
-          if (prev) return false;
-          setQuery("");
-          setActiveIndex(0);
-          return true;
-        });
+        setOpen((was) => !was);
+      } else if (e.key === "/" && !isTyping(e.target) && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        setOpen(true);
       }
-      if (e.key === "Escape") setOpen(false);
     };
-    const openHandler = () => openPalette();
-    window.addEventListener("keydown", handler);
-    window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, openHandler);
+    const onOpen = () => setOpen(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
     return () => {
-      window.removeEventListener("keydown", handler);
-      window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, openHandler);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- openPalette is stable in intent (always resets+opens); re-subscribing on every render would be wasteful for a plain window listener.
   }, []);
 
-  // Focusing the input is a real synchronize-with-the-DOM effect (it
-  // can't be derived at render time) -- everything else the palette
-  // resets on open happens directly at the point something sets `open`
-  // to true instead (openPalette / the Ctrl+K handler above).
-  useEffect(() => {
-    if (open) window.setTimeout(() => inputRef.current?.focus(), 0);
-  }, [open]);
+  return open ? <Palette onClose={() => setOpen(false)} /> : null;
+}
 
-  const onQueryChange = (value: string) => {
-    setQuery(value);
-    setActiveIndex(0);
+/** What matches at the start of a word comes before what matches inside one. */
+function matching(entries: Entry[], text: string): Entry[] {
+  const rank = ({ label, hint }: Entry) => {
+    const name = label.toLowerCase();
+    if (name.startsWith(text)) return 0;
+    if (name.includes(` ${text}`)) return 1;
+    return name.includes(text) || hint?.toLowerCase().includes(text) ? 2 : 3;
   };
+  return entries.filter((e) => rank(e) < 3).sort((a, b) => rank(a) - rank(b));
+}
 
-  const runAction = (action: Action) => {
-    setOpen(false);
-    navigate(action.to);
+function useRecords(text: string) {
+  const { can } = useCan();
+  const lists = [
+    { title: "Orders", icon: Receipt, may: PERMISSIONS.order.view, find: async (p: Page) => (await salesApi.list(p)).results.map((o) => ({ label: o.order_number, hint: o.customer_name_snapshot || "Walk-in", to: `/app/sales/${o.id}` })) },
+    { title: "Products", icon: Package, may: PERMISSIONS.product.view, find: async (p: Page) => (await productsApi.list(p)).results.map((r) => ({ label: r.name, hint: r.sku, to: `/app/products/${r.id}` })) },
+    { title: "Customers", icon: User, may: PERMISSIONS.customer.view, find: async (p: Page) => (await customersApi.list(p)).results.map((c) => ({ label: c.display_name, hint: c.phone || c.email, to: `/app/customers/${c.id}` })) },
+    { title: "Suppliers", icon: Users, may: PERMISSIONS.supplier.view, find: async (p: Page) => (await suppliersApi.list(p)).results.map((s) => ({ label: s.name, hint: s.code, to: `/app/suppliers/${s.id}` })) },
+    { title: "Purchase orders", icon: Truck, may: PERMISSIONS.purchaseOrder.view, find: async (p: Page) => (await purchasingApi.list(p)).results.map((o) => ({ label: o.po_number, hint: o.supplier_name, to: `/app/purchases/${o.id}` })) },
+  ];
+  const enabled = text.length >= 2;
+  const results = useQueries({
+    queries: lists.map((list) => ({
+      queryKey: ["global-search", list.title, text],
+      queryFn: () => list.find({ search: text, page_size: 5 }),
+      enabled: enabled && can(list.may),
+    })),
+  });
+  return {
+    groups: lists.map(({ title, icon }, i) => ({ title, entries: (results[i].data ?? []).map((r): Entry => ({ ...r, icon })) })),
+    loading: enabled && results.some((r) => r.isFetching && !r.data),
+    failed: enabled && results.some((r) => r.isError),
+  };
+}
+type Page = { search: string; page_size: number };
+
+function Palette({ onClose }: { onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { can, canAny } = useCan();
+  const { role, tenant } = useTenant();
+  const shop = tenant?.id ?? "";
+
+  const text = query.trim().toLowerCase();
+  const settled = useDebouncedValue(text, 250);
+  const records = useRecords(settled);
+
+  const actions = useMemo(() => ACTIONS.filter((a) => can(a.permission)).map(({ label, icon, to }): Entry => ({ label, icon, to })), [can]);
+  const pages = useMemo(
+    () =>
+      visibleNavigation({ can, canAny }, role === "superadmin").flatMap((s): Entry[] =>
+        s.items ? s.items.map((i) => ({ label: i.label, hint: s.label, to: i.to, icon: s.icon })) : [{ label: s.label, to: s.to!, icon: s.icon }],
+      ),
+    [can, canAny, role],
+  );
+  const recent = useMemo(() => readRecent(shop).map((r): Entry => ({ ...r, icon: Clock })), [shop]);
+
+  const groups = (
+    text
+      ? [
+          { title: "Start", entries: matching(actions, text).slice(0, 4) },
+          { title: "Pages", entries: matching(pages, text).slice(0, 5) },
+          ...(settled === text ? records.groups : []),
+        ]
+      : [
+          { title: "Recent", entries: recent },
+          { title: "Start", entries: actions },
+          { title: "Pages", entries: pages },
+        ]
+  ).filter((g) => g.entries.length > 0);
+  const flat = groups.flatMap((g) => g.entries);
+  const chosen = Math.min(at, flat.length - 1);
+  const waiting = text.length >= 2 && (settled !== text || records.loading);
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.querySelector("input")?.focus();
+    return () => {
+      if (before?.isConnected) before.focus();
+    };
+  }, []);
+  useEffect(() => {
+    box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [chosen]);
+
+  const go = (entry: Entry) => {
+    remember(shop, entry);
+    onClose();
+    navigate(entry.to);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
+    if (e.key === "Escape") onClose();
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setActiveIndex((i) => Math.min(i + 1, filtered.length - 1));
-    } else if (e.key === "ArrowUp") {
+      if (flat.length) setAt((chosen + (e.key === "ArrowDown" ? 1 : -1) + flat.length) % flat.length);
+    } else if (e.key === "Enter" && flat[chosen]) {
       e.preventDefault();
-      setActiveIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter" && filtered[activeIndex]) {
-      e.preventDefault();
-      runAction(filtered[activeIndex]);
-    }
+      go(flat[chosen]);
+    } else trapTab(e, box.current);
   };
 
-  if (!open) return null;
-
+  let row = -1;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-24">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} aria-hidden />
-      <div role="dialog" aria-modal="true" aria-label="Quick actions" className="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl">
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="Type a command or search..."
-          className="w-full border-b border-slate-100 px-4 py-3 text-sm outline-none placeholder:text-slate-400"
-        />
-        <div className="max-h-80 overflow-y-auto py-1.5">
-          {filtered.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-slate-400">No matching actions.</p>
-          ) : (
-            filtered.map((action, i) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={() => runAction(action)}
-                  onMouseEnter={() => setActiveIndex(i)}
-                  className={cn(
-                    "flex w-full items-center gap-3 px-4 py-2 text-left text-sm",
-                    i === activeIndex ? "bg-brand-50 text-brand-700" : "text-slate-700",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span className="flex-1">{action.label}</span>
-                  {action.hint && <span className="text-xs text-slate-400">{action.hint}</span>}
-                </button>
-              );
-            })
-          )}
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:pt-[12vh]" onKeyDown={onKeyDown}>
+      <div className="absolute inset-0 bg-scrim/45" onClick={onClose} aria-hidden />
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Search" className="relative flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-slate-200 px-4">
+          {waiting ? <Loader2 className="h-4.5 w-4.5 shrink-0 animate-spin text-slate-400" /> : <Search className="h-4.5 w-4.5 shrink-0 text-slate-400" />}
+          <input
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-results"
+            aria-activedescendant={flat.length ? `palette-${chosen}` : undefined}
+            aria-label="Search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setAt(0);
+            }}
+            placeholder="Type a command or search…"
+            className="h-12 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:outline-none"
+          />
+          <button type="button" onClick={onClose} className="rounded border border-slate-200 px-1.5 text-[11px] text-slate-500 hover:bg-slate-100">
+            Esc
+          </button>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2 text-xs text-slate-400">
-          <span>↑↓ to navigate, ↵ to select</span>
-          <span>Esc to close</span>
+        <div id="palette-results" role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          {groups.map((group) => (
+            <div key={group.title} role="group" aria-label={group.title} className="mb-1">
+              <p aria-hidden className="px-2.5 pt-1.5 pb-1 text-xs text-slate-500">
+                {group.title}
+              </p>
+              {group.entries.map((entry) => {
+                row += 1;
+                const mine = row;
+                const Icon = entry.icon;
+                return (
+                  <div
+                    key={`${entry.to}-${entry.label}`}
+                    id={`palette-${mine}`}
+                    role="option"
+                    aria-selected={mine === chosen}
+                    onClick={() => go(entry)}
+                    onMouseMove={() => mine !== chosen && setAt(mine)}
+                    className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm", mine === chosen ? "bg-brand-50 text-brand-800" : "text-slate-700")}
+                  >
+                    <Icon className={cn("h-4 w-4 shrink-0", mine === chosen ? "text-brand-600" : "text-slate-400")} strokeWidth={1.75} />
+                    <span className="truncate">{entry.label}</span>
+                    {entry.hint && <span className="ml-auto truncate pl-3 text-xs text-slate-500">{entry.hint}</span>}
+                    {mine === chosen && !entry.hint && <CornerDownLeft className="ml-auto h-3.5 w-3.5 text-brand-600" />}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
+        <p role="status" className="empty:hidden px-4 pb-6 text-center text-sm text-slate-500">
+          {text && !flat.length ? (waiting ? "Looking…" : `Nothing matches “${query.trim()}”.`) : records.failed ? "Some results could not be loaded." : ""}
+        </p>
       </div>
     </div>
-  );
-}
-
-/** The small "⌘K" affordance shown in the topbar -- discoverable
- * (spec section 24: "do not make shortcuts hard to discover") without
- * cluttering the header with a second search-shaped input. Clicking it
- * dispatches COMMAND_PALETTE_OPEN_EVENT so mouse users get the exact
- * same palette the keyboard shortcut opens, never a second instance. */
-export function CommandPaletteHint() {
-  const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
-  return (
-    <button
-      type="button"
-      onClick={() => window.dispatchEvent(new Event(COMMAND_PALETTE_OPEN_EVENT))}
-      aria-label="Open quick actions"
-      title="Quick actions"
-      className="hidden select-none items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 hover:bg-slate-100 md:inline-flex"
-    >
-      {isMac ? "⌘" : "Ctrl"}K
-    </button>
   );
 }

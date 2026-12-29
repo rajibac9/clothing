@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star, Trash2 } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -13,13 +13,17 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import type { EmergencyContactInput, EmployeeAddressInput, EmployeeCompensationInput, EmployeeDocumentInput } from "@/types/employees";
+import { stillUsed } from "@/utils/stillUsed";
 
 function availableActions(status: string) {
   return {
@@ -34,7 +38,7 @@ export function EmployeeDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("details");
+  const [tab, setTab] = useUrlState("tab", "details", "list");
   const [suspendConfirm, setSuspendConfirm] = useState(false);
   const [endModal, setEndModal] = useState<"terminate" | "resign" | "retire" | null>(null);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
@@ -108,8 +112,8 @@ export function EmployeeDetailPage() {
         title={employee.display_name || employee.full_name}
         breadcrumbs={[{ label: "Employees", to: "/app/employees" }, { label: employee.display_name || employee.full_name }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(employee.employment_status)}>{employee.employment_status.replace(/_/g, " ")}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={employee.employment_status} />
             <Can code={PERMISSIONS.employee.update}>
               <Button variant="outline" onClick={() => navigate(`/app/employees/${employee.id}/edit`)}>Edit</Button>
             </Can>
@@ -166,16 +170,16 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader title="Addresses" action={<Can code={PERMISSIONS.employeeAddress.create}><Button size="sm" onClick={() => setAddressModalOpen(true)}><Plus className="h-4 w-4" /> Add Address</Button></Can>} />
           <CardBody>
-            {!employee.addresses?.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No addresses added yet.</p>
+            {!stillUsed(employee.addresses).length ? (
+              <NoneYet>No addresses added yet.</NoneYet>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {employee.addresses.map((a) => (
+                {stillUsed(employee.addresses).map((a) => (
                   <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                     <div className="flex items-start justify-between">
                       <p className="font-medium text-slate-900">{a.label || a.address_type} {a.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</p>
                       <Can code={PERMISSIONS.employeeAddress.delete}>
-                        <button type="button" onClick={() => removeAddress.mutate(a.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                        <RemoveButton what={`the address ${a.label || a.address_type}`} onRemove={() => removeAddress.mutate(a.id)} />
                       </Can>
                     </div>
                     <p className="text-slate-600">{[a.address_line_1, a.address_line_2, a.city, a.state_province, a.postal_code, a.country].filter(Boolean).join(", ") || "-"}</p>
@@ -191,20 +195,20 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader title="Emergency Contacts" action={<Can code={PERMISSIONS.emergencyContact.create}><Button size="sm" onClick={() => setContactModalOpen(true)}><Plus className="h-4 w-4" /> Add Contact</Button></Can>} />
           <CardBody>
-            {!employee.emergency_contacts?.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No emergency contacts added yet.</p>
+            {!stillUsed(employee.emergency_contacts).length ? (
+              <NoneYet>No emergency contacts added yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Relationship</th><th className="py-1.5">Phone</th><th className="py-1.5" /></tr></thead>
+                <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Name</th><th className="py-1.5">Relationship</th><th className="py-1.5">Phone</th><th className="py-1.5" /></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {employee.emergency_contacts.map((c) => (
+                  {stillUsed(employee.emergency_contacts).map((c) => (
                     <tr key={c.id}>
                       <td className="py-1.5">{c.name} {c.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</td>
                       <td className="py-1.5">{c.relationship || "-"}</td>
                       <td className="py-1.5">{c.phone || "-"}</td>
                       <td className="py-1.5 text-right">
                         <Can code={PERMISSIONS.emergencyContact.delete}>
-                          <button type="button" onClick={() => removeContact.mutate(c.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                          <RemoveButton what={c.name} onRemove={() => removeContact.mutate(c.id)} />
                         </Can>
                       </td>
                     </tr>
@@ -221,10 +225,10 @@ export function EmployeeDetailPage() {
           <CardHeader title="Documents" action={<Can code={PERMISSIONS.employeeDocument.upload}><Button size="sm" onClick={() => setDocumentModalOpen(true)}><Plus className="h-4 w-4" /> Add Document</Button></Can>} />
           <CardBody>
             {!employee.documents?.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No documents uploaded yet.</p>
+              <NoneYet>No documents uploaded yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Title</th><th className="py-1.5">Type</th><th className="py-1.5">Expires</th><th className="py-1.5" /></tr></thead>
+                <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Title</th><th className="py-1.5">Type</th><th className="py-1.5">Expires</th><th className="py-1.5" /></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {employee.documents.map((d) => (
                     <tr key={d.id}>
@@ -233,7 +237,7 @@ export function EmployeeDetailPage() {
                       <td className="py-1.5">{d.expiry_date ? formatDate(d.expiry_date) : "-"}</td>
                       <td className="py-1.5 text-right">
                         <Can code={PERMISSIONS.employeeDocument.delete}>
-                          <button type="button" onClick={() => removeDocument.mutate(d.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                          <RemoveButton what={d.title || d.file_name || "this document"} onRemove={() => removeDocument.mutate(d.id)} />
                         </Can>
                       </td>
                     </tr>
@@ -251,10 +255,10 @@ export function EmployeeDetailPage() {
             <CardHeader title="Compensation History" description="A new profile supersedes the previous one -- history is never edited or deleted." action={<Can code={PERMISSIONS.employeeCompensation.create}><Button size="sm" onClick={() => setCompensationModalOpen(true)}><Plus className="h-4 w-4" /> New Profile</Button></Can>} />
             <CardBody>
               {!compensation?.results.length ? (
-                <p className="py-6 text-center text-sm text-slate-500">No compensation profile on record.</p>
+                <NoneYet>No compensation profile on record.</NoneYet>
               ) : (
                 <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Base Salary</th><th className="py-1.5">Effective From</th><th className="py-1.5">Effective To</th><th className="py-1.5">Active</th></tr></thead>
+                  <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Base Salary</th><th className="py-1.5">Effective From</th><th className="py-1.5">Effective To</th><th className="py-1.5">Active</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {compensation.results.map((c) => (
                       <tr key={c.id}>
@@ -427,7 +431,7 @@ function AddCompensationModal({ employeeId, onClose, onAdded }: { employeeId: st
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

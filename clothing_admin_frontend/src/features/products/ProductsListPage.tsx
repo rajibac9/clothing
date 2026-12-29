@@ -1,22 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { Grid3X3, Layers, Package, Pencil, Plus, Printer, RotateCcw } from "lucide-react";
+import { Layers, Package, Pencil, Plus, Printer, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { brandsApi, categoriesApi, productsApi } from "@/api/services/products";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DataTable, type Column } from "@/components/tables/DataTable";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PERMISSIONS } from "@/constants/permissions";
 import { BarcodeLabelPrintModal, type PrintableLabelTarget } from "@/features/products/BarcodeLabelPrintModal";
 import { useListState } from "@/hooks/useListState";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { Product } from "@/types/products";
 import { formatMoney, resolveMediaUrl } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 function computeMarginPercent(cost?: string, selling?: string): number | null {
   const c = Number(cost);
@@ -28,9 +28,9 @@ function computeMarginPercent(cost?: string, selling?: string): number | null {
 export function ProductsListPage() {
   const navigate = useNavigate();
   const list = useListState("name");
-  const [categoryId, setCategoryId] = useState("");
-  const [brandId, setBrandId] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [categoryId, setCategoryId] = useUrlState("category");
+  const [brandId, setBrandId] = useUrlState("brand");
+  const [statusFilter, setStatusFilter] = useUrlState("status");
   const [printProduct, setPrintProduct] = useState<{
     productId: string;
     targets: PrintableLabelTarget[];
@@ -77,7 +77,6 @@ export function ProductsListPage() {
     setCategoryId("");
     setBrandId("");
     setStatusFilter("");
-    list.setPage(1);
   };
 
   const handlePrintProduct = async (e: React.MouseEvent, p: Product) => {
@@ -132,15 +131,10 @@ export function ProductsListPage() {
     }
   };
 
-  const rows = data?.results ?? [];
-  const activeOnPage = rows.filter((p) => p.status === "active").length;
-  const matrixOnPage = rows.filter((p) => p.has_variants).length;
-  const draftOrInactiveOnPage = rows.filter((p) => p.status !== "active").length;
-
   const columns: Column<Product>[] = [
     {
       key: "name",
-      header: "Style / Product",
+      header: "Product",
       sortable: true,
       render: (p) => (
         <div className="flex items-center gap-3">
@@ -176,34 +170,34 @@ export function ProductsListPage() {
     },
     {
       key: "category_id",
-      header: "Category / Brand",
+      header: "Category",
       render: (p) => {
         const catName = p.category_id ? categoryMap.get(p.category_id) : undefined;
         const brandName = p.brand_id ? brandMap.get(p.brand_id) : undefined;
         return (
-          <div className="text-xs">
-            <p className="font-medium text-slate-800">{catName || "Uncategorized"}</p>
-            <p className="text-slate-400">{brandName || "No brand"}</p>
+          <div>
+            <p className="text-slate-700">{catName || "Uncategorized"}</p>
+            {brandName && <p className="text-xs text-slate-500">{brandName}</p>}
           </div>
         );
       },
     },
     {
       key: "selling_price",
-      header: "Price & Margin",
+      header: "Price", numeric: true,
       sortable: true,
       render: (p) => {
         const margin = computeMarginPercent(p.cost_price, p.selling_price);
         return (
           <div>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline justify-end gap-1.5">
               <span className="font-semibold text-slate-900">{formatMoney(p.selling_price)}</span>
               {p.compare_at_price && Number(p.compare_at_price) > Number(p.selling_price) && (
                 <span className="text-xs text-slate-400 line-through">{formatMoney(p.compare_at_price)}</span>
               )}
             </div>
             {margin !== null && (
-              <p className="text-[11px] font-medium text-emerald-600">{margin}% margin</p>
+              <p className="text-[11px] font-medium text-success-600">{margin}% margin</p>
             )}
           </div>
         );
@@ -211,35 +205,30 @@ export function ProductsListPage() {
     },
     {
       key: "has_variants",
-      header: "Sizing & Variants",
+      header: "Comes in",
       render: (p) =>
         p.has_variants ? (
-          <Badge status="info">Size × Color Matrix</Badge>
+          "Sizes and colors"
         ) : (
-          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-            Single SKU
-          </span>
+          "One size"
         ),
     },
     {
       key: "status",
       header: "Status",
-      render: (p) => <Badge status={statusVariant(p.status)}>{p.status}</Badge>,
+      render: (p) => <StatusBadge value={p.status} />,
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "",
       className: "text-right",
       render: (p) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/app/products/${p.id}`)}>
-            <Grid3X3 className="h-3.5 w-3.5" /> Matrix
-          </Button>
           <Can code={PERMISSIONS.product.update}>
             <Button
               size="sm"
               variant="ghost"
-              title="Edit product"
+              title="Edit" aria-label={`Edit ${p.name}`}
               onClick={() => navigate(`/app/products/${p.id}/edit`)}
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -248,7 +237,7 @@ export function ProductsListPage() {
           <Button
             size="sm"
             variant="ghost"
-            title="Print barcode hangtags"
+            title="Print barcode tags" aria-label={`Print barcode tags of ${p.name}`}
             onClick={(e) => void handlePrintProduct(e, p)}
           >
             <Printer className="h-3.5 w-3.5" />
@@ -261,13 +250,13 @@ export function ProductsListPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Clothing Catalog"
-        description="Manage styles, Size × Color variant matrices, pricing margins, lookbook photos, and barcode hangtags."
+        title="Products"
+        description="Every style you sell, with its sizes, colors, prices and photos."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Can code={PERMISSIONS.attribute.view}>
               <Button variant="outline" onClick={() => navigate("/app/products/attributes")}>
-                <Layers className="h-4 w-4" /> Size &amp; Color Setup
+                <Layers className="h-4 w-4" /> Sizes &amp; Colors
               </Button>
             </Can>
             <Can code={PERMISSIONS.product.create}>
@@ -278,13 +267,6 @@ export function ProductsListPage() {
           </div>
         }
       />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Total Styles" value={data?.count ?? 0} hint="Matching current filters" />
-        <KpiCard label="Active (This Page)" value={activeOnPage} hint="Available in POS & Sales" accent="text-emerald-600" />
-        <KpiCard label="Size × Color Matrix" value={matrixOnPage} hint="Multi-variant clothing styles" accent="text-brand-600" />
-        <KpiCard label="Draft / Inactive" value={draftOrInactiveOnPage} hint="Hidden from checkout" accent="text-slate-600" />
-      </div>
 
       <DataTable
         columns={columns}
@@ -300,7 +282,7 @@ export function ProductsListPage() {
         ordering={list.ordering}
         onSort={list.toggleOrdering}
         onRowClick={(p) => navigate(`/app/products/${p.id}`)}
-        emptyTitle={hasActiveFilters ? "No styles match your filters" : "No clothing styles yet"}
+        emptyTitle={hasActiveFilters ? "No product matches these filters" : "No products yet"}
         emptyDescription={
           hasActiveFilters
             ? "Try clearing or adjusting your search, category, brand, or status filter."
@@ -331,7 +313,6 @@ export function ProductsListPage() {
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
-                list.setPage(1);
               }}
               options={(categories?.results ?? []).map((c) => ({ value: c.id, label: c.name }))}
             />
@@ -340,7 +321,6 @@ export function ProductsListPage() {
               value={brandId}
               onChange={(e) => {
                 setBrandId(e.target.value);
-                list.setPage(1);
               }}
               options={(brands?.results ?? []).map((b) => ({ value: b.id, label: b.name }))}
             />
@@ -349,7 +329,6 @@ export function ProductsListPage() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
-                list.setPage(1);
               }}
               options={[
                 { value: "active", label: "Active" },
@@ -375,26 +354,6 @@ export function ProductsListPage() {
           targets={printProduct.targets}
         />
       )}
-    </div>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  hint,
-  accent = "text-slate-900",
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  accent?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${accent}`}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-slate-400">{hint}</p>
     </div>
   );
 }

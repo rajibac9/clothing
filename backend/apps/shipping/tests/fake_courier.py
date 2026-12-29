@@ -17,6 +17,7 @@ PND_BRANCHES = [
     {"name": "KALUWAPUR", "branch_name": "Kaluwapur", "district": "Kanchanpur", "municipality": "", "area": [], "status": "Inactive"},
     {"name": "INDIA", "branch_name": "India", "district": "", "municipality": "", "area": [], "status": "Active"},
 ]
+PND_ADDRESSES = ["Jhamsikhel", "Kalo Dhaago, Jhamsikhel Road", "Patan", "Patan"]  # theirs repeats some too
 NCM_BRANCHES = [
     {"pk": 1, "name": "TINKUNE", "district_name": "Kathmandu", "areas_covered": "Baluwatar, Baneshwor"},
     {"pk": 2, "name": "POKHARA", "district_name": "Kaski", "areas_covered": "Lakeside"},
@@ -24,13 +25,13 @@ NCM_BRANCHES = [
 
 
 class FakeCourier(ThreadingHTTPServer):
-    """`answer` replaces the next answers: a (status, body) pair, or "silence"."""
+    """`answer` replaces the next answers: a (status, body) pair, "silence", or "lost": done, but the answer never arrives."""
 
     daemon_threads = True
 
     def __init__(self, port=0, first=1):
         self.first = first
-        self.calls, self.orders, self.answer = [], {}, None
+        self.calls, self.orders, self.references, self.answer = [], {}, {}, None
         super().__init__(("127.0.0.1", port), Handler)
 
     def start(self):
@@ -50,13 +51,23 @@ class FakeCourier(ThreadingHTTPServer):
         if path.endswith("create_order"):
             order_id = f"PND-{len(self.orders) + self.first}"
             self.orders[order_id] = "Open"
+            self.references[body["vendorTrackingNumber"]] = order_id
             link = f"https://pickndropnepal.com/track/{order_id}"
             return 200, {"data": {"status": "success", "data": {"orderID": order_id, "tracking_url": link, "delivery_charge": 100, "status": "Open"}}}
         if path.endswith("get_order_details"):
-            status = self.orders.get(query["order_id"][0])
-            if status is None:
-                return 200, {"message": {"status": "error", "message": "Order not found"}}
-            return 200, {"message": {"status": "success", "data": [{"status": status}]}}
+            order_id = self.references.get(query["order_id"][0], query["order_id"][0])
+            if order_id not in self.orders:
+                return 200, {"message": {"status": "error", "message": "No order details found for the given vendor."}}
+            reference = next((r for r, i in self.references.items() if i == order_id), "")
+            row = {"order_name": order_id, "reference_id": reference, "status": self.orders[order_id], "delivery_amount": "100"}
+            return 200, {"message": {"status": "success", "data": [row]}}
+        if path.endswith("cancel_order"):
+            if self.orders.get(body["orderID"]) != "Open":
+                return 200, {"message": {"status": "error", "message": "Only open orders can be canceled."}}
+            self.orders[body["orderID"]] = "Cancelled"
+            return 200, {"message": {"status": "success", "message": "Order canceled successfully.", "data": body["orderID"]}}
+        if path.endswith("business_address"):
+            return 200, {"message": {"status": "success", "data": {"vendor_name": "Platform", "addresses": PND_ADDRESSES}}}
         if path.endswith("pickup_notification"):
             return 200, {"data": {"status": "success", "message": "Notified"}}
         if path.endswith("/v2/branches"):
@@ -85,12 +96,14 @@ class Handler(BaseHTTPRequestHandler):
             self.server.answer = body.get("answer")
             return self._send(200, {})
         self.server.calls.append((parts.path, body))
-        if self.server.answer == "silence":
+        if self.server.answer == "lost":
+            self.server.reply(parts.path, parse_qs(parts.query), body)
+        if self.server.answer in ("silence", "lost"):
             self.close_connection = True
             return self.connection.close()
         self._send(*(self.server.answer or self.server.reply(parts.path, parse_qs(parts.query), body)))
 
-    do_GET = do_POST = _handle
+    do_GET = do_POST = do_PUT = _handle
 
     def _send(self, status, body):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode()

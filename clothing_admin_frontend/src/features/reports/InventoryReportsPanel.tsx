@@ -119,14 +119,14 @@ export function InventoryReportsPanel() {
           placeholder="Size (e.g. M, XL)"
           value={sizeFilter}
           onChange={(e) => setSizeFilter(e.target.value)}
-          className="h-10 w-32 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
+          className="h-10 w-32 rounded-lg border border-slate-300 bg-surface px-2.5 text-xs"
         />
         <input
           type="text"
           placeholder="Color (e.g. Black)"
           value={colorFilter}
           onChange={(e) => setColorFilter(e.target.value)}
-          className="h-10 w-32 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
+          className="h-10 w-32 rounded-lg border border-slate-300 bg-surface px-2.5 text-xs"
         />
         {sub === "variants" && (
           <div className="w-40">

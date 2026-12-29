@@ -89,7 +89,7 @@ export function ReturnFormPage() {
           <CardHeader title="Lines to Return" description="Enter a quantity and reason for each product being returned." />
           <CardBody>
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
+              <thead className="text-xs text-slate-400">
                 <tr>
                   <th className="py-1.5">Product</th>
                   <th className="py-1.5">Sold Qty</th>

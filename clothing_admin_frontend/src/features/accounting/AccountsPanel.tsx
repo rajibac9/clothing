@@ -10,6 +10,7 @@ import { Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -58,10 +59,10 @@ export function AccountsPanel() {
         {isLoading ? (
           <TableSkeleton cols={5} />
         ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No accounts yet.</p>
+          <NoneYet>No accounts yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr><th className="py-1.5">Code</th><th className="py-1.5">Name</th><th className="py-1.5">Type</th><th className="py-1.5">Parent</th><th className="py-1.5">Status</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

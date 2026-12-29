@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { branchesApi } from "@/api/services/org";
 import { tenantsApi } from "@/api/services/tenants";
-import { setCurrentBranchId, setCurrentTenantId } from "@/api/tenantStore";
+import { setCurrentTenantId } from "@/api/tenantStore";
 import { useAuth } from "@/auth/AuthContext";
 import type { Branch } from "@/types/org";
 import type { Tenant, TenantContextResponse } from "@/types/auth";
@@ -17,10 +17,10 @@ interface TenantContextValue {
   role: string | null;
   roles: string[];
   permissions: string[];
-  branch: Branch | null;
   branches: Branch[];
   switchTenant: (tenantId: string) => void;
-  switchBranch: (branchId: string | null) => void;
+  /** After `error`. */
+  retry: () => void;
   refresh: () => Promise<void>;
 }
 
@@ -28,7 +28,7 @@ const TenantContext = createContext<TenantContextValue | null>(null);
 
 /**
  * Owns tenant selection, the RBAC bootstrap (role + permission codes),
- * and the branch filter -- everything downstream (sidebar, routes,
+ * and the list of branches -- everything downstream (sidebar, routes,
  * dashboard, every feature module) reads from here rather than calling
  * `/tenants/current/` itself. Never the source of authorization: this
  * only shapes what the UI shows. Every real read/write still goes
@@ -42,7 +42,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [context, setContext] = useState<TenantContextResponse | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [branchId, setBranchId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<TenantContextValue["status"]>("loading");
 
   const loadForTenant = useCallback(async (tenantId: string, opened = false) => {
@@ -68,7 +68,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     if (authStatus !== "authenticated") return;
     (async () => {
       setStatus("loading");
-      const mine = await tenantsApi.listMine().catch(() => []);
+      // Not being able to ask is not the same as having no shop.
+      const mine = await tenantsApi.listMine().catch(() => null);
+      if (!mine) {
+        setStatus("error");
+        return;
+      }
       setTenants(mine);
       if (mine.length === 0) {
         setStatus("none");
@@ -79,21 +84,19 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       const last = remembered && (mine.find((t) => t.id === remembered) ?? (await tenantsApi.get(remembered).catch(() => null)));
       await loadForTenant((last || mine[0]).id, true);
     })();
-  }, [authStatus, loadForTenant]);
+  }, [authStatus, loadForTenant, attempt]);
 
   const switchTenant = useCallback(
     (tenantId: string) => {
-      setBranchId(null);
-      setCurrentBranchId(null);
       setStatus("loading");
       void loadForTenant(tenantId, true);
     },
     [loadForTenant],
   );
 
-  const switchBranch = useCallback((id: string | null) => {
-    setBranchId(id);
-    setCurrentBranchId(id);
+  const retry = useCallback(() => {
+    setStatus("loading");
+    setAttempt((n) => n + 1);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -108,13 +111,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       role: context?.role ?? null,
       roles: context?.roles ?? [],
       permissions: context?.permissions ?? [],
-      branch: branches.find((b) => b.id === branchId) ?? null,
       branches,
       switchTenant,
-      switchBranch,
+      retry,
       refresh,
     }),
-    [status, tenants, context, branches, branchId, switchTenant, switchBranch, refresh],
+    [status, tenants, context, branches, switchTenant, retry, refresh],
   );
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;

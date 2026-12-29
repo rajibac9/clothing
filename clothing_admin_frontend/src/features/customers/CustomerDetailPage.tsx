@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star, Trash2 } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { customerAddressesApi, customersApi } from "@/api/services/customers";
 import { loyaltyApi } from "@/api/services/loyalty";
 import { salesApi } from "@/api/services/sales";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -15,20 +14,24 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDate, formatMoney, formatNumber } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import type { CustomerAddressInput } from "@/types/customers";
+import { stillUsed } from "@/utils/stillUsed";
 
 export function CustomerDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("details");
+  const [tab, setTab] = useUrlState("tab", "details", "list");
   const [lifecycleAction, setLifecycleAction] = useState<"deactivate" | "suspend" | "archive" | null>(null);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
 
@@ -82,8 +85,8 @@ export function CustomerDetailPage() {
         title={customer.display_name}
         breadcrumbs={[{ label: "Customers", to: "/app/customers" }, { label: customer.display_name }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(customer.status)}>{customer.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={customer.status} />
             <Can code={PERMISSIONS.customer.update}>
               <Button variant="outline" onClick={() => navigate(`/app/customers/${customer.id}/edit`)}>Edit</Button>
             </Can>
@@ -134,16 +137,16 @@ export function CustomerDetailPage() {
         <Card>
           <CardHeader title="Addresses" action={<Can code={PERMISSIONS.customerAddress.create}><Button size="sm" onClick={() => setAddressModalOpen(true)}><Plus className="h-4 w-4" /> Add Address</Button></Can>} />
           <CardBody>
-            {!addresses?.results.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No addresses added yet.</p>
+            {!stillUsed(addresses?.results).length ? (
+              <NoneYet>No addresses added yet.</NoneYet>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {addresses.results.map((a) => (
+                {stillUsed(addresses?.results).map((a) => (
                   <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                     <div className="flex items-start justify-between">
                       <p className="font-medium text-slate-900">{a.label || a.address_type} {a.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</p>
                       <Can code={PERMISSIONS.customerAddress.delete}>
-                        <button type="button" onClick={() => removeAddress.mutate(a.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                        <RemoveButton what={`the address ${a.label || a.address_type}`} onRemove={() => removeAddress.mutate(a.id)} />
                       </Can>
                     </div>
                     <p className="text-slate-600">{[a.recipient_name, a.address_line_1, a.address_line_2, a.city, a.state_province, a.postal_code, a.country].filter(Boolean).join(", ") || "-"}</p>
@@ -161,10 +164,10 @@ export function CustomerDetailPage() {
           <CardHeader title="Order History" />
           <CardBody>
             {!orders?.results.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No orders placed yet.</p>
+              <NoneYet>No orders placed yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Order #</th>
                     <th className="py-1.5">Total</th>
@@ -177,7 +180,7 @@ export function CustomerDetailPage() {
                     <tr key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/app/sales/${o.id}`)}>
                       <td className="py-1.5 font-medium text-slate-900">{o.order_number}</td>
                       <td className="py-1.5">{formatMoney(o.total_amount, o.currency)}</td>
-                      <td className="py-1.5"><Badge status={statusVariant(o.status)}>{o.status.replace(/_/g, " ")}</Badge></td>
+                      <td className="py-1.5"><StatusBadge value={o.status} /></td>
                       <td className="py-1.5">{formatDate(o.order_date)}</td>
                     </tr>
                   ))}
@@ -262,7 +265,7 @@ function AddAddressModal({ customerId, onClose, onAdded }: { customerId: string;
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

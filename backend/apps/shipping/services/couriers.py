@@ -78,6 +78,16 @@ def branches(code):
     return rows.all()
 
 
+def addresses(code):
+    """Where this courier may be asked to collect, in their own words."""
+    if not courier_for(code).lists_addresses:
+        return []
+    try:
+        return courier_for(code).addresses()
+    except (CourierRefused, CourierUnsure) as exc:
+        raise ApplicationError(str(exc)) from None
+
+
 @transaction.atomic
 def ask_pickup(sender):
     """A rider really comes, so a second press within the hour is refused."""

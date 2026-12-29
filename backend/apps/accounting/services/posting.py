@@ -56,13 +56,14 @@ from common.exceptions.exceptions import ApplicationError
 from apps.businesses.models import BusinessProfile
 from apps.payments.models import PaymentMethodType, TransactionStatus, TransactionType
 
-from ..models import AccountMappingType, JournalSourceType
+from ..models import AccountingAccountMapping, AccountMappingType, JournalSourceType
 from .journal import create_journal_entry, post_journal_entry
 from .mappings import get_mapped_account
 
 logger = logging.getLogger("erpfornepal.accounting")
 
 FOUR_PLACES = Decimal("0.0001")
+COURIER_METHOD = "COURIER"  # the payment method apps.shipping records riders' cash with
 
 
 def _round(value):
@@ -76,10 +77,18 @@ def _resolve_business(tenant):
     return business
 
 
-def _cash_or_bank_mapping(payment_method):
+def _cash_or_bank_mapping(payment_method, tenant=None):
+    if payment_method is not None and payment_method.code == COURIER_METHOD and _uses_courier_cash(tenant):
+        return AccountMappingType.COURIER_CASH
     if payment_method is not None and payment_method.method_type == PaymentMethodType.CASH:
         return AccountMappingType.CASH
     return AccountMappingType.BANK
+
+
+def _uses_courier_cash(tenant):
+    """Money the courier or the platform still holds has an account of its own
+    only where the shop's accountant made one."""
+    return AccountingAccountMapping.objects.filter(tenant=tenant, mapping_type=AccountMappingType.COURIER_CASH, is_active=True).exists()
 
 
 def _existing_entry(business, source_type, source_id):
@@ -139,6 +148,10 @@ def post_sale_to_accounting(sales_fulfillment):
         raise ApplicationError("This fulfillment has no revenue amount to post.")
 
     sales_order = sales_fulfillment.sales_order
+    # Delivery, header discount and other charges are in what the customer pays,
+    # so they are in what the customer owes: each fulfillment carries its share.
+    if sales_order.subtotal > 0:
+        revenue_total += _round((sales_order.total_amount - sales_order.subtotal) * revenue_total / sales_order.subtotal)
     ar_account = get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.ACCOUNTS_RECEIVABLE)
     revenue_account = get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.SALES_REVENUE)
 
@@ -172,7 +185,7 @@ def post_payment_to_accounting(payment_transaction):
         return existing
 
     sales_order = payment_transaction.payment.sales_order
-    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(payment_transaction.payment_method))
+    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(payment_transaction.payment_method, tenant))
     ar_account = get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.ACCOUNTS_RECEIVABLE)
 
     lines = [
@@ -204,7 +217,7 @@ def post_refund_to_accounting(payment_transaction):
         return existing
 
     sales_order = payment_transaction.payment.sales_order
-    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(payment_transaction.payment_method))
+    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(payment_transaction.payment_method, tenant))
     ar_account = get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.ACCOUNTS_RECEIVABLE)
 
     lines = [
@@ -239,7 +252,7 @@ def post_expense_to_accounting(expense):
         return existing
 
     expense_account = get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.EXPENSE_DEFAULT)
-    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(expense.payment_method))
+    cash_or_bank = get_mapped_account(tenant=tenant, mapping_type=_cash_or_bank_mapping(expense.payment_method, tenant))
 
     lines = [
         {"account": expense_account, "debit": expense.total_amount, "branch": expense.branch, "warehouse": expense.warehouse, "supplier": expense.supplier, "description": expense.expense_number},
@@ -352,5 +365,29 @@ def post_return_to_accounting(sales_return):
     entry = create_journal_entry(
         tenant=tenant, business=business, entry_date=entry_date, description=f"Return {sales_return.return_number}",
         reference=sales_order.order_number, source_type=JournalSourceType.RETURN, source_id=source_id, lines=lines,
+    )
+    return post_journal_entry(journal_entry=entry)
+
+
+@transaction.atomic
+def post_courier_payout_to_accounting(payout):
+    """Dr Bank / Cr Cash With the Courier, once the platform has passed the money
+    on. Without that account the money was already booked as bank."""
+    tenant = payout.tenant
+    if not _uses_courier_cash(tenant):
+        return None
+    business = _resolve_business(tenant)
+    source_id = f"courier-payout-{payout.pk}"
+    existing = _existing_entry(business, JournalSourceType.OTHER, source_id)
+    if existing is not None:
+        return existing
+    words = f"Courier cash paid out {payout.reference}"
+    lines = [
+        {"account": get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.BANK), "debit": payout.amount, "description": words},
+        {"account": get_mapped_account(tenant=tenant, mapping_type=AccountMappingType.COURIER_CASH), "credit": payout.amount, "description": words},
+    ]
+    entry = create_journal_entry(
+        tenant=tenant, business=business, entry_date=payout.paid_on, description=words, reference=payout.reference[:100],
+        source_type=JournalSourceType.OTHER, source_id=source_id, lines=lines,
     )
     return post_journal_entry(journal_entry=entry)

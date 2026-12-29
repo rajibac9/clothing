@@ -20,10 +20,12 @@ export const shipmentsApi = {
   async send(body: NewShipment): Promise<Shipment> {
     return (await apiClient.post<SuccessEnvelope<Shipment>>("/shipments/", body, { timeout: 60_000 })).data.data;
   },
+  /** Asks where it is. One we are unsure of is looked for by our reference. */
   check: (id: string) => act(id, "check"),
   handOver: (id: string) => act(id, "hand-over"),
   /** After a lost answer: the number found at the courier, or "" when it isn't there. */
   settle: (id: string, courier_order_id: string) => act(id, "settle", { courier_order_id }),
+  /** Cancels it with the courier when the parcel says `cancels`, else records that staff did. */
   cancelled: (id: string) => act(id, "cancelled"),
 };
 
@@ -33,6 +35,10 @@ export const couriersApi = {
   },
   async branches(code: CourierCode): Promise<CourierBranch[]> {
     return (await apiClient.get<SuccessEnvelope<{ branches: CourierBranch[] }>>(`/couriers/${code}/branches/`, { timeout: 60_000 })).data.data.branches;
+  },
+  /** Where they can collect. Platform admins only: it lists every shop's. */
+  async addresses(code: CourierCode): Promise<string[]> {
+    return (await apiClient.get<SuccessEnvelope<{ addresses: string[] }>>(`/couriers/${code}/addresses/`, { timeout: 60_000 })).data.data.addresses;
   },
   async update(code: CourierCode, changes: Partial<Pick<ShopCourier, "is_active" | "pickup_address" | "source_branch">>): Promise<ShopCourier> {
     return (await apiClient.patch<SuccessEnvelope<ShopCourier>>(`/couriers/${code}/`, changes)).data.data;

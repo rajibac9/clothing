@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { websiteApi } from "@/api/services/website";
+import { useTenant } from "@/app/providers/TenantProvider";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
@@ -63,6 +64,8 @@ export function WebsiteSettingsPage() {
 function WebsiteForm({ saved }: { saved: WebsiteSettings }) {
   const queryClient = useQueryClient();
   const { push } = useToast();
+  const { tenant, role } = useTenant();
+  const isPlatformAdmin = role === "superadmin";
   const canEdit = useCan().can(PERMISSIONS.setting.update);
   const [draft, setDraft] = useState<WebsiteDraft>(() => toDraft(saved));
   const set = <K extends keyof WebsiteDraft>(key: K, value: WebsiteDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -258,7 +261,7 @@ function WebsiteForm({ saved }: { saved: WebsiteSettings }) {
         })}
       </Section>
 
-      <Section title="Delivery" description="Fees include VAT. Shoppers pay cash on delivery only where you allow it; eSewa is coming soon.">
+      <Section title="Delivery" description="Fees include VAT. Shoppers pay cash on delivery only where you allow it.">
         <Select
           label="The website sells from"
           className="sm:max-w-sm"
@@ -303,6 +306,35 @@ function WebsiteForm({ saved }: { saved: WebsiteSettings }) {
             </Button>
           </div>
         )}
+      </Section>
+
+      <Section title="Payment by QR" description="Shoppers scan one Fonepay code with nearly any bank app. The money goes straight to your own merchant account.">
+        {!saved.fonepay_ready && (
+          <Alert variant="info" title="This shop has no Fonepay merchant account here yet">
+            Ask your bank for a Fonepay merchant account with dynamic QR. The platform admin then puts its keys on the server
+            {isPlatformAdmin && tenant ? (
+              <>
+                {" "}
+                for shop <code className="select-all break-all font-mono">{tenant.id}</code>
+              </>
+            ) : null}
+            .
+          </Alert>
+        )}
+        <Switch
+          label="Shoppers can pay by QR"
+          description="An order is held for 15 minutes and counts once it is paid."
+          checked={draft.payments.online}
+          disabled={!saved.fonepay_ready && !draft.payments.online}
+          onChange={(online) => set("payments", { online, advance: online ? draft.payments.advance : "none" })}
+        />
+        <Switch
+          label="Ask for the delivery fee first on cash orders"
+          description="They pay the fee by QR when they order, and the rider collects the rest."
+          checked={draft.payments.advance === "delivery"}
+          disabled={!draft.payments.online}
+          onChange={(on) => set("payments", { ...draft.payments, advance: on ? "delivery" : "none" })}
+        />
       </Section>
 
       <Section title="Products on the website" description="Open a product and use its Website tab to show or hide it.">
@@ -352,7 +384,7 @@ function Districts({ chosen, free, onChange }: { chosen: string[]; free: string[
           {d} <X className="h-3.5 w-3.5 text-slate-500" aria-hidden />
         </button>
       ))}
-      <select aria-label="Add a district" className="h-9 rounded-lg border border-slate-300 bg-white px-2" value="" onChange={(e) => onChange([...chosen, e.target.value])}>
+      <select aria-label="Add a district" className="h-9 rounded-lg border border-slate-300 bg-surface px-2" value="" onChange={(e) => onChange([...chosen, e.target.value])}>
         <option value="" disabled>
           Add a district
         </option>

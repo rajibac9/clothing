@@ -36,7 +36,7 @@ from common.validators import CURRENCY_CODE_VALIDATOR
 
 from apps.tenants.models import TenantOwnedModel
 
-from .choices import SalesOrderStatus
+from .choices import OrderSource, SalesOrderStatus
 
 
 class SalesOrder(TenantOwnedModel):
@@ -63,6 +63,11 @@ class SalesOrder(TenantOwnedModel):
 
     order_number = models.CharField(max_length=32, editable=False, help_text="Server-generated (see services/numbering.py).")
     status = models.CharField(max_length=20, choices=SalesOrderStatus.choices, default=SalesOrderStatus.DRAFT, db_index=True)
+
+    source = models.CharField(
+        max_length=12, choices=OrderSource.choices, blank=True, default="", db_index=True, help_text="Where the customer ordered; empty when nobody said."
+    )
+    request_key = models.UUIDField(null=True, blank=True, editable=False, help_text="Made by the form. Sending it twice gives one order.")
 
     order_date = models.DateField()
     currency = models.CharField(max_length=3, validators=[CURRENCY_CODE_VALIDATOR])
@@ -117,6 +122,7 @@ class SalesOrder(TenantOwnedModel):
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(fields=["tenant", "order_number"], name="unique_so_number_per_tenant"),
+            models.UniqueConstraint(fields=["tenant", "request_key"], name="unique_so_request_key_per_tenant"),
         ]
         indexes = [
             models.Index(fields=["tenant", "status"]),

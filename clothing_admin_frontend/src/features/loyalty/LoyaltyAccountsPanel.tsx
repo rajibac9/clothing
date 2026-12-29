@@ -2,18 +2,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { loyaltyAccountsApi } from "@/api/services/loyalty";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatNumber } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import type { LoyaltyAccount } from "@/types/loyalty";
 
 export function LoyaltyAccountsPanel() {
@@ -44,10 +44,10 @@ export function LoyaltyAccountsPanel() {
         {isLoading ? (
           <TableSkeleton cols={6} />
         ) : !data?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No loyalty accounts yet. Enroll a customer from their profile.</p>
+          <NoneYet>No loyalty accounts yet. Enroll a customer from their profile.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Customer</th>
                 <th className="py-1.5">Program</th>
@@ -64,7 +64,7 @@ export function LoyaltyAccountsPanel() {
                   <td className="py-1.5">{a.program_name}</td>
                   <td className="py-1.5">{a.current_tier_name ?? "-"}</td>
                   <td className="py-1.5">{formatNumber(a.points_balance)}</td>
-                  <td className="py-1.5"><Badge status={statusVariant(a.status)}>{a.status}</Badge></td>
+                  <td className="py-1.5"><StatusBadge value={a.status} /></td>
                   <td className="py-1.5 text-right">
                     <div className="flex justify-end gap-3 text-xs font-medium">
                       <button type="button" onClick={() => setLedgerAccount(a)} className="text-brand-600 hover:underline">History</button>
@@ -92,10 +92,10 @@ export function LoyaltyAccountsPanel() {
 
       <Modal open={!!ledgerAccount} onClose={() => setLedgerAccount(null)} title={`Points History — ${ledgerAccount?.customer_name ?? ""}`} size="lg">
         {!transactions?.results.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">No transactions recorded yet.</p>
+          <NoneYet>No transactions recorded yet.</NoneYet>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Type</th>
                 <th className="py-1.5">Points</th>

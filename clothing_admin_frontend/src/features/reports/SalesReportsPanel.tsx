@@ -118,6 +118,7 @@ export function SalesReportsPanel() {
           </div>
           <div className="w-40">
             <Select
+              aria-label="Sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               options={[
@@ -215,15 +216,19 @@ export function SalesReportsPanel() {
           {sub === "brand" && <ReportTable data={byBrand.data} isLoading={byBrand.isLoading} error={byBrand.error} />}
           {sub === "branch" && <ReportTable data={byBranch.data} isLoading={byBranch.isLoading} error={byBranch.error} />}
           {sub === "channel" && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <p className="mb-2 text-sm font-semibold text-slate-700">POS</p>
-                <ReportStatGrid data={byChannel.data?.pos} isLoading={byChannel.isLoading} error={byChannel.error} />
-              </div>
-              <div>
-                <p className="mb-2 text-sm font-semibold text-slate-700">Sales (direct)</p>
-                <ReportStatGrid data={byChannel.data?.sales} isLoading={byChannel.isLoading} error={byChannel.error} />
-              </div>
+            <div className="flex flex-col gap-6">
+              {(["channels", "sources"] as const).map((which) => (
+                <div key={which}>
+                  <p className="mb-2 text-sm font-semibold text-slate-700">{which === "channels" ? "Website, chat and till" : "Each one by itself"}</p>
+                  <ReportTable
+                    data={byChannel.data?.[which].map((row) => ({ ordered_on: row.label, orders: row.orders, sales: row.sales, average_order: row.average_order, cancelled: row.cancelled }))}
+                    isLoading={byChannel.isLoading}
+                    error={byChannel.error}
+                    emptyTitle="No orders in this period"
+                  />
+                </div>
+              ))}
+              <p className="text-xs text-slate-500">Sales are what customers were charged, delivery included. Cancelled orders are counted, but their money is not.</p>
             </div>
           )}
           {sub === "payment-method" && <ReportTable data={byPaymentMethod.data} isLoading={byPaymentMethod.isLoading} error={byPaymentMethod.error} />}

@@ -64,6 +64,7 @@ from common.exceptions.exceptions import ApplicationError
 
 from apps.payments.resolvers import resolve_payment_method_for_tender_type
 from apps.payments.services import get_or_create_payment, process_payment
+from apps.sales.models import OrderSource
 from apps.sales.services import confirm_sales_order, create_sales_fulfillment, create_sales_order, post_sales_fulfillment
 
 from ..models import POSCart, POSCartStatus, POSSession, POSSessionStatus
@@ -111,6 +112,7 @@ def checkout_pos_cart(*, cart, actor, tenders=None, coupon_code=None):
         created_by=actor,
         currency=tenant.currency,
         customer_reference=str(cart.public_id),
+        source=OrderSource.POS,
         lines=lines,
     )
     if coupon_code:

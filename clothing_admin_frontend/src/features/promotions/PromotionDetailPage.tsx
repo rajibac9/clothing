@@ -11,12 +11,14 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 function availableActions(storedStatus: string) {
   return {
@@ -30,7 +32,7 @@ export function PromotionDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("details");
+  const [tab, setTab] = useUrlState("tab", "details", "list");
   const [couponModalOpen, setCouponModalOpen] = useState(false);
 
   const { data: promotion, isLoading } = useQuery({ queryKey: ["promotions", id], queryFn: () => promotionsApi.get(id!) });
@@ -67,8 +69,8 @@ export function PromotionDetailPage() {
         title={promotion.name}
         breadcrumbs={[{ label: "Promotions", to: "/app/promotions" }, { label: promotion.name }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(promotion.status)}>{promotion.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={promotion.status} />
             {actions.canActivate && <Can code={PERMISSIONS.promotion.activate}><Button loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.activate)}>Activate</Button></Can>}
             {actions.canPause && <Can code={PERMISSIONS.promotion.pause}><Button variant="outline" loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.pause)}>Pause</Button></Can>}
             {actions.canArchive && <Can code={PERMISSIONS.promotion.archive}><Button variant="danger" loading={transition.isPending} onClick={() => transition.mutate(promotionsApi.archive)}>Archive</Button></Can>}
@@ -101,10 +103,10 @@ export function PromotionDetailPage() {
           <CardHeader title="Coupon Codes" action={<Can code={PERMISSIONS.coupon.create}><Button size="sm" onClick={() => setCouponModalOpen(true)}>Add Coupon</Button></Can>} />
           <CardBody>
             {!coupons?.results.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No coupon codes for this promotion yet.</p>
+              <NoneYet>No coupon codes for this promotion yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Code</th>
                     <th className="py-1.5">Usage</th>
@@ -146,7 +148,7 @@ export function PromotionDetailPage() {
               <p className="py-6 text-center text-sm text-slate-500">Not used on any order yet.</p>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Order</th>
                     <th className="py-1.5">Discount</th>
@@ -219,7 +221,7 @@ function AddCouponModal({ promotionId, onClose, onAdded }: { promotionId: string
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

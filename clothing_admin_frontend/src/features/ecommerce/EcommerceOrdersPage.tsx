@@ -16,12 +16,15 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { ShipmentPanel } from "@/features/shipping/ShipmentPanel";
 import { PARCEL } from "@/features/shipping/shipping";
+import { useOrderCounts } from "@/hooks/useOrderCounts";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { OnlineOrder, OnlineOrderStage } from "@/types/website";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatDateTime, formatMoney, formatRelative } from "@/utils/format";
 
 const STAGES: Record<OnlineOrderStage, { label: string; status: BadgeStatus }> = {
+  unpaid: { label: "Not paid yet", status: "neutral" },
   received: { label: "Call to confirm", status: "warning" },
   accepted: { label: "Confirmed", status: "info" },
   sent: { label: "Sent", status: "success" },
@@ -38,6 +41,8 @@ function StageBadge({ order: o }: { order: OnlineOrder }) {
 const EMPTY: Record<string, { title: string; description?: string }> = {
   waiting: { title: "Nobody is waiting", description: "New orders from the website appear here." },
   send: { title: "Nothing to send", description: "Orders you confirmed appear here until the rider has them." },
+  unpaid: { title: "Nobody is paying right now", description: "Orders waiting for a QR payment stay here for a few minutes, then go away by themselves." },
+  back: { title: "No money to send back", description: "Orders that were cancelled after the shopper paid appear here until the refund is recorded." },
   all: { title: "No website orders yet" },
 };
 
@@ -47,16 +52,19 @@ const EMPTY: Record<string, { title: string; description?: string }> = {
  * and an order nobody accepts in time gives it back by itself.
  */
 export function EcommerceOrdersPage() {
-  const [tab, setTab] = useState("waiting");
+  const [tab, setTab] = useUrlState("tab", "waiting", "list");
   const [open, setOpen] = useState<OnlineOrder | null>(null);
+  const counts = useOrderCounts();
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Website Orders" description="Call the shopper, confirm, then send it with a courier." />
       <Tabs
         items={[
-          { key: "waiting", label: "Waiting for a call" },
-          { key: "send", label: "To send" },
+          { key: "waiting", label: "Waiting for a call", count: counts.waiting },
+          { key: "send", label: "To send", count: counts.to_send },
+          { key: "unpaid", label: "Not paid yet" },
+          { key: "back", label: "Money to send back", count: counts.to_return || undefined },
           { key: "all", label: "All" },
         ]}
         active={tab}
@@ -65,7 +73,7 @@ export function EcommerceOrdersPage() {
       <ResourceListPage<OnlineOrder>
         key={tab}
         queryKey={`online-orders-${tab}`}
-        listFn={(params) => onlineOrdersApi.list({ ...params, waiting: tab === "waiting" ? "true" : undefined, to_send: tab === "send" ? "true" : undefined })}
+        listFn={(params) => onlineOrdersApi.list({ ...params, waiting: tab === "waiting" ? "true" : undefined, to_send: tab === "send" ? "true" : undefined, unpaid: tab === "unpaid" ? "true" : undefined, to_return: tab === "back" ? "true" : undefined })}
         rowKey={(o) => o.id}
         onRowClick={setOpen}
         searchPlaceholder="Name, phone, email or order number"
@@ -76,12 +84,12 @@ export function EcommerceOrdersPage() {
           { key: "customer_name", header: "Shopper", render: (o) => o.customer_name },
           { key: "phone", header: "Phone", render: (o) => o.phone },
           { key: "zone_label", header: "Goes to", render: (o) => [o.shipping_address.area, o.shipping_address.district].filter(Boolean).join(", ") || o.zone_label },
-          { key: "total_amount", header: "Total", render: (o) => formatMoney(o.total_amount) },
+          { key: "total_amount", header: "Total", numeric: true, render: (o) => formatMoney(o.total_amount) },
           { key: "stage", header: "Status", render: (o) => <StageBadge order={o} /> },
           {
             key: "created_at",
             header: tab === "waiting" ? "Held until" : "Ordered",
-            render: (o) => (tab === "waiting" ? formatRelative(o.hold_expires_at) : formatDateTime(o.created_at)),
+            render: (o) => (tab !== "waiting" ? formatDateTime(o.created_at) : Number(o.paid_so_far) > 0 ? "Paid: until you decide" : formatRelative(o.hold_expires_at)),
           },
         ]}
       />
@@ -117,6 +125,7 @@ function OrderModal({ order, onClose, onChange }: { order: OnlineOrder; onClose:
   const a = order.shipping_address;
   const place = [a.tole, a.area, a.ward ? `Ward ${a.ward}` : null, a.municipality, a.district, a.province].filter(Boolean).join(", ");
   const waiting = order.stage === "received";
+  const kept = Number(order.paid_so_far);
 
   return (
     <>
@@ -128,7 +137,7 @@ function OrderModal({ order, onClose, onChange }: { order: OnlineOrder; onClose:
         size="lg"
         footer={
           <>
-            {(waiting || order.stage === "accepted") && (
+            {(waiting || order.stage === "accepted" || order.stage === "unpaid") && (
               <Can code={PERMISSIONS.order.cancel}>
                 <Button variant="outline" disabled={Boolean(order.parcel)} title={order.parcel ? "A courier has it: cancel the parcel first" : undefined} onClick={() => setDeclining(true)}>
                   Cancel order
@@ -155,7 +164,20 @@ function OrderModal({ order, onClose, onChange }: { order: OnlineOrder; onClose:
           {waiting && (
             <Alert variant="warning" title="Call before you confirm">
               {order.payment_method === "advance" && "This area pays before delivery: tell the shopper how to pay. "}
-              The phone number is not checked. The pieces are kept until {formatDateTime(order.hold_expires_at)}, then go back on sale.
+              The phone number is not checked.{" "}
+              {kept > 0
+                ? `They paid ${formatMoney(kept)}, so the pieces stay theirs until you confirm or cancel.`
+                : `The pieces are kept until ${formatDateTime(order.hold_expires_at)}, then go back on sale.`}
+            </Alert>
+          )}
+          {order.stage === "unpaid" && (
+            <Alert variant="info" title="They are paying now">
+              {formatMoney(order.pay_now)} by QR. If it doesn't arrive by {formatDateTime(order.hold_expires_at)}, the order goes away and the pieces go back on sale.
+            </Alert>
+          )}
+          {Number(order.to_return) > 0 && (
+            <Alert variant="danger" title={`Send ${formatMoney(order.to_return)} back`}>
+              The order was cancelled after they paid. Send the money from your bank, then record the refund on the sales order's payment.
             </Alert>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -193,9 +215,15 @@ function OrderModal({ order, onClose, onChange }: { order: OnlineOrder; onClose:
               <span>Delivery, {order.zone_label}</span>
               <span>{formatMoney(order.shipping_amount)}</span>
             </li>
+            {kept > 0 && !order.paid && (
+              <li className="flex justify-between gap-4 py-2">
+                <span>Already paid</span>
+                <span>{formatMoney(-kept)}</span>
+              </li>
+            )}
             <li className="flex justify-between gap-4 py-2 font-semibold text-slate-900">
               <span>{order.paid ? "Total, paid" : order.payment_method === "cod" ? "To collect in cash" : "To be paid before you send it"}</span>
-              <span>{formatMoney(order.total_amount)}</span>
+              <span>{formatMoney(order.paid ? order.total_amount : Number(order.total_amount) - kept)}</span>
             </li>
           </ul>
           {(order.stage === "accepted" || order.stage === "sent") && (

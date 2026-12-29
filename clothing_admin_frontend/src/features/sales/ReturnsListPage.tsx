@@ -1,17 +1,16 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { returnsApi } from "@/api/services/returns";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { SalesReturn } from "@/types/returns";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
@@ -25,7 +24,7 @@ const STATUS_OPTIONS = [
 
 export function ReturnsListPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <ResourceListPage<SalesReturn>
@@ -48,8 +47,8 @@ export function ReturnsListPage() {
         { key: "return_number", header: "Return #", render: (r) => <span className="font-medium text-slate-900">{r.return_number}</span> },
         { key: "sales_order_number", header: "Order", render: (r) => r.sales_order_number },
         { key: "warehouse_name", header: "Warehouse", render: (r) => r.warehouse_name },
-        { key: "total_refund_amount", header: "Refund", render: (r) => formatMoney(r.total_refund_amount) },
-        { key: "status", header: "Status", render: (r) => <Badge status={statusVariant(r.status)}>{r.status}</Badge> },
+        { key: "total_refund_amount", header: "Refund", numeric: true, render: (r) => formatMoney(r.total_refund_amount) },
+        { key: "status", header: "Status", render: (r) => <StatusBadge value={r.status} /> },
         { key: "created_at", header: "Date", render: (r) => formatDate(r.created_at) },
       ]}
     />

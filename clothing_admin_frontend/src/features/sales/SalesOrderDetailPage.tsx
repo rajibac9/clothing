@@ -3,6 +3,7 @@ import {
   Check,
   CheckCircle2,
   CreditCard,
+  Ellipsis,
   ExternalLink,
   FileText,
   Package,
@@ -12,6 +13,7 @@ import {
   RotateCcw,
   Trash2,
   XCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -26,17 +28,21 @@ import { ProductPicker, type PickedProduct } from "@/components/patterns/Product
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { PERMISSIONS } from "@/constants/permissions";
 import { ShipmentPanel } from "@/features/shipping/ShipmentPanel";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
+import { useCan } from "@/permissions/useCan";
 import { friendlyErrorMessage } from "@/utils/apiError";
-import { formatDateTime, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
+import { formatDate, formatDateTime, formatMoney } from "@/utils/format";
 
 function availableActions(status: string) {
   return {
@@ -68,7 +74,8 @@ export function SalesOrderDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("lines");
+  const { can } = useCan();
+  const [tab, setTab] = useUrlState("tab", "lines", "list");
   const [confirmingAction, setConfirmingAction] = useState<"confirm" | "cancel" | "close" | null>(null);
   const [fulfillModalOpen, setFulfillModalOpen] = useState(false);
 
@@ -89,7 +96,15 @@ export function SalesOrderDetailPage() {
     enabled: Boolean(id),
   });
 
+  // An order has no payment until somebody records one: then all of it is due.
+  const { data: payment, isLoading: paymentLoading } = useQuery({
+    queryKey: ["payments", "of-order", id],
+    queryFn: async () => (await paymentsApi.list({ sales_order: id, page_size: 1 })).results[0] ?? null,
+    enabled: Boolean(id) && can(PERMISSIONS.payment.view),
+  });
+
   const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["payments", "of-order", id] });
     void queryClient.invalidateQueries({ queryKey: ["sales-orders", id] });
     void queryClient.invalidateQueries({ queryKey: ["sales-orders"] });
     void queryClient.invalidateQueries({ queryKey: ["sales-fulfillments", id] });
@@ -188,32 +203,23 @@ export function SalesOrderDetailPage() {
     },
   };
 
-  const balanceDue = order.balance_due !== undefined ? Number(order.balance_due) : null;
+  const due = payment ? Number(payment.remaining_amount) : Number(order.total_amount ?? 0);
+  const unpaid = order.status !== "cancelled" && due > 0;
+  const printing = (type: "sales_invoice" | "sales_receipt") => generateDocMutation.isPending && generateDocMutation.variables === type;
   const docs = orderDocuments?.results ?? [];
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <PageHeader
         title={`Order ${order.order_number}`}
-        description={`${order.customer_name_snapshot || "Walk-in Customer"} • ${formatDateTime(order.order_date)}`}
+        description={`${order.customer_name_snapshot || "Walk-in Customer"}, ${formatDate(order.order_date)}`}
         breadcrumbs={[{ label: "Sales Orders", to: "/app/sales" }, { label: order.order_number }]}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {actions.canBill && (
               <Can code={PERMISSIONS.document.generate}>
-                <Button
-                  variant="outline"
-                  loading={generateDocMutation.isPending && generateDocMutation.variables === "sales_invoice"}
-                  onClick={() => generateDocMutation.mutate("sales_invoice")}
-                >
-                  <Printer className="h-4 w-4 text-brand-600" /> Print Bill / Invoice
-                </Button>
-                <Button
-                  variant="outline"
-                  loading={generateDocMutation.isPending && generateDocMutation.variables === "sales_receipt"}
-                  onClick={() => generateDocMutation.mutate("sales_receipt")}
-                >
-                  <Receipt className="h-4 w-4" /> Receipt
+                <Button variant="outline" loading={printing("sales_invoice")} onClick={() => generateDocMutation.mutate("sales_invoice")}>
+                  <Printer className="h-4 w-4" /> Print bill
                 </Button>
               </Can>
             )}
@@ -233,18 +239,18 @@ export function SalesOrderDetailPage() {
             )}
             {actions.canClose && (
               <Can code={PERMISSIONS.order.close}>
-                <Button onClick={() => setConfirmingAction("close")}>
+                <Button variant={unpaid ? "outline" : "primary"} onClick={() => setConfirmingAction("close")}>
                   <Check className="h-4 w-4" /> Close Order
                 </Button>
               </Can>
             )}
-            {actions.canCancel && (
-              <Can code={PERMISSIONS.order.cancel}>
-                <Button variant="danger" onClick={() => setConfirmingAction("cancel")}>
-                  <XCircle className="h-4 w-4" /> Cancel
-                </Button>
-              </Can>
-            )}
+            <MoreActions
+              items={[
+                actions.canBill && can(PERMISSIONS.document.generate) && { label: "Print a receipt", icon: Receipt, run: () => generateDocMutation.mutate("sales_receipt") },
+                order.status !== "draft" && order.status !== "cancelled" && can(PERMISSIONS.returnRecord.create) && { label: "Return or exchange", icon: RotateCcw, run: () => navigate(`/app/sales/returns/new?sales_order_id=${order.id}`) },
+                actions.canCancel && can(PERMISSIONS.order.cancel) && { label: "Cancel the order", icon: XCircle, run: () => setConfirmingAction("cancel"), danger: true },
+              ]}
+            />
           </div>
         }
       />
@@ -259,20 +265,20 @@ export function SalesOrderDetailPage() {
           <Badge status="danger">Cancelled</Badge>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface px-4 py-3 sm:px-5">
           <div className="flex items-center justify-between gap-2">
             {ORDER_STEPS.map((step, idx) => {
               const isDone = idx < currentStep || order.status === "closed";
               const isCurrent = idx === currentStep && order.status !== "closed";
               return (
                 <div key={step.key} className="flex flex-1 items-center gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                         isDone
-                          ? "bg-emerald-600 text-white"
+                          ? "bg-success-600 text-on-fill"
                           : isCurrent
-                            ? "bg-brand-600 text-white ring-4 ring-brand-100"
+                            ? "bg-brand-600 text-on-fill "
                             : "bg-slate-100 text-slate-400"
                       }`}
                     >
@@ -287,7 +293,7 @@ export function SalesOrderDetailPage() {
                     </span>
                   </div>
                   {idx < ORDER_STEPS.length - 1 && (
-                    <div className={`h-0.5 flex-1 rounded ${idx < currentStep ? "bg-emerald-500" : "bg-slate-200"}`} />
+                    <div className={`h-0.5 flex-1 rounded ${idx < currentStep ? "bg-success-500" : "bg-slate-200"}`} />
                   )}
                 </div>
               );
@@ -312,11 +318,10 @@ export function SalesOrderDetailPage() {
           />
 
           {tab === "lines" && (
-            <Card>
-              <CardBody className="flex flex-col gap-4">
+            <Card className="overflow-hidden">
                 {order.is_editable && (
                   <Can code={PERMISSIONS.order.update}>
-                    <div className="rounded-xl border border-brand-200/80 bg-brand-50/30 p-3">
+                    <div className="border-b border-slate-200 px-4 py-3">
                       <ProductPicker
                         label="Add another item to this draft order (adds immediately)"
                         value={null}
@@ -332,9 +337,9 @@ export function SalesOrderDetailPage() {
                     <p className="mt-2 text-sm font-medium text-slate-700">No items in this order</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Items">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500">
                         <tr>
                           <th className="px-3.5 py-2.5">Style / Variant</th>
                           <th className="px-3 py-2.5 text-center">Qty</th>
@@ -344,7 +349,7 @@ export function SalesOrderDetailPage() {
                           {order.is_editable && <th className="w-10 px-2 py-2.5" />}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
+                      <tbody className="divide-y divide-slate-100 bg-surface">
                         {order.lines.map((l) => (
                           <tr key={l.id} className="hover:bg-slate-50/60">
                             <td className="px-3.5 py-2.5">
@@ -389,7 +394,6 @@ export function SalesOrderDetailPage() {
                     </table>
                   </div>
                 )}
-              </CardBody>
             </Card>
           )}
 
@@ -410,12 +414,12 @@ export function SalesOrderDetailPage() {
               />
               <CardBody>
                 {!fulfillments || fulfillments.results.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-slate-500">
+                  <NoneYet>
                     No fulfillments yet.{actions.canFulfill ? " Click Fulfill Stock to dispatch items." : ""}
-                  </p>
+                  </NoneYet>
                 ) : (
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-100 text-xs uppercase text-slate-400">
+                    <thead className="border-b border-slate-100 text-xs text-slate-400">
                       <tr>
                         <th className="py-2">Fulfillment #</th>
                         <th className="py-2">Warehouse</th>
@@ -433,7 +437,7 @@ export function SalesOrderDetailPage() {
                           <td className="py-2 font-medium text-brand-700">{f.fulfillment_number}</td>
                           <td className="py-2">{f.warehouse_name}</td>
                           <td className="py-2">
-                            <Badge status={statusVariant(f.status)}>{f.status}</Badge>
+                            <StatusBadge value={f.status} />
                           </td>
                           <td className="py-2 text-slate-500">{formatDateTime(f.created_at)}</td>
                         </tr>
@@ -489,7 +493,7 @@ export function SalesOrderDetailPage() {
                     <FileText className="h-8 w-8 text-slate-300" />
                     <p className="text-sm font-medium text-slate-700">No bills generated for this order yet</p>
                     <p className="text-xs text-slate-500">
-                      Click <strong>Print Bill / Invoice</strong> above to generate and open a printable PDF bill.
+                      Print bill, above, makes one and opens it.
                     </p>
                   </div>
                 ) : (
@@ -525,12 +529,12 @@ export function SalesOrderDetailPage() {
               <CardHeader title="Order Notes" />
               <CardBody className="flex flex-col gap-3 text-sm text-slate-700">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Customer-visible Notes</p>
+                  <p className="text-xs font-medium text-slate-400">Customer-visible Notes</p>
                   <p className="mt-1">{order.notes || "No notes recorded."}</p>
                 </div>
                 {order.internal_notes !== undefined && (
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Internal Notes</p>
+                    <p className="text-xs font-medium text-slate-400">Internal Notes</p>
                     <p className="mt-1">{order.internal_notes || "—"}</p>
                   </div>
                 )}
@@ -541,13 +545,15 @@ export function SalesOrderDetailPage() {
 
         {/* RIGHT COLUMN (4 cols): Financial Summary + Customer Details */}
         <div className="flex flex-col gap-5 lg:col-span-4">
-          <Card className="border-slate-200 shadow-sm">
+          <Card>
             <CardHeader
-              title="Bill Summary"
+              title="Payment"
               action={
-                balanceDue !== null && (
-                  <Badge status={balanceDue <= 0 ? "success" : "warning"}>
-                    {balanceDue <= 0 ? "Paid" : "Payment Due"}
+                can(PERMISSIONS.payment.view) &&
+                !paymentLoading &&
+                order.status !== "cancelled" && (
+                  <Badge status={!unpaid ? "success" : payment && Number(payment.amount_paid) > 0 ? "info" : "warning"}>
+                    {!unpaid ? "Paid" : payment && Number(payment.amount_paid) > 0 ? "Partly paid" : "Not paid"}
                   </Badge>
                 )
               }
@@ -555,53 +561,33 @@ export function SalesOrderDetailPage() {
             <CardBody className="flex flex-col gap-2">
               {order.subtotal !== undefined && <Row label="Subtotal" value={formatMoney(order.subtotal, order.currency)} />}
               {Number(order.discount_amount || 0) > 0 && (
-                <Row label="Discount" value={`− ${formatMoney(order.discount_amount!, order.currency)}`} accent="text-emerald-700" />
+                <Row label="Discount" value={`− ${formatMoney(order.discount_amount!, order.currency)}`} accent="text-success-700" />
               )}
               {Number(order.tax_amount || 0) > 0 && (
                 <Row label="Tax" value={formatMoney(order.tax_amount!, order.currency)} />
               )}
               {Number(order.shipping_amount || 0) > 0 && (
-                <Row label="Delivery / Shipping" value={formatMoney(order.shipping_amount!, order.currency)} />
+                <Row label="Delivery" value={formatMoney(order.shipping_amount!, order.currency)} />
               )}
-              <Row label="Grand Total" value={formatMoney(order.total_amount, order.currency)} bold />
-              {balanceDue !== null && balanceDue > 0 && (
-                <div className="mt-1 flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-                  <span>Balance Due</span>
-                  <span>{formatMoney(String(balanceDue), order.currency)}</span>
-                </div>
-              )}
+              <Row label="Total" value={formatMoney(order.total_amount, order.currency)} bold />
+              {payment && Number(payment.amount_paid) > 0 && <Row label="Paid" value={formatMoney(payment.amount_paid, order.currency)} />}
+              {payment && Number(payment.amount_refunded) > 0 && <Row label="Sent back" value={formatMoney(payment.amount_refunded, order.currency)} />}
+              {payment && unpaid && <Row label="Still to pay" value={formatMoney(due, order.currency)} bold />}
 
-              <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
-                {actions.canBill && (
-                  <Can code={PERMISSIONS.document.generate}>
-                    <Button
-                      className="w-full justify-center"
-                      loading={generateDocMutation.isPending && generateDocMutation.variables === "sales_invoice"}
-                      onClick={() => generateDocMutation.mutate("sales_invoice")}
-                    >
-                      <Printer className="h-4 w-4" /> Generate &amp; Print Bill
+              <div className="mt-2 empty:hidden">
+                {unpaid ? (
+                  <Can code={PERMISSIONS.payment.create}>
+                    <Button className="w-full" variant={order.status === "fulfilled" ? "primary" : "outline"} loading={recordPayment.isPending} onClick={() => recordPayment.mutate()}>
+                      <CreditCard className="h-4 w-4" /> Record Payment
                     </Button>
                   </Can>
+                ) : (
+                  payment && (
+                    <Button className="w-full" variant="outline" onClick={() => navigate(`/app/payments/${payment.id}`)}>
+                      <CreditCard className="h-4 w-4" /> Open the payment
+                    </Button>
+                  )
                 )}
-                <Can code={PERMISSIONS.payment.create}>
-                  <Button
-                    className="w-full justify-center"
-                    variant="outline"
-                    loading={recordPayment.isPending}
-                    onClick={() => recordPayment.mutate()}
-                  >
-                    <CreditCard className="h-4 w-4" /> Record Payment
-                  </Button>
-                </Can>
-                <Can code={PERMISSIONS.returnRecord.create}>
-                  <Button
-                    className="w-full justify-center"
-                    variant="ghost"
-                    onClick={() => navigate(`/app/sales/returns/new?sales_order_id=${order.id}`)}
-                  >
-                    <RotateCcw className="h-4 w-4" /> Create Return / Exchange
-                  </Button>
-                </Can>
               </div>
             </CardBody>
           </Card>
@@ -617,6 +603,7 @@ export function SalesOrderDetailPage() {
               </div>
               <Field label="Warehouse" value={order.warehouse_name} />
               <Field label="Branch" value={order.branch_name ?? "—"} />
+              <Field label="Ordered on" value={order.source_label || "Not said"} />
               <Field label="Reference" value={order.customer_reference || "—"} />
               <Field label="Created By" value={order.created_by_email ?? "—"} />
               {order.confirmed_at && (
@@ -736,7 +723,7 @@ function CreateFulfillmentModal({
         />
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th className="px-3 py-2">Style / Variant</th>
                 <th className="px-3 py-2 text-center">Remaining</th>
@@ -772,10 +759,41 @@ function CreateFulfillmentModal({
   );
 }
 
+/** What is done now and then: one press further away than the next step. */
+function MoreActions({ items }: { items: (false | { label: string; icon: LucideIcon; run: () => void; danger?: boolean })[] }) {
+  const shown = items.filter((i) => i !== false);
+  if (!shown.length) return null;
+  return (
+    <Dropdown
+      className="w-52"
+      trigger={({ open, toggle }) => (
+        <Button variant="outline" className="px-2.5" aria-label="More actions" aria-expanded={open} onClick={toggle}>
+          <Ellipsis className="h-4 w-4" />
+        </Button>
+      )}
+    >
+      {(close) =>
+        shown.map(({ label, icon: Icon, run, danger }) => (
+          <DropdownItem
+            key={label}
+            danger={danger}
+            onClick={() => {
+              close();
+              run();
+            }}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </DropdownItem>
+        ))
+      }
+    </Dropdown>
+  );
+}
+
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-[11px] font-medium text-slate-400">{label}</p>
       <p className="mt-0.5 text-sm font-medium text-slate-800">{value}</p>
     </div>
   );

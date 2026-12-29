@@ -47,7 +47,7 @@ function TrialBalanceReport() {
         ) : (
           <>
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th></tr></thead>
+              <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.rows.map((r) => (
                   <tr key={r.account_code}>
@@ -147,13 +147,13 @@ function GeneralLedgerReportPanel() {
         {data && (
           <>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 text-sm">
-              <div><p className="text-xs uppercase text-slate-400">Opening Balance</p><p>{formatMoney(data.opening_balance)}</p></div>
-              <div><p className="text-xs uppercase text-slate-400">Closing Balance</p><p>{formatMoney(data.closing_balance)}</p></div>
-              <div><p className="text-xs uppercase text-slate-400">Total Debit</p><p>{formatMoney(data.total_debit)}</p></div>
-              <div><p className="text-xs uppercase text-slate-400">Total Credit</p><p>{formatMoney(data.total_credit)}</p></div>
+              <div><p className="text-xs text-slate-400">Opening Balance</p><p>{formatMoney(data.opening_balance)}</p></div>
+              <div><p className="text-xs text-slate-400">Closing Balance</p><p>{formatMoney(data.closing_balance)}</p></div>
+              <div><p className="text-xs text-slate-400">Total Debit</p><p>{formatMoney(data.total_debit)}</p></div>
+              <div><p className="text-xs text-slate-400">Total Credit</p><p>{formatMoney(data.total_credit)}</p></div>
             </div>
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Journal #</th><th className="py-1.5">Date</th><th className="py-1.5">Description</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th><th className="py-1.5">Balance</th></tr></thead>
+              <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Journal #</th><th className="py-1.5">Date</th><th className="py-1.5">Description</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th><th className="py-1.5">Balance</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.lines.map((l, i) => (
                   <tr key={i}>
@@ -177,7 +177,7 @@ function GeneralLedgerReportPanel() {
 function Section({ title, rows, total }: { title: string; rows: { account_code: string; account_name: string; amount: string }[]; total: string }) {
   return (
     <div>
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</p>
+      <p className="mb-1 text-xs font-semibold text-slate-400">{title}</p>
       {rows.map((r) => (
         <Row key={r.account_code} label={`${r.account_code} — ${r.account_name}`} value={formatMoney(r.amount)} />
       ))}

@@ -1,45 +1,26 @@
 import type { BadgeStatus } from "@/components/ui/Badge";
 
 /**
- * Common lifecycle-status -> badge-color mapping (spec section 55) shared
- * across modules whose backend statuses rhyme with these (orders,
- * transfers, purchase orders, ...). A module with genuinely different
- * statuses maps its own, but should reuse these buckets rather than a
- * new color.
+ * What a status means to the person reading it, for every module: done, needs
+ * somebody, on its way, went wrong, or nothing to do. A new status goes into
+ * one of these, never into a colour of its own.
  */
-const MAP: Record<string, BadgeStatus> = {
-  draft: "neutral",
-  pending: "warning",
-  pending_approval: "warning",
-  awaiting_payment: "warning",
-  approved: "info",
-  processing: "info",
-  in_transit: "info",
-  confirmed: "info",
-  active: "success",
-  completed: "success",
-  paid: "success",
-  received: "success",
-  fulfilled: "success",
-  synced: "success",
-  cancelled: "danger",
-  rejected: "danger",
-  failed: "danger",
-  overdue: "danger",
-  never_synced: "neutral",
-  inactive: "neutral",
-  archived: "neutral",
+const MEANS: Record<BadgeStatus, string[]> = {
+  success: ["active", "completed", "paid", "received", "fulfilled", "synced", "success", "succeeded", "posted", "generated"],
+  warning: ["pending", "pending_approval", "submitted", "awaiting_payment", "partially_paid", "suspended", "warning", "on_leave", "trial"],
+  info: ["approved", "processing", "in_transit", "confirmed", "ordered", "sent", "open", "partially_fulfilled", "partially_received", "partially_refunded", "in_progress", "scheduled", "info"],
+  danger: ["cancelled", "rejected", "failed", "overdue", "critical", "error", "terminated", "blocked"],
+  neutral: [],
 };
+const VARIANTS = new Map(Object.entries(MEANS).flatMap(([variant, statuses]) => statuses.map((s) => [s, variant as BadgeStatus])));
 
 export function statusVariant(status: string | null | undefined): BadgeStatus {
-  if (!status) return "neutral";
-  return MAP[status.toLowerCase()] ?? "neutral";
+  return VARIANTS.get(status?.toLowerCase() ?? "") ?? "neutral";
 }
 
+/** "partially_fulfilled" -> "Partially fulfilled" */
 export function statusLabel(status: string | null | undefined): string {
   if (!status) return "-";
-  return status
-    .split("_")
-    .map((w) => w[0]?.toUpperCase() + w.slice(1))
-    .join(" ");
+  const words = status.replace(/_/g, " ").toLowerCase();
+  return words[0].toUpperCase() + words.slice(1);
 }

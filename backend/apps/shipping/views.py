@@ -4,15 +4,16 @@ For staff, with their usual login and permissions:
     GET    /api/v1/couriers/                          every courier, and whether this shop uses it
     PATCH  /api/v1/couriers/<code>/                   pickup address; on/off is for platform admins
     GET    /api/v1/couriers/<code>/branches/
+    GET    /api/v1/couriers/<code>/addresses/         where they can collect; platform admins only
     POST   /api/v1/couriers/<code>/pickup/
 
     GET    /api/v1/shipments/?sales_order=<id>
     GET    /api/v1/shipments/options/?sales_order=<id>   what to fill in, and which branch fits
     POST   /api/v1/shipments/                         books a real parcel
-    POST   /api/v1/shipments/<id>/check/              ask the courier now
+    POST   /api/v1/shipments/<id>/check/              ask the courier now; an unsure one is looked for
     POST   /api/v1/shipments/<id>/hand-over/          the rider has it
     POST   /api/v1/shipments/<id>/settle/             after a lost answer
-    POST   /api/v1/shipments/<id>/cancelled/          cancelled with the courier
+    POST   /api/v1/shipments/<id>/cancelled/          cancels it with the courier, or notes that staff did
 """
 
 from django.conf import settings
@@ -20,6 +21,7 @@ from django.db import transaction
 from django.http import Http404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -76,6 +78,13 @@ class CourierViewSet(PermissionPerAction, SuccessEnvelopeMixin, viewsets.ViewSet
         return Response(
             {"branches": [{"name": b.name, "district": b.district, "usual_fee": b.fee} for b in couriers.branches(code)]}
         )
+
+    @action(detail=True, methods=["get"])
+    def addresses(self, request, code=None):
+        self._row(code)
+        if not request.user.is_superuser:
+            raise PermissionDenied("Only the platform admin can see these: they are every shop's.")
+        return Response({"addresses": couriers.addresses(code)})
 
     @action(detail=True, methods=["post"])
     def pickup(self, request, code=None):

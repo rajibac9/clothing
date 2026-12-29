@@ -28,6 +28,7 @@ export function toDraft(saved: WebsiteSettings): WebsiteDraft {
     hero_piece: saved.hero_piece,
     contact: { whatsapp: "", order_channel: "whatsapp", ...saved.contact },
     delivery: saved.delivery ?? { zones: [] },
+    payments: saved.payments ?? { online: false, advance: "none" },
     policy: { return_days: 7, ...saved.policy },
     locations: saved.locations ?? {},
     hours: saved.hours ?? {},

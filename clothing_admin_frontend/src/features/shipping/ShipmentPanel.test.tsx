@@ -30,7 +30,7 @@ const OPTIONS: ShipmentOptions = {
   ],
 };
 const parcel = (changes: Partial<Shipment>) =>
-  ({ id: "p1", courier: "pickndrop", courier_name: "Pick & Drop", state: "booked", reference: "ABC-000001", branch: "BALUWATAR", recipient: { name: "Sita Rai", phone: "9812345678", area: "Baluwatar", landmark: "the bakery" }, cod_amount: "4620.00", charge: "100.00", courier_order_id: "PND-1", tracking_url: "https://pickndropnepal.com/track/PND-1", courier_status: "Open", problem: "", delivered_at: null, ...changes }) as Shipment;
+  ({ id: "p1", courier: "pickndrop", courier_name: "Pick & Drop", state: "booked", reference: "ABC-000001", branch: "BALUWATAR", recipient: { name: "Sita Rai", phone: "9812345678", area: "Baluwatar", landmark: "the bakery" }, cod_amount: "4620.00", charge: "100.00", courier_order_id: "PND-1", tracking_url: "https://pickndropnepal.com/track/PND-1", courier_status: "Open", problem: "", delivered_at: null, cancels: true, finds: true, ...changes }) as Shipment;
 
 function start(parcels: Shipment[], options: Partial<ShipmentOptions> = {}) {
   vi.mocked(shipmentsApi.ofOrder).mockResolvedValue(parcels);
@@ -91,6 +91,29 @@ it("does not offer to send again while nobody knows whether it was booked", asyn
   expect(shipmentsApi.settle).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Yes, I looked: not there" }));
   await waitFor(() => expect(shipmentsApi.settle).toHaveBeenCalledWith("p1", ""));
+});
+
+it("looks for a lost parcel by our reference", async () => {
+  vi.mocked(shipmentsApi.check).mockResolvedValue(parcel({}));
+  start([parcel({ state: "unsure", courier_order_id: "", problem: "The courier did not answer." })]);
+  fireEvent.click(await screen.findByRole("button", { name: "Look for it there" }));
+  await waitFor(() => expect(shipmentsApi.check).toHaveBeenCalledWith("p1"));
+});
+
+it("asks once more before it cancels with the courier", async () => {
+  vi.mocked(shipmentsApi.cancelled).mockResolvedValue(parcel({ state: "cancelled" }));
+  start([parcel({})]);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel the parcel" }));
+  expect(shipmentsApi.cancelled).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Yes, cancel the parcel" }));
+  await waitFor(() => expect(shipmentsApi.cancelled).toHaveBeenCalledWith("p1"));
+});
+
+it("with a courier that can't be told, only records that staff cancelled it", async () => {
+  start([parcel({ courier: "ncm", courier_name: "Nepal Can Move", cancels: false, finds: false })]);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancelled with them" }));
+  expect(screen.getByRole("button", { name: "Yes, Nepal Can Move cancelled it" })).toBeInTheDocument();
+  expect(screen.getByText(/or a rider still comes/)).toBeInTheDocument();
 });
 
 it("says why a refused parcel was refused, and lets staff try again", async () => {

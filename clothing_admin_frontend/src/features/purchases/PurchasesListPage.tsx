@@ -1,17 +1,16 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { purchasingApi } from "@/api/services/purchasing";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { PurchaseOrder } from "@/types/purchasing";
 import { formatDate, formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
@@ -26,7 +25,7 @@ const STATUS_OPTIONS = [
 
 export function PurchasesListPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <ResourceListPage<PurchaseOrder>
@@ -50,8 +49,8 @@ export function PurchasesListPage() {
         { key: "po_number", header: "PO #", render: (o) => <span className="font-medium text-slate-900">{o.po_number}</span> },
         { key: "supplier_name", header: "Supplier", render: (o) => o.supplier_name },
         { key: "warehouse_name", header: "Warehouse", render: (o) => o.warehouse_name },
-        { key: "total_amount", header: "Total", render: (o) => formatMoney(o.total_amount, o.currency) },
-        { key: "status", header: "Status", render: (o) => <Badge status={statusVariant(o.status)}>{o.status.replace(/_/g, " ")}</Badge> },
+        { key: "total_amount", header: "Total", numeric: true, render: (o) => formatMoney(o.total_amount, o.currency) },
+        { key: "status", header: "Status", render: (o) => <StatusBadge value={o.status} /> },
         { key: "order_date", header: "Date", render: (o) => formatDate(o.order_date) },
       ]}
     />

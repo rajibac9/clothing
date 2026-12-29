@@ -1,6 +1,6 @@
 """
-One small class per courier, all with the same five methods, so the rest of
-the app never knows which one it is talking to:
+One small class per courier, all with the same methods, so the rest of the app
+never knows which one it is talking to:
 
     configured()              is there an account in the settings?
     branches()                [Branch]
@@ -8,6 +8,12 @@ the app never knows which one it is talking to:
     statuses(ids)             {id: "their words"}
     ask_pickup(sender)
     state_of(words)           a ShipmentState, or None for words we don't know
+
+What only some can do, each behind its own yes or no:
+
+    lists_addresses           addresses(): where they collect. A booking must name one of them
+    cancels                   cancel(id)
+    finds                     find(our reference): Booked, or None when they have no such parcel
 """
 
 from ..models import Courier

@@ -38,6 +38,7 @@ class EmailCode(models.Model):
 class OnlinePaymentMethod(models.TextChoices):
     COD = "cod", "Cash on delivery"
     ADVANCE = "advance", "Pay before delivery"  # the shop says how when it calls
+    FONEPAY = "fonepay", "Paid by QR"
     ESEWA = "esewa", "eSewa"
 
 
@@ -58,6 +59,9 @@ class OnlineOrder(TenantOwnedModel):
     zone_label = models.CharField(max_length=120)
     zone_eta = models.CharField(max_length=120, blank=True)
     vat_included = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, help_text="VAT inside the goods' price; empty for a shop without VAT.")
+
+    pay_now = models.DecimalField(max_digits=14, decimal_places=2, default=0, help_text="To be paid by QR before the order counts: everything, or the delivery fee.")
+    paid_now_at = models.DateTimeField(null=True, blank=True)
 
     hold_expires_at = models.DateTimeField(help_text="Stock goes back on sale then, unless staff accepted the order.")
     accepted_at = models.DateTimeField(null=True, blank=True)
@@ -92,6 +96,15 @@ class OnlineOrder(TenantOwnedModel):
         return self.amount_kept >= self.sales_order.total_amount
 
     @property
+    def left_to_pay_now(self):
+        return max(self.pay_now - self.amount_kept, 0)
+
+    @property
+    def to_return(self):
+        """Money in an order that came to nothing: the shop sends it back."""
+        return self.amount_kept if self.stage in ("cancelled", "expired") else 0
+
+    @property
     def parcel(self):
         """The parcel it was last sent in, unless that one came to nothing."""
         gone = ("cancelled", "failed")
@@ -111,7 +124,33 @@ class OnlineOrder(TenantOwnedModel):
             return "sent"
         if status == S.PARTIALLY_FULFILLED or self.accepted_at:
             return "accepted"
-        return "received"
+        return "received" if self.paid_now_at or not self.left_to_pay_now else "unpaid"
+
+
+class QrState(models.TextChoices):
+    WAITING = "waiting", "Waiting"
+    PAID = "paid", "Paid"
+    CLOSED = "closed", "Never paid"
+
+
+class QrPayment(TenantOwnedModel):
+    """One QR code shown to a shopper. A code that ran out is kept: it may still be paid."""
+
+    online = models.ForeignKey(OnlineOrder, on_delete=models.CASCADE, related_name="qr_payments")
+    prn = models.CharField(max_length=25, unique=True, help_text="Our number for it at Fonepay.")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    text = models.CharField(max_length=1000, help_text="What the code says.")
+    state = models.CharField(max_length=10, choices=QrState.choices, default=QrState.WAITING)
+    expires_at = models.DateTimeField()
+    next_check_at = models.DateTimeField(null=True, blank=True)
+    trace = models.CharField(max_length=60, blank=True, help_text="Fonepay's number for the payment.")
+    paid_twice = models.DecimalField(max_digits=14, decimal_places=2, default=0, help_text="More than the order cost: it goes back to the shopper.")
+
+    class Meta(TenantOwnedModel.Meta):
+        indexes = [models.Index(fields=["next_check_at"], condition=models.Q(state="waiting"), name="qr_codes_to_check")]
+
+    def __str__(self):
+        return f"{self.prn} ({self.state})"
 
 
 class SiteRefresh(models.Model):

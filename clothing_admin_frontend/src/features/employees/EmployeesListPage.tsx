@@ -1,16 +1,15 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { employeesApi } from "@/api/services/employees";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { Employee } from "@/types/employees";
-import { statusVariant } from "@/utils/statusVariant";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
@@ -26,7 +25,7 @@ const STATUS_OPTIONS = [
  * employee information unnecessarily"). */
 export function EmployeesListPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <ResourceListPage<Employee>
@@ -57,7 +56,7 @@ export function EmployeesListPage() {
         { key: "department_name", header: "Department", render: (e) => e.department_name ?? "-" },
         { key: "position_name", header: "Position", render: (e) => e.position_name ?? "-" },
         { key: "branch_name", header: "Branch", render: (e) => e.branch_name ?? "-" },
-        { key: "employment_status", header: "Status", render: (e) => <Badge status={statusVariant(e.employment_status)}>{e.employment_status}</Badge> },
+        { key: "employment_status", header: "Status", render: (e) => <StatusBadge value={e.employment_status} /> },
       ]}
     />
   );

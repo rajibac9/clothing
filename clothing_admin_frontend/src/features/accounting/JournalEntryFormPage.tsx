@@ -96,14 +96,14 @@ export function JournalEntryFormPage() {
         <CardBody className="flex flex-col gap-3">
           {lines.length > 0 && (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th><th className="py-1.5" /></tr></thead>
+              <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Account</th><th className="py-1.5">Debit</th><th className="py-1.5">Credit</th><th className="py-1.5" /></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {lines.map((l, i) => (
                   <tr key={i}>
                     <td className="py-1.5">{l.accountLabel}</td>
                     <td className="py-1.5">{Number(l.debit) > 0 ? formatMoney(l.debit!) : "-"}</td>
                     <td className="py-1.5">{Number(l.credit) > 0 ? formatMoney(l.credit!) : "-"}</td>
-                    <td className="py-1.5 text-right"><button type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button></td>
+                    <td className="py-1.5 text-right"><button aria-label="Remove" title="Remove" type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button></td>
                   </tr>
                 ))}
               </tbody>

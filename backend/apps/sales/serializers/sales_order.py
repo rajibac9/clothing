@@ -15,7 +15,7 @@ from rest_framework import serializers
 
 from apps.roles.engine import has_permission
 
-from ..models import SalesOrder, SalesOrderLine
+from ..models import OrderSource, SalesOrder, SalesOrderLine
 
 LINE_COST_FIELDS = ("list_price", "unit_price", "discount_amount", "tax_amount", "line_subtotal", "line_total")
 SO_COST_FIELDS = ("currency", "subtotal", "discount_amount", "tax_amount", "shipping_amount", "other_charges", "total_amount", "applied_coupon_code")
@@ -79,6 +79,7 @@ class SalesOrderSerializer(serializers.ModelSerializer):
     created_by_email = serializers.SerializerMethodField()
     lines = SalesOrderLineSerializer(many=True, read_only=True)
     is_editable = serializers.BooleanField(read_only=True)
+    source_label = serializers.CharField(source="get_source_display", read_only=True)
 
     class Meta:
         model = SalesOrder
@@ -97,6 +98,8 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             "branch_name",
             "status",
             "is_editable",
+            "source",
+            "source_label",
             "order_date",
             "currency",
             "subtotal",
@@ -182,6 +185,7 @@ class SalesOrderCreateSerializer(serializers.Serializer):
     # Phase 19 — see SalesOrder.applied_coupon_code's own docstring. Not
     # authoritative here; apps.promotions re-validates it for real at confirm time.
     applied_coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    source = serializers.ChoiceField(choices=OrderSource.by_hand(), required=False, allow_blank=True, default="")
     lines = SalesOrderLineInputSerializer(many=True, required=False, default=list)
 
 
@@ -197,3 +201,4 @@ class SalesOrderUpdateSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True)
     internal_notes = serializers.CharField(required=False, allow_blank=True)
     applied_coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True)
+    source = serializers.ChoiceField(choices=OrderSource.by_hand(), required=False, allow_blank=True)

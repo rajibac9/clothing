@@ -146,7 +146,7 @@ class CatalogueTests(APITestCase):
     def test_world_tells_the_truth_about_vat_and_shops(self):
         world = self.get("world/")
         self.assertEqual(world["host"], self.site.domain)
-        self.assertEqual(world["commerce"], {"enabled": True, "vat": True})
+        self.assertEqual(world["commerce"], {"enabled": True, "vat": True, "payFirst": None})
         self.assertEqual(world["locations"], [])  # no opening hours given, so no shop is listed
         self.assertEqual([z["fee"] for z in world["delivery"]["zones"]], ["100.00", "200.00"])
 

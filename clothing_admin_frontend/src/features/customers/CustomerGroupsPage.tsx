@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -64,10 +65,10 @@ export function CustomerGroupsPage() {
           {isLoading ? (
             <TableSkeleton cols={3} />
           ) : !data?.results.length ? (
-            <p className="py-6 text-center text-sm text-slate-500">No customer groups yet.</p>
+            <NoneYet>No customer groups yet.</NoneYet>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
+              <thead className="text-xs text-slate-400">
                 <tr>
                   <th className="py-1.5">Name</th>
                   <th className="py-1.5">Description</th>

@@ -1,18 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { authApi, type LoginPayload } from "@/api/services/auth";
-import { refreshAccessToken, registerSessionExpiredHandler } from "@/api/client";
+import { ApiError, refreshAccessToken, registerSessionExpiredHandler } from "@/api/client";
 import { setAccessToken } from "@/api/tokenStore";
 import type { User } from "@/types/auth";
 
-type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+/** `unreachable`: we could not ask. The person may well be logged in. */
+type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "unreachable";
 
 interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
   login: (payload: LoginPayload) => Promise<void>;
   logout: () => Promise<void>;
+  /** After `unreachable`. */
+  retry: () => void;
 }
+
+const SIGNED_OUT = "erp.signedOut";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -38,6 +43,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const retry = useCallback(() => {
+    setStatus("loading");
+    setAttempt((n) => n + 1);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -46,40 +57,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Even if the network call fails, the local session must still end.
     }
     setAccessToken(null);
+    // What the search box remembers names customers: not for the next person here.
+    localStorage.removeItem("erp.recent");
+    // The other tabs hear this and close too.
+    localStorage.setItem(SIGNED_OUT, String(Date.now()));
     setUser(null);
     setStatus("unauthenticated");
   }, []);
 
   useEffect(() => {
-    registerSessionExpiredHandler(() => {
+    const end = () => {
       setAccessToken(null);
       setUser(null);
       setStatus("unauthenticated");
-    });
+    };
+    registerSessionExpiredHandler(end);
+    // "storage" fires only in the tabs that did not do it.
+    const heard = (e: StorageEvent) => e.key === SIGNED_OUT && end();
+    window.addEventListener("storage", heard);
+    return () => window.removeEventListener("storage", heard);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const access = await refreshAccessToken();
-      if (!access) {
-        if (!cancelled) setStatus("unauthenticated");
-        return;
-      }
-      try {
-        const me = await authApi.me();
-        if (!cancelled) {
+      // A restart or a hiccup lasts a few seconds: ask three times before saying so.
+      for (const wait of [0, 1000, 3000]) {
+        if (wait) await new Promise((done) => window.setTimeout(done, wait));
+        if (cancelled) return;
+        try {
+          const access = await refreshAccessToken();
+          const me = access ? await authApi.me() : null;
+          if (cancelled) return;
           setUser(me);
-          setStatus("authenticated");
+          setStatus(me ? "authenticated" : "unauthenticated");
+          return;
+        } catch (error) {
+          if (error instanceof ApiError && [401, 403].includes(error.status)) {
+            if (!cancelled) setStatus("unauthenticated");
+            return;
+          }
         }
-      } catch {
-        if (!cancelled) setStatus("unauthenticated");
       }
+      if (!cancelled) setStatus("unreachable");
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const login = useCallback(async (payload: LoginPayload) => {
     const result = await authApi.login(payload);
@@ -88,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("authenticated");
   }, []);
 
-  const value = useMemo(() => ({ status, user, login, logout }), [status, user, login, logout]);
+  const value = useMemo(() => ({ status, user, login, logout, retry }), [status, user, login, logout, retry]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

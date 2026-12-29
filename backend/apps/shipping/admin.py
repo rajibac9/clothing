@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CourierBranch, Shipment, ShopCourier
+from .models import CourierBranch, CourierStatement, Shipment, ShopCourier, ShopPayout
 
 
 @admin.register(Shipment)
@@ -23,3 +23,27 @@ class CourierBranchAdmin(admin.ModelAdmin):
     list_editable = ("fee",)
     list_filter = ("courier", "is_active")
     search_fields = ("name", "district")
+
+
+class ReadOnly(admin.ModelAdmin):
+    """Money that was recorded: read here, changed only by the services."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CourierStatement)
+class CourierStatementAdmin(ReadOnly):
+    list_display = ("reference", "courier", "paid_on", "received", "fees")
+    list_filter = ("courier",)
+
+
+@admin.register(ShopPayout)
+class ShopPayoutAdmin(ReadOnly):
+    list_display = ("tenant", "amount", "paid_on", "reference")

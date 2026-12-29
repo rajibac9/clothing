@@ -10,6 +10,11 @@ export const posApi = {
     return res.data.results;
   },
 
+  async createRegister(body: { name: string; code: string; branch_id: string; warehouse_id: string }): Promise<POSRegister> {
+    const res = await apiClient.post<SuccessEnvelope<POSRegister>>("/pos/registers/", body);
+    return res.data.data;
+  },
+
   async listOpenSessions(): Promise<POSSession[]> {
     const res = await apiClient.get<PaginatedResponse<POSSession>>("/pos/sessions/", {
       params: { status: "open", page_size: 50 },

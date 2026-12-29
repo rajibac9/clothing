@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star, Trash2 } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -14,20 +14,24 @@ import { Tabs } from "@/components/ui/Tabs";
 import { FullPageSpinner } from "@/components/layout/FullPageSpinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProductPicker } from "@/components/patterns/ProductPicker";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NoneYet } from "@/components/ui/NoneYet";
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import { friendlyErrorMessage } from "@/utils/apiError";
 import { formatMoney } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import type { SupplierAddressInput, SupplierContactInput } from "@/types/customers";
+import { stillUsed } from "@/utils/stillUsed";
 
 export function SupplierDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [tab, setTab] = useState("details");
+  const [tab, setTab] = useUrlState("tab", "details", "list");
   const [lifecycleAction, setLifecycleAction] = useState<"deactivate" | "suspend" | "archive" | null>(null);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
@@ -86,8 +90,8 @@ export function SupplierDetailPage() {
         title={supplier.name}
         breadcrumbs={[{ label: "Suppliers", to: "/app/suppliers" }, { label: supplier.name }]}
         action={
-          <div className="flex items-center gap-2">
-            <Badge status={statusVariant(supplier.status)}>{supplier.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge value={supplier.status} />
             <Can code={PERMISSIONS.supplier.update}>
               <Button variant="outline" onClick={() => navigate(`/app/suppliers/${supplier.id}/edit`)}>Edit</Button>
             </Can>
@@ -142,11 +146,11 @@ export function SupplierDetailPage() {
         <Card>
           <CardHeader title="Contacts" action={<Can code={PERMISSIONS.supplierContact.create}><Button size="sm" onClick={() => setContactModalOpen(true)}><Plus className="h-4 w-4" /> Add Contact</Button></Can>} />
           <CardBody>
-            {!supplier.contacts?.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No contacts added yet.</p>
+            {!stillUsed(supplier.contacts).length ? (
+              <NoneYet>No contacts added yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Name</th>
                     <th className="py-1.5">Title</th>
@@ -156,7 +160,7 @@ export function SupplierDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {supplier.contacts.map((c) => (
+                  {stillUsed(supplier.contacts).map((c) => (
                     <tr key={c.id}>
                       <td className="py-1.5">{c.first_name} {c.last_name} {c.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</td>
                       <td className="py-1.5">{c.job_title || "-"}</td>
@@ -164,7 +168,7 @@ export function SupplierDetailPage() {
                       <td className="py-1.5">{c.phone || c.mobile || "-"}</td>
                       <td className="py-1.5 text-right">
                         <Can code={PERMISSIONS.supplierContact.delete}>
-                          <button type="button" onClick={() => removeContact.mutate(c.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                          <RemoveButton what={`${c.first_name} ${c.last_name}`.trim()} onRemove={() => removeContact.mutate(c.id)} />
                         </Can>
                       </td>
                     </tr>
@@ -180,16 +184,16 @@ export function SupplierDetailPage() {
         <Card>
           <CardHeader title="Addresses" action={<Can code={PERMISSIONS.supplierAddress.create}><Button size="sm" onClick={() => setAddressModalOpen(true)}><Plus className="h-4 w-4" /> Add Address</Button></Can>} />
           <CardBody>
-            {!supplier.addresses?.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No addresses added yet.</p>
+            {!stillUsed(supplier.addresses).length ? (
+              <NoneYet>No addresses added yet.</NoneYet>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {supplier.addresses.map((a) => (
+                {stillUsed(supplier.addresses).map((a) => (
                   <div key={a.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                     <div className="flex items-start justify-between">
                       <p className="font-medium text-slate-900">{a.label || a.address_type} {a.is_primary && <Star className="inline h-3.5 w-3.5 text-warning-500" />}</p>
                       <Can code={PERMISSIONS.supplierAddress.delete}>
-                        <button type="button" onClick={() => removeAddress.mutate(a.id)} className="text-slate-400 hover:text-danger-600"><Trash2 className="h-4 w-4" /></button>
+                        <RemoveButton what={`the address ${a.label || a.address_type}`} onRemove={() => removeAddress.mutate(a.id)} />
                       </Can>
                     </div>
                     <p className="text-slate-600">{[a.address_line_1, a.address_line_2, a.city, a.state_province, a.postal_code, a.country].filter(Boolean).join(", ") || "-"}</p>
@@ -216,10 +220,10 @@ export function SupplierDetailPage() {
           />
           <CardBody>
             {!products?.results.length ? (
-              <p className="py-6 text-center text-sm text-slate-500">No products linked to this supplier yet.</p>
+              <NoneYet>No products linked to this supplier yet.</NoneYet>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-400">
+                <thead className="text-xs text-slate-400">
                   <tr>
                     <th className="py-1.5">Supplier SKU</th>
                     <th className="py-1.5">Cost</th>
@@ -383,7 +387,7 @@ function AddAddressModal({ supplierId, onClose, onAdded }: { supplierId: string;
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-xs text-slate-400">{label}</p>
       <p className="text-sm text-slate-800">{value}</p>
     </div>
   );

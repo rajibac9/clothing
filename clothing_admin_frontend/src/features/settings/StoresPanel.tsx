@@ -86,7 +86,7 @@ export function StoresPanel() {
                     <KeyRound className="h-3.5 w-3.5" /> API Keys
                   </Button>
                   <Can code={PERMISSIONS.store.delete}>
-                    <button type="button" onClick={() => setDeleteTarget(store)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
+                    <button aria-label="Remove" title="Remove" type="button" onClick={() => setDeleteTarget(store)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </Can>
@@ -169,7 +169,7 @@ function StoreCredentialsModal({ store, onClose }: { store: Store; onClose: () =
           <Alert variant="warning" title="Copy this now. It won't be shown again.">
             <p>Put it in the website's STORE_CREDENTIALS_MAP setting.</p>
             <div className="mt-1 flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-slate-900 px-2 py-1 text-xs text-white">{revealed}</code>
+              <code className="flex-1 truncate rounded bg-slate-900 px-2 py-1 text-xs text-on-fill">{revealed}</code>
               <button
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(revealed)}

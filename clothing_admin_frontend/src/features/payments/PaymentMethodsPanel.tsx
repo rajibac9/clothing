@@ -71,7 +71,7 @@ export function PaymentMethodsPanel() {
           <TableSkeleton cols={4} />
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400">
+            <thead className="text-xs text-slate-400">
               <tr>
                 <th className="py-1.5">Name</th>
                 <th className="py-1.5">Type</th>

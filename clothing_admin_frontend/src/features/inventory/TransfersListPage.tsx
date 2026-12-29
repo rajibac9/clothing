@@ -2,14 +2,13 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { inventoryApi } from "@/api/services/inventory";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import type { StockTransfer } from "@/types/inventory";
 import { formatDate } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 
 export function TransfersListPage() {
   const navigate = useNavigate();
@@ -40,8 +39,8 @@ export function TransfersListPage() {
         },
         { key: "source_warehouse_name", header: "From", render: (t) => t.source_warehouse_name },
         { key: "destination_warehouse_name", header: "To", render: (t) => t.destination_warehouse_name },
-        { key: "lines", header: "Lines", render: (t) => t.lines.length },
-        { key: "status", header: "Status", render: (t) => <Badge status={statusVariant(t.status)}>{t.status}</Badge> },
+        { key: "lines", header: "Lines", numeric: true, render: (t) => t.lines.length },
+        { key: "status", header: "Status", render: (t) => <StatusBadge value={t.status} /> },
         { key: "created_at", header: "Created", render: (t) => formatDate(t.created_at) },
       ]}
     />

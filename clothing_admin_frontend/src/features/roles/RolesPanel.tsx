@@ -42,13 +42,13 @@ export function RolesPanel() {
             <Button size="sm" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> New Role</Button>
           </Can>
         </div>
-        {isLoading ? (
+        {isLoading || !data ? (
           <TableSkeleton cols={4} />
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1.5">Role</th><th className="py-1.5">Permissions</th><th className="py-1.5">Type</th><th className="py-1.5" /></tr></thead>
+            <thead className="text-xs text-slate-400"><tr><th className="py-1.5">Role</th><th className="py-1.5">Permissions</th><th className="py-1.5">Type</th><th className="py-1.5"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {data?.results.map((r) => (
+              {data.results.map((r) => (
                 <tr key={r.id}>
                   <td className="py-1.5 font-medium text-slate-900">{r.name} <span className="ml-1 text-xs text-slate-400">{r.code}</span></td>
                   <td className="py-1.5">{r.permission_codes.length}</td>
@@ -153,7 +153,7 @@ function RoleFormModal({ role, onClose, onSaved }: { role: Role | null; onClose:
             <div className="flex max-h-80 flex-col gap-4 overflow-y-auto rounded-lg border border-slate-200 p-3">
               {Array.from(grouped.entries()).map(([module, perms]) => (
                 <div key={module}>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{module}</p>
+                  <p className="mb-1 text-xs font-semibold text-slate-400">{module}</p>
                   <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
                     {perms?.map((p) => (
                       <label key={p.code} className="flex items-center gap-1.5 text-sm text-slate-700" title={p.description}>

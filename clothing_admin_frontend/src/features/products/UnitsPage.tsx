@@ -14,6 +14,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PERMISSIONS } from "@/constants/permissions";
 import { useListState } from "@/hooks/useListState";
+import { useUrlState } from "@/hooks/useUrlState";
 import { Can } from "@/permissions/Can";
 import type { Unit } from "@/types/products";
 import { friendlyErrorMessage } from "@/utils/apiError";
@@ -23,7 +24,7 @@ export function UnitsPage() {
   const queryClient = useQueryClient();
   const { push } = useToast();
 
-  const [statusFilter, setStatusFilter] = useState<"" | "true" | "false">("");
+  const [statusFilter, setStatusFilter] = useUrlState("status");
   const [modalItem, setModalItem] = useState<Unit | null | "new">(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -141,7 +142,7 @@ export function UnitsPage() {
     },
     {
       key: "decimal_precision",
-      header: "Decimals",
+      header: "Decimals", numeric: true,
       render: (u) => (
         <span className="text-xs text-slate-600">
           {u.decimal_precision ? `${u.decimal_precision} decimal(s)` : "Whole numbers"}
@@ -247,7 +248,6 @@ export function UnitsPage() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as "" | "true" | "false");
-                list.setPage(1);
               }}
               options={[
                 { value: "true", label: "Active Only" },
@@ -297,7 +297,7 @@ export function UnitsPage() {
             required
             disabled={modalItem !== "new"}
             placeholder="e.g. SET, PR, MTR, PCS"
-            hint={modalItem === "new" ? "Unique uppercase identifier (cannot be changed later)" : "Code is fixed after creation"}
+            hint={modalItem === "new" ? "Unique identifier (cannot be changed later)" : "Code is fixed after creation"}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
           />

@@ -1,16 +1,15 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { customersApi } from "@/api/services/customers";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
+import { useUrlState } from "@/hooks/useUrlState";
 import type { Customer } from "@/types/customers";
-import { statusVariant } from "@/utils/statusVariant";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
@@ -21,7 +20,7 @@ const STATUS_OPTIONS = [
 
 export function CustomersListPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useUrlState("status");
 
   return (
     <ResourceListPage<Customer>
@@ -53,7 +52,7 @@ export function CustomersListPage() {
         { key: "email", header: "Email", render: (c) => c.email || "-" },
         { key: "phone", header: "Phone", render: (c) => c.phone || c.mobile_phone || "-" },
         { key: "customer_group_name", header: "Group", render: (c) => c.customer_group_name ?? "-" },
-        { key: "status", header: "Status", render: (c) => <Badge status={statusVariant(c.status)}>{c.status}</Badge> },
+        { key: "status", header: "Status", render: (c) => <StatusBadge value={c.status} /> },
       ]}
     />
   );

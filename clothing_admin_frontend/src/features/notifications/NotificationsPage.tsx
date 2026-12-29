@@ -6,12 +6,12 @@ import { notificationsApi } from "@/api/services/notifications";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ResourceListPage } from "@/components/patterns/ResourceListPage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Can } from "@/permissions/Can";
 import { PERMISSIONS } from "@/constants/permissions";
 import type { Notification } from "@/types/notifications";
 import { formatRelative } from "@/utils/format";
-import { statusVariant } from "@/utils/statusVariant";
 import { entityRoute } from "./entityRoutes";
 
 export function NotificationsPage() {
@@ -51,7 +51,7 @@ export function NotificationsPage() {
       rowKey={(n) => n.id}
       emptyTitle="No notifications yet"
       headerAction={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Can code={PERMISSIONS.notificationRule.view}>
             <Button variant="outline" onClick={() => navigate("/app/notifications/rules")}>Alert Rules</Button>
           </Can>
@@ -75,7 +75,7 @@ export function NotificationsPage() {
             </div>
           ),
         },
-        { key: "severity", header: "Severity", render: (n) => <Badge status={statusVariant(n.severity)}>{n.severity}</Badge> },
+        { key: "severity", header: "Severity", render: (n) => <StatusBadge value={n.severity} /> },
         { key: "is_read", header: "Status", render: (n) => (n.is_read ? <Badge status="neutral">Read</Badge> : <Badge status="info">Unread</Badge>) },
         { key: "created_at", header: "When", render: (n) => formatRelative(n.created_at) },
       ]}

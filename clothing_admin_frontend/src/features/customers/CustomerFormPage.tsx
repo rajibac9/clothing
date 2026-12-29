@@ -42,7 +42,7 @@ export function CustomerFormPage() {
   const { push } = useToast();
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[] | null>(null);
 
-  const { data: customer, isLoading } = useQuery({ queryKey: ["customers", id], queryFn: () => customersApi.get(id!), enabled: isEdit });
+  const { data: customer } = useQuery({ queryKey: ["customers", id], queryFn: () => customersApi.get(id!), enabled: isEdit });
   const { data: groups } = useQuery({ queryKey: ["customer-groups", "options"], queryFn: () => customerGroupsApi.list({ page_size: 100 }) });
 
   const {
@@ -96,7 +96,8 @@ export function CustomerFormPage() {
     },
   });
 
-  if (isEdit && isLoading) return <FullPageSpinner />;
+  // Never an empty form for a record that did not load: saving it would wipe the record.
+  if (isEdit && !customer) return <FullPageSpinner />;
   const groupOptions = (groups?.results ?? []).map((g) => ({ value: g.id, label: g.name }));
 
   return (

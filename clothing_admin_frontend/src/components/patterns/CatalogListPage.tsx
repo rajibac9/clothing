@@ -130,14 +130,14 @@ export function CatalogListPage<T extends CatalogItem>({
               <div className="flex justify-end gap-1">
                 {updateFn && (
                   <Can code={permissionUpdate ?? ""}>
-                    <button type="button" onClick={() => openEdit(item)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <button aria-label="Edit" title="Edit" type="button" onClick={() => openEdit(item)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
                       <Pencil className="h-4 w-4" />
                     </button>
                   </Can>
                 )}
                 {removeFn && (
                   <Can code={permissionDelete ?? permissionUpdate ?? ""}>
-                    <button type="button" onClick={() => setDeleteTarget(item)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
+                    <button aria-label="Remove" title="Remove" type="button" onClick={() => setDeleteTarget(item)} className="rounded p-1.5 text-slate-400 hover:bg-danger-50 hover:text-danger-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </Can>
