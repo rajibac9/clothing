@@ -43,6 +43,15 @@ from .services import AuthService
 User = get_user_model()
 
 
+class BearerChallengeMixin:
+    """DRF turns a 401 into a 403 when a view has no authenticator to name
+    in WWW-Authenticate. Login and token refresh have none on purpose, but a
+    wrong password or a dead token is still a 401."""
+
+    def get_authenticate_header(self, request):
+        return 'Bearer realm="api"'
+
+
 class RegisterView(SuccessEnvelopeMixin, APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -56,7 +65,7 @@ class RegisterView(SuccessEnvelopeMixin, APIView):
         return Response({"message": "Account created successfully. Please check your email to verify your address."})
 
 
-class LoginView(SuccessEnvelopeMixin, APIView):
+class LoginView(BearerChallengeMixin, SuccessEnvelopeMixin, APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
@@ -79,7 +88,7 @@ class LoginView(SuccessEnvelopeMixin, APIView):
         return response
 
 
-class TokenRefreshView(SuccessEnvelopeMixin, APIView):
+class TokenRefreshView(BearerChallengeMixin, SuccessEnvelopeMixin, APIView):
     """Reads the refresh token from the HttpOnly cookie — never from the
     request body — so a token that was never exposed to JavaScript never
     needs to be handled by JavaScript either."""

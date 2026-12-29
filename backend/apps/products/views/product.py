@@ -4,7 +4,7 @@
     POST             /api/v1/products/{id}/activate/
     POST             /api/v1/products/{id}/deactivate/
     GET/POST         /api/v1/products/{id}/images/
-    DELETE           /api/v1/products/{id}/images/{image_id}/
+    PATCH/DELETE     /api/v1/products/{id}/images/{image_id}/
     POST             /api/v1/products/{id}/images/{image_id}/set-primary/
     GET              /api/v1/products/{id}/variants/    (Phase 07 — read-only; write via /api/v1/variants/)
 
@@ -32,6 +32,7 @@ from ..serializers import (
     BulkVariantCreateInputSerializer,
     BulkVariantPreviewInputSerializer,
     ProductCreateSerializer,
+    ProductImageDetailsSerializer,
     ProductImageSerializer,
     ProductSerializer,
     ProductUpdateSerializer,
@@ -85,7 +86,7 @@ class ProductViewSet(
             "deactivate": "products.product.archive",
             "images": "products.media.manage",
             "upload_image": "products.media.manage",
-            "remove_image": "products.media.manage",
+            "image_detail": "products.media.manage",
             "set_primary_image": "products.media.manage",
             "matrix": "products.product.view",
             "bulk_preview_variants": "products.variant.create",
@@ -212,28 +213,37 @@ class ProductViewSet(
             image_url=serializer.validated_data["image_url"],
             alt_text=serializer.validated_data.get("alt_text", ""),
             sort_order=serializer.validated_data.get("sort_order", 0),
+            role=serializer.validated_data["role"],
         )
         return Response(ProductImageSerializer(image).data, status=201)
 
     @action(detail=True, methods=["post"], url_path="images/upload", parser_classes=[MultiPartParser, FormParser])
     def upload_image(self, request, public_id=None):
         """Phase 23's own upload path — `POST /api/v1/products/{id}/images/upload/`,
-        multipart (`file`, optional `alt_text`/`sort_order`), alongside
+        multipart (`file`, optional `alt_text`/`sort_order`/`role`), alongside
         the unchanged JSON `image_url` path above (spec sections 15, 56)."""
         product = self.get_object()
         uploaded_file = request.data.get("file")
         if uploaded_file is None:
             raise ValidationError({"file": "This field is required."})
+        # Form fields arrive as text; a blank one means "not given".
+        given = {k: request.data[k] for k in ("alt_text", "sort_order", "role") if request.data.get(k) not in (None, "")}
+        details = ProductImageDetailsSerializer(data=given)
+        details.is_valid(raise_exception=True)
         image = ProductService.add_image_file(
-            product=product, uploaded_by=request.user, uploaded_file=uploaded_file,
-            alt_text=request.data.get("alt_text", ""), sort_order=int(request.data.get("sort_order", 0) or 0),
+            product=product, uploaded_by=request.user, uploaded_file=uploaded_file, **details.validated_data
         )
         return Response(ProductImageSerializer(image).data, status=201)
 
-    @action(detail=True, methods=["delete"], url_path="images/(?P<image_id>[0-9]+)")
-    def remove_image(self, request, public_id=None, image_id=None):
+    @action(detail=True, methods=["patch", "delete"], url_path="images/(?P<image_id>[0-9]+)")
+    def image_detail(self, request, public_id=None, image_id=None):
         product = self.get_object()
         image = get_object_or_404(ProductImage, pk=image_id, product=product)
+        if request.method == "PATCH":
+            serializer = ProductImageDetailsSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            image = ProductService.update_image(product=product, image=image, **serializer.validated_data)
+            return Response(ProductImageSerializer(image).data)
         ProductService.remove_image(product=product, image=image)
         return Response(status=204)
 

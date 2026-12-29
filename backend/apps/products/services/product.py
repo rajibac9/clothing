@@ -22,7 +22,7 @@ from django.utils.text import slugify
 
 from common.exceptions.exceptions import ApplicationError
 
-from ..models import AttributeDataType, Product, ProductAttributeValue, ProductImage, ProductStatus
+from ..models import AttributeDataType, ImageRole, Product, ProductAttributeValue, ProductImage, ProductStatus
 from .identifiers import check_barcode_unique_for_tenant, check_sku_unique_for_tenant
 
 logger = logging.getLogger("erpfornepal.products")
@@ -193,11 +193,37 @@ class ProductService:
     # -- Images --------------------------------------------------------------
 
     @staticmethod
+    def _require_role_free(*, product, role, exclude_pk=None):
+        """One front, one back, one shadow. Refused rather than swapped, so
+        nobody loses a photo's place by uploading another."""
+        if role not in ImageRole.single_roles():
+            return
+        if product.images.filter(role=role).exclude(pk=exclude_pk).exists():
+            label = ImageRole(role).name.lower()
+            raise ApplicationError(f"This product already has a {label} photo. Change or remove that one first.")
+
+    @staticmethod
     @transaction.atomic
-    def add_image(*, product, image_url, alt_text="", sort_order=0, make_primary=False):
+    def update_image(*, product, image, **fields):
+        """Correct a photo's caption, order or role without uploading it again."""
+        if image.product_id != product.id:
+            raise ApplicationError("This image does not belong to the given product.")
+        if "role" in fields:
+            ProductService._require_role_free(product=product, role=fields["role"], exclude_pk=image.pk)
+        for name, value in fields.items():
+            setattr(image, name, value)
+        image.full_clean()
+        image.save(update_fields=list(fields) or None)
+        logger.info("products.image_updated", extra={"product_id": product.pk, "image_id": image.pk})
+        return image
+
+    @staticmethod
+    @transaction.atomic
+    def add_image(*, product, image_url, alt_text="", sort_order=0, role=ImageRole.PHOTO, make_primary=False):
+        ProductService._require_role_free(product=product, role=role)
         is_first_image = not product.images.exists()
         image = ProductImage(
-            product=product, image_url=image_url, alt_text=alt_text, sort_order=sort_order
+            product=product, image_url=image_url, alt_text=alt_text, sort_order=sort_order, role=role
         )
         image.full_clean()
         image.save()
@@ -208,7 +234,7 @@ class ProductService:
 
     @staticmethod
     @transaction.atomic
-    def add_image_file(*, product, uploaded_by, uploaded_file, alt_text="", sort_order=0, make_primary=False):
+    def add_image_file(*, product, uploaded_by, uploaded_file, alt_text="", sort_order=0, role=ImageRole.PHOTO, make_primary=False):
         """Phase 23's own upload path — mirrors `add_image` exactly
         (same is_first_image/make_primary handling), except the image
         comes from a validated, checksummed upload
@@ -219,12 +245,13 @@ class ProductService:
         from apps.documents.constants import IMAGE_MIME_TYPES, MAX_PRODUCT_IMAGE_SIZE
         from apps.documents.services import upload_file
 
+        ProductService._require_role_free(product=product, role=role)
         file_obj = upload_file(
             tenant=product.tenant, uploaded_by=uploaded_by, uploaded_file=uploaded_file,
             allowed_mime_types=IMAGE_MIME_TYPES, max_size=MAX_PRODUCT_IMAGE_SIZE, visibility=StorageVisibility.PUBLIC,
         )
         is_first_image = not product.images.exists()
-        image = ProductImage(product=product, file=file_obj, alt_text=alt_text, sort_order=sort_order)
+        image = ProductImage(product=product, file=file_obj, alt_text=alt_text, sort_order=sort_order, role=role)
         image.full_clean()
         image.save()
         if make_primary or is_first_image:

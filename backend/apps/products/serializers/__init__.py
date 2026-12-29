@@ -12,6 +12,7 @@ from .brand import BrandCreateSerializer, BrandSerializer, BrandUpdateSerializer
 from .category import CategoryCreateSerializer, CategorySerializer, CategoryUpdateSerializer
 from .product import (
     ProductCreateSerializer,
+    ProductImageDetailsSerializer,
     ProductImageSerializer,
     ProductSerializer,
     ProductUpdateSerializer,
@@ -44,6 +45,7 @@ __all__ = [
     "CategorySerializer",
     "CategoryUpdateSerializer",
     "ProductCreateSerializer",
+    "ProductImageDetailsSerializer",
     "ProductImageSerializer",
     "ProductSerializer",
     "ProductUpdateSerializer",

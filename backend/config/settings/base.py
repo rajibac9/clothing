@@ -97,6 +97,8 @@ LOCAL_APPS = [
     "apps.notifications",
     "apps.documents",
     "apps.settings",
+    "apps.storefront",
+    "apps.shipping",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -260,6 +262,32 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # buffer to a temp file above 5MB
 TEMPORARY_DOCUMENT_RETENTION_DAYS = env.int("TEMPORARY_DOCUMENT_RETENTION_DAYS", default=7)
 
 # -----------------------------------------------------------------------
+# Public website (apps.storefront)
+# -----------------------------------------------------------------------
+# VAT already inside every price; shown to shoppers, never added.
+STOREFRONT_VAT_PERCENT = env("STOREFRONT_VAT_PERCENT", default="13")
+# How long an unconfirmed cash-on-delivery order keeps its stock.
+STOREFRONT_COD_HOLD_HOURS = env.int("STOREFRONT_COD_HOLD_HOURS", default=24)
+# Set to accept photo URLs on this origin too (cloud storage, e.g.
+# "https://media.example.com"); uploaded photos need nothing here.
+STOREFRONT_MEDIA_ORIGIN = env("STOREFRONT_MEDIA_ORIGIN", default="").rstrip("/")
+# The site's REVALIDATE_SECRET. Empty: edits show within five minutes instead of at once.
+STOREFRONT_REVALIDATE_SECRET = env("STOREFRONT_REVALIDATE_SECRET", default="")
+STOREFRONT_REVALIDATE_URL = env("STOREFRONT_REVALIDATE_URL", default="https://{domain}/api/revalidate")
+
+# -----------------------------------------------------------------------
+# Couriers (apps.shipping). One account each, the platform's own; a
+# platform admin chooses which shops may use it.
+# -----------------------------------------------------------------------
+# A booking sends a real rider. Off everywhere but the live server.
+COURIERS_LIVE = env.bool("COURIERS_LIVE", default=False)
+PICKNDROP_BASE_URL = env("PICKNDROP_BASE_URL", default="https://pickndropnepal.com")
+PICKNDROP_API_KEY = env("PICKNDROP_API_KEY", default="")
+PICKNDROP_API_SECRET = env("PICKNDROP_API_SECRET", default="")
+NCM_BASE_URL = env("NCM_BASE_URL", default="https://portal.nepalcanmove.com/api")
+NCM_API_TOKEN = env("NCM_API_TOKEN", default="")
+
+# -----------------------------------------------------------------------
 # Django REST Framework
 # -----------------------------------------------------------------------
 REST_FRAMEWORK = {
@@ -356,6 +384,8 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+# Django waits forever by default; a slow mail server must not hold a request.
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@erpfornepal.local")
 
 # Base URL of the Phase 26 React frontend, used to construct links inside

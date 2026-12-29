@@ -2,7 +2,7 @@ from .attribute import AttributeDataType, AttributeDefinition, AttributeOption, 
 from .base import ProductOwnedManager, ProductOwnedModel, ProductOwnedQuerySet
 from .brand import Brand
 from .category import Category
-from .choices import ProductStatus, ProductType
+from .choices import ImageRole, ProductStatus, ProductType
 from .media import ProductImage
 from .product import Product
 from .unit import Unit
@@ -18,6 +18,7 @@ __all__ = [
     "ProductOwnedQuerySet",
     "Brand",
     "Category",
+    "ImageRole",
     "ProductStatus",
     "ProductType",
     "ProductImage",

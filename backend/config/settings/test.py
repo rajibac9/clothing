@@ -16,6 +16,11 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
 
+# A developer's real courier keys in .env must never be used by a test.
+COURIERS_LIVE = False
+PICKNDROP_API_KEY = PICKNDROP_API_SECRET = NCM_API_TOKEN = ""
+PICKNDROP_BASE_URL = NCM_BASE_URL = "https://courier.invalid"
+
 # In-memory backend: emails are appended to django.core.mail.outbox
 # instead of printed or actually sent, so tests can assert on them.
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

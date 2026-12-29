@@ -27,7 +27,7 @@ from ..choices import TaxDisplayMode
 class TaxSettings(BusinessOwnedModel):
     tax_enabled = models.BooleanField(default=False)
     prices_include_tax = models.BooleanField(
-        default=False,
+        default=True,
         help_text="Display convention only (spec section 20) — never recalculates any stored subtotal/tax/total.",
     )
     tax_display_mode = models.CharField(max_length=20, choices=TaxDisplayMode.choices, default=TaxDisplayMode.SEPARATE_ON_INVOICE)

@@ -64,7 +64,9 @@ class Product(TenantOwnedModel):
     compare_at_price = models.DecimalField(
         max_digits=14, decimal_places=4, null=True, blank=True, validators=[MinValueValidator(Decimal("0"))]
     )
-    tax_inclusive = models.BooleanField(default=False)
+    # Shops type the price a customer pays, VAT already inside. Turning this off
+    # keeps the product off the website, which only shows final prices.
+    tax_inclusive = models.BooleanField(default=True)
 
     status = models.CharField(max_length=10, choices=ProductStatus.choices, default=ProductStatus.DRAFT, db_index=True)
 

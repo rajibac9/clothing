@@ -14,7 +14,7 @@ from rest_framework import serializers
 
 from apps.roles.engine import has_permission
 
-from ..models import Product, ProductStatus, ProductType
+from ..models import ImageRole, Product, ProductStatus, ProductType
 
 
 class ProductAttributeValueSerializer(serializers.Serializer):
@@ -39,14 +39,24 @@ class ProductImageSerializer(serializers.Serializer):
 
     id = serializers.IntegerField(read_only=True)
     image_url = serializers.URLField()
-    alt_text = serializers.CharField(required=False, allow_blank=True, default="")
-    sort_order = serializers.IntegerField(required=False, default=0)
+    alt_text = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+    sort_order = serializers.IntegerField(required=False, default=0, min_value=0)
+    role = serializers.ChoiceField(choices=ImageRole.choices, required=False, default=ImageRole.PHOTO)
     is_primary = serializers.BooleanField(read_only=True)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["image_url"] = instance.resolved_url
         return data
+
+
+class ProductImageDetailsSerializer(serializers.Serializer):
+    """Everything about a photo except the photo: the fields an upload sends
+    beside its file, and the fields PATCH may correct afterwards."""
+
+    alt_text = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    sort_order = serializers.IntegerField(required=False, min_value=0)
+    role = serializers.ChoiceField(choices=ImageRole.choices, required=False)
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -148,7 +158,7 @@ class ProductCreateSerializer(serializers.Serializer):
     compare_at_price = serializers.DecimalField(
         max_digits=14, decimal_places=4, required=False, allow_null=True, default=None
     )
-    tax_inclusive = serializers.BooleanField(required=False, default=False)
+    tax_inclusive = serializers.BooleanField(required=False, default=True)
     status = serializers.ChoiceField(
         choices=[ProductStatus.DRAFT, ProductStatus.ACTIVE], required=False, default=ProductStatus.DRAFT
     )

@@ -7,6 +7,8 @@ tenant/business-scoped before handing it to `services.py` — a
 serializer here never touches the database itself.
 """
 
+import re
+
 from rest_framework import serializers
 
 from .choices import DateFormat, InventorySyncMode, NumberFormat, PriceSyncMode, TableDensity, TaxDisplayMode, Theme, TimeFormat
@@ -237,6 +239,13 @@ class StoreSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(read_only=True)
     inventory_sync_mode = serializers.ChoiceField(choices=InventorySyncMode.choices, required=False, default=InventorySyncMode.MANUAL)
     price_sync_mode = serializers.ChoiceField(choices=PriceSyncMode.choices, required=False, default=PriceSyncMode.ERP_PRICE)
+
+    def validate_domain(self, value):
+        """People paste "https://www.shop.com.np/"; the website answers on "shop.com.np"."""
+        host = re.sub(r"^[a-z]+://", "", value.strip().lower()).split("/")[0].removeprefix("www.")
+        if not re.fullmatch(r"(?:[a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?", host):
+            raise serializers.ValidationError("Enter the website's address, like shop.com.np.")
+        return host
 
 
 class StoreUpdateSerializer(serializers.Serializer):

@@ -15,6 +15,8 @@ the image is a legacy URL or a newly uploaded `File`.
 
 from django.db import models
 
+from .choices import ImageRole
+
 
 class ProductImage(models.Model):
     product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="images")
@@ -26,6 +28,7 @@ class ProductImage(models.Model):
     alt_text = models.CharField(max_length=255, blank=True)
     sort_order = models.PositiveIntegerField(default=0)
     is_primary = models.BooleanField(default=False)
+    role = models.CharField(max_length=10, choices=ImageRole.choices, default=ImageRole.PHOTO)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -33,6 +36,11 @@ class ProductImage(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["product"], condition=models.Q(is_primary=True), name="unique_primary_image_per_product"
+            ),
+            models.UniqueConstraint(
+                fields=["product", "role"],
+                condition=models.Q(role__in=ImageRole.single_roles()),
+                name="unique_single_role_image_per_product",
             ),
             models.CheckConstraint(
                 condition=(models.Q(image_url__gt="", file__isnull=True) | models.Q(image_url="", file__isnull=False)),

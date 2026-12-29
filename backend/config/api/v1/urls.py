@@ -39,4 +39,6 @@ urlpatterns = [
     path("", include("apps.notifications.urls")),
     path("", include("apps.documents.urls")),
     path("", include("apps.settings.urls")),
+    path("", include("apps.storefront.urls")),
+    path("", include("apps.shipping.urls")),
 ]

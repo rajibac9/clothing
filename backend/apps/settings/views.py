@@ -8,6 +8,7 @@ cross-tenant write.
 """
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -169,7 +170,10 @@ class POSSettingsView(_SettingsSectionView):
             from apps.payments.models import PaymentMethod
 
             public_id = fields.pop("default_payment_method_id")
-            method = PaymentMethod.objects.filter(public_id=public_id).first() if public_id else None
+            # Only system methods and this tenant's own: another tenant's id must
+            # look exactly like an unknown one.
+            usable = PaymentMethod.objects.filter(Q(tenant__isnull=True) | Q(tenant=request.tenant))
+            method = usable.filter(public_id=public_id).first() if public_id else None
             if public_id and method is None:
                 raise NotFound("Default payment method was not found.")
             fields["default_payment_method"] = method

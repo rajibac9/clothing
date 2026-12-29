@@ -224,6 +224,9 @@ def cancel_sales_order(*, sales_order, cancelled_by=None):
         raise ApplicationError(
             f"Cannot cancel a sales order in status '{so.status}' — quantities may already have been fulfilled."
         )
+    from apps.shipping.services.parcels import refuse_cancel_if_sent  # shipping is built on sales
+
+    refuse_cancel_if_sent(so)
 
     line_ids = [str(pk) for pk in so.lines.values_list("pk", flat=True)]
     reservations = StockReservation.objects.filter(

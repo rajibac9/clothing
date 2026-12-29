@@ -282,10 +282,10 @@ def update_ecommerce_settings(*, business, fields):
 
 
 @transaction.atomic
-def create_store(*, business, name, domain):
+def create_store(*, business, name, domain, **sync_modes):
     if Store.objects.filter(domain=domain).exists():
         raise ApplicationError("This domain is already connected to a store.")
-    store = Store(business=business, name=name, domain=domain)
+    store = Store(business=business, name=name, domain=domain, **sync_modes)
     store.full_clean()
     store.save()
     logger.info("settings.store_created", extra={"store_id": store.pk, "business_id": business.pk})

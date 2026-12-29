@@ -21,6 +21,22 @@ class ProductStatus(models.TextChoices):
         return (cls.ACTIVE,)
 
 
+class ImageRole(models.TextChoices):
+    """What a photo is for. The website hangs FRONT on the rail, turns it to
+    BACK, and lists DETAIL below the buy buttons."""
+
+    PHOTO = "photo", "Photo"
+    FRONT = "front", "Front, cut out"
+    BACK = "back", "Back, cut out"
+    DETAIL = "detail", "Close-up"
+    SHADOW = "shadow", "Shadow"
+
+    @classmethod
+    def single_roles(cls):
+        """A product has at most one photo in each of these roles."""
+        return (cls.FRONT, cls.BACK, cls.SHADOW)
+
+
 class ProductType(models.TextChoices):
     PHYSICAL = "physical", "Physical"
     SERVICE = "service", "Service"
