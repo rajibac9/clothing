@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "host": "kalo-dhaago.test",
+  "host": "closet-nepal.test",
   "tokens": {
     "ground": "#e2e3de",
     "ink": "#161d1a",
@@ -21,8 +21,8 @@
   "stills": {
     "0.800": {
       "phone": {
-        "avif": "/assets/gallery/kalo-dhaago.test/s0800-phone.avif",
-        "webp": "/assets/gallery/kalo-dhaago.test/s0800-phone.webp",
+        "avif": "/assets/gallery/closet-nepal.test/s0800-phone.avif",
+        "webp": "/assets/gallery/closet-nepal.test/s0800-phone.webp",
         "frame": {
           "x": 0.2888,
           "y": 0.32,
@@ -35,8 +35,8 @@
         }
       },
       "desk": {
-        "avif": "/assets/gallery/kalo-dhaago.test/s0800-desk.avif",
-        "webp": "/assets/gallery/kalo-dhaago.test/s0800-desk.webp",
+        "avif": "/assets/gallery/closet-nepal.test/s0800-desk.avif",
+        "webp": "/assets/gallery/closet-nepal.test/s0800-desk.webp",
         "frame": {
           "x": 0.3691,
           "y": 0.32,
@@ -51,8 +51,8 @@
     },
     "0.667": {
       "phone": {
-        "avif": "/assets/gallery/kalo-dhaago.test/s0667-phone.avif",
-        "webp": "/assets/gallery/kalo-dhaago.test/s0667-phone.webp",
+        "avif": "/assets/gallery/closet-nepal.test/s0667-phone.avif",
+        "webp": "/assets/gallery/closet-nepal.test/s0667-phone.webp",
         "frame": {
           "x": 0.2999,
           "y": 0.32,
@@ -65,8 +65,8 @@
         }
       },
       "desk": {
-        "avif": "/assets/gallery/kalo-dhaago.test/s0667-desk.avif",
-        "webp": "/assets/gallery/kalo-dhaago.test/s0667-desk.webp",
+        "avif": "/assets/gallery/closet-nepal.test/s0667-desk.avif",
+        "webp": "/assets/gallery/closet-nepal.test/s0667-desk.webp",
         "frame": {
           "x": 0.3908,
           "y": 0.32,

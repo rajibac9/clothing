@@ -73,6 +73,7 @@ html[data-dressing="textile"] {
 
 /* The Rack's stores (ADR 0023, 0024): one family everywhere; the one filled colour is the button */
 html[data-story="c-rack"] {
+  --facts-h: 0px;
   --font-text: "Anek", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   --font-display: var(--font-text);
   --font-mono: var(--font-text);
@@ -98,5 +99,9 @@ html[data-story="c-rack"] [data-tone="ink"] {
 @media (min-width: 52rem) {
   :root {
     --bar-h: 60px;
+  }
+
+  html[data-story="c-rack"] {
+    --bar-h: 64px;
   }
 }

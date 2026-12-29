@@ -1,0 +1,191 @@
+/* The end of a Rack store (ADR 0041), on its one painted surface. */
+
+.footer {
+  container-type: inline-size;
+  overflow: clip;
+  padding-top: clamp(3rem, 8vh, 5.5rem);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.footer h2 {
+  font-size: 1rem;
+}
+
+/* ---------- the bar, and an empty hanger for each kind ---------- */
+
+.kinds h2 {
+  padding-inline: var(--gutter);
+  font-size: var(--fs-title);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.kinds ul {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 2.5rem 0 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+}
+
+.kinds li {
+  position: relative;
+}
+
+/* the bar runs off both sides of the page */
+.kinds li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -100vw;
+  left: -100vw;
+  height: 4px;
+  background: var(--ink);
+}
+
+.kinds a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: 100%;
+  padding: 0 0.35rem 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hanger {
+  width: min(100%, 7.5rem);
+  margin-top: -0.35rem; /* its hook over the bar */
+  transform-origin: 50% 8%;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+.kind {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+.count {
+  font-size: var(--fs-small);
+}
+
+.kinds a:hover .kind {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.kinds a:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kinds a:hover .hanger {
+    transform: rotate(-9deg);
+  }
+}
+
+/* ---------- the shop, asking, buying, who sells ---------- */
+
+.columns {
+  display: grid;
+  gap: 2.25rem var(--gutter);
+  margin-top: clamp(3rem, 8vh, 5rem);
+  padding: 2rem var(--gutter) 0;
+  border-top: 1px solid var(--hairline-strong);
+}
+
+.columns ul {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shops {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.shops li {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+
+.shops a,
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+.links a {
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- the name, standing on the end of the page ---------- */
+
+.wordmark {
+  margin-top: clamp(2.5rem, 7vh, 4.5rem);
+  padding-inline: var(--gutter);
+  font-size: min(calc((100cqw - 2 * var(--gutter)) / var(--wide)), 24rem);
+  text-indent: -0.05em; /* its first letter on the margin */
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 2rem;
+  margin-top: 1rem;
+  padding: 0.75rem var(--gutter) 1rem;
+  border-top: 1px solid var(--hairline-strong);
+  font-size: var(--fs-small);
+}
+
+.last [lang="ne"] {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.last a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media (max-width: 63.99rem) {
+  .kinds ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 1.25rem;
+  }
+
+  .hanger {
+    width: min(82%, 6.5rem);
+  }
+}
+
+@media (min-width: 40rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .columns {
+    grid-template-columns: 3fr 3fr 3fr 4fr;
+  }
+}

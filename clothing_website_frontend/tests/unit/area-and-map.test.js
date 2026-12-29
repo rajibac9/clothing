@@ -5,7 +5,7 @@ import { inNepal, kmBetween, moved, tilesFor, toLatLng, toPixels } from "@/lib/s
 
 vi.mock("server-only", () => ({}));
 
-const districts = /** @type {import("@/lib/contracts.js").DeliveryDistrict[]} */ (await fixturesDriver.checkout?.areas("kalo-dhaago.test"));
+const districts = /** @type {import("@/lib/contracts.js").DeliveryDistrict[]} */ (await fixturesDriver.checkout?.areas("closet-nepal.test"));
 const find = (/** @type {string} */ typed) => searchAreas(districts, typed).map((p) => `${p.area[0]}, ${p.district.name}`);
 
 describe("finding an area", () => {

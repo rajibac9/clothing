@@ -11,7 +11,7 @@ const { fixturesDriver } = await import("@/lib/backend/fixtures/index.js");
 const { forbiddenKeysIn } = await import("@/lib/contracts.js");
 const { validateWorld } = await import("@/worlds/schema.js");
 
-const HOST = "kalodhaago.com.np";
+const HOST = "closetnepal.com.np";
 
 /** @param {Parameters<typeof createFakeErp>[0]} [opts] */
 function setup(opts) {
@@ -174,7 +174,7 @@ describe("erp driver", () => {
     const result = validateWorld(await driver.fetchWorld(HOST));
     expect(result.errors).toEqual([]);
     expect(result.world?.locations.map((l) => l.code)).toEqual(["JHM"]);
-    expect(result.world?.legal).toEqual({ name: "Kalo Dhaago Pvt. Ltd.", pan: "601234567", docscpNo: null });
+    expect(result.world?.legal).toEqual({ name: "Closet Nepal Pvt. Ltd.", pan: "601234567", docscpNo: null });
     expect(result.world?.locations[0].mapUrl).toContain("27.6789");
   });
 
@@ -239,14 +239,14 @@ describe("parity: fixtures and erp produce the same DTO shapes", () => {
   it("piece", async () => {
     const { driver } = setup();
     const erp = await driver.getPiece(HOST, "boxy-tee");
-    const fixture = await fixturesDriver.getPiece("kalo-dhaago.test", "boxy-tee");
+    const fixture = await fixturesDriver.getPiece("closet-nepal.test", "boxy-tee");
     expect(shapeDiff(erp, fixture)).toEqual([]);
   });
 
   it("collection and stock", async () => {
     const { driver } = setup();
-    expect(shapeDiff(await driver.getCollection(HOST, "winter-drop"), await fixturesDriver.getCollection("kalo-dhaago.test", "winter-drop"))).toEqual([]);
-    expect(shapeDiff(await driver.getStock(HOST, "boxy-tee"), await fixturesDriver.getStock("kalo-dhaago.test", "boxy-tee"))).toEqual([]);
-    expect(shapeDiff(await driver.listCollections(HOST), await fixturesDriver.listCollections("kalo-dhaago.test"))).toEqual([]);
+    expect(shapeDiff(await driver.getCollection(HOST, "winter-drop"), await fixturesDriver.getCollection("closet-nepal.test", "winter-drop"))).toEqual([]);
+    expect(shapeDiff(await driver.getStock(HOST, "boxy-tee"), await fixturesDriver.getStock("closet-nepal.test", "boxy-tee"))).toEqual([]);
+    expect(shapeDiff(await driver.listCollections(HOST), await fixturesDriver.listCollections("closet-nepal.test"))).toEqual([]);
   });
 });

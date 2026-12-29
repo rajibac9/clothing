@@ -3,13 +3,13 @@ import { knownHosts } from "@/lib/sites.js";
 
 describe("knownHosts", () => {
   it("serves the fixture worlds in fixtures mode (the default)", () => {
-    expect([...knownHosts({})].sort()).toEqual(["kalo-dhaago.test", "tana-bana.test"]);
+    expect([...knownHosts({})].sort()).toEqual(["closet-nepal.test", "tana-bana.test"]);
   });
 
   it("reads STORE_HOSTS in erp mode", () => {
-    expect([...knownHosts({ BACKEND_MODE: "erp", STORE_HOSTS: " KaloDhaago.com.np, kalodhaago.np ,," })]).toEqual([
-      "kalodhaago.com.np",
-      "kalodhaago.np",
+    expect([...knownHosts({ BACKEND_MODE: "erp", STORE_HOSTS: " ClosetNepal.com.np, closetnepal.np ,," })]).toEqual([
+      "closetnepal.com.np",
+      "closetnepal.np",
     ]);
     expect(knownHosts({ BACKEND_MODE: "erp" }).size).toBe(0);
   });

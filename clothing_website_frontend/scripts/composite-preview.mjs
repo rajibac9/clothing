@@ -5,7 +5,7 @@
  * shadow. Output: one PNG per panel plus a contact sheet. This is the V2
  * "does it look pasted?" check, run before and after M4 stills exist.
  *
- *   node scripts/composite-preview.mjs [--world=kalo-dhaago] [--cutout=photo.png]
+ *   node scripts/composite-preview.mjs [--world=closet-nepal] [--cutout=photo.png]
  *        [--plates=dir] [--out=reports/composite]
  *
  * --cutout   a real garment photo, already cut out (transparent PNG/WebP).
@@ -22,7 +22,7 @@ import { lightLabel, litStation, STATIONS, stationFit } from "../src/worlds/stor
 import { contactSheet, renderPanel, VIEWPORTS } from "./lib/composite.mjs";
 
 const arg = (/** @type {string} */ name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const world = arg("world") ?? "kalo-dhaago";
+const world = arg("world") ?? "closet-nepal";
 const cutout = arg("cutout");
 const platesDir = arg("plates");
 const outDir = join(arg("out") ?? "reports/composite", world);

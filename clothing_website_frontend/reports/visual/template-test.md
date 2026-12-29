@@ -2,7 +2,7 @@
 
 Measured on the rendered home pages at 1440×900 by `tests/e2e/template.spec.js`. Needs ≥ 5 differing dimensions. Structure per archetype: BIBLE §10 (rev 1.2, approved 2026-12-20); detail in `story/scenarios/B-shutter/ARCHETYPES.md`.
 
-| Dimension | kalo-dhaago (concrete) | tana-bana (textile) | Differs |
+| Dimension | closet-nepal (concrete) | tana-bana (textile) | Differs |
 |---|---|---|---|
 | room set | home · collection · bag · visit | home · collection · atelier · bag · visit | yes |
 | home section order | B0 → B3 → B4 → B5 → B6 → B7 → B8 | B0 → B3 → B6 → B4 → B4a → B5 → B7 → B8 | yes |

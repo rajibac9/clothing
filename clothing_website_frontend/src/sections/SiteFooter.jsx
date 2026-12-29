@@ -49,12 +49,11 @@ export function footerParts(world) {
 
 /**
  * @param {{ world: import("@/worlds/schema.js").World,
- *           rail: import("@/lib/contracts.js").CollectionRef | null,
- *           departments?: { id: string, name: string }[] | null }} props
- *   departments = the Rack's rails (ADR 0023): the footer then lists them, not the Shutter's rooms
+ *           rail: import("@/lib/contracts.js").CollectionRef | null }} props
+ *   The Rack's stores have their own footer (rack/RackFooter.jsx, ADR 0041)
  */
-export function SiteFooter({ world, rail, departments = null }) {
-  /** @type {Record<import("@/worlds/stories/b-shutter/profiles.js").FooterPart | "departments" | "wordmark", () => React.ReactNode>} */
+export function SiteFooter({ world, rail }) {
+  /** @type {Record<import("@/worlds/stories/b-shutter/profiles.js").FooterPart, () => React.ReactNode>} */
   const render = {
     colophon: () => (
       <p key="colophon" className={styles.colophon}>
@@ -91,33 +90,14 @@ export function SiteFooter({ world, rail, departments = null }) {
         ))}
       </nav>
     ),
-    departments: () => (
-      <nav key="departments" aria-labelledby="footer-shop" className={styles.departments}>
-        <h2 id="footer-shop">What we sell</h2>
-        <ul>
-          {(departments ?? []).map((d) => (
-            <li key={d.id}>
-              <Link href={`/#${d.id}`}>{d.name}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    ),
-    wordmark: () => (
-      <p key="wordmark" className={styles.wordmark}>
-        {world.brand.name}
-        {world.brand.nameNe ? <span lang="ne">{world.brand.nameNe}</span> : null}
-      </p>
-    ),
     legal: () => <LegalBlock key="legal" world={world} />,
   };
-  const parts = departments ? /** @type {const} */ (["wordmark", "departments", "branches", "legal"]) : footerParts(world);
   return (
-    <footer className={`frame ${styles.footer}`} data-tone="ink" data-rack-footer={departments ? "" : undefined}>
-      {parts.map((part) => render[part]())}
+    <footer className={`frame ${styles.footer}`} data-tone="ink">
+      {footerParts(world).map((part) => render[part]())}
       {world.demo ? (
         <p className={`mono ${styles.demo}`} data-demo>
-          {departments ? "Sample photos and films" : "Demo store · sample photos and films"} of real clothes ·{" "}
+          Demo store · sample photos and films of real clothes ·{" "}
           <Link href="/credits" className={styles.demoLink}>
             Photo credits
           </Link>

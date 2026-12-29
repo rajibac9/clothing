@@ -16,6 +16,8 @@ import { preload } from "react-dom";
 import { getWorld, getWorldIssue, listCollections, listSites } from "@/lib/api-server.js";
 import { rackDepartments } from "@/lib/rack-data.js";
 import { ClosedShop } from "@/sections/ClosedShop.jsx";
+import { RackBar } from "@/sections/rack/RackBar.jsx";
+import { RackFooter } from "@/sections/rack/RackFooter.jsx";
 import { SiteBar } from "@/sections/SiteBar.jsx";
 import { SiteFooter } from "@/sections/SiteFooter.jsx";
 import { clockScript } from "@/lib/clock-script.js";
@@ -98,9 +100,9 @@ export default async function SiteLayout({ children, params }) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <SiteBar world={world} rail={rail} departments={departments} />
+        {departments ? <RackBar world={world} departments={departments} /> : <SiteBar world={world} rail={rail} />}
         {children}
-        <SiteFooter world={world} rail={rail} departments={departments} />
+        {departments ? <RackFooter world={world} departments={departments} /> : <SiteFooter world={world} rail={rail} />}
       </body>
     </html>
   );

@@ -50,9 +50,27 @@
   transform: none;
 }
 
-/* the bag, once the shop's bar is out of sight */
+/* the name and the bag, once the shop's bar is out of sight */
+.brand,
 .carried {
   display: none;
+}
+
+@media (min-width: 80rem) {
+  .tabs[data-stuck] .brand {
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--gutter) 1.5rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+
+  .tabs[data-stuck] .row {
+    padding-left: 0;
+  }
 }
 
 .tabs[data-stuck] .carried {
@@ -61,8 +79,9 @@
   align-items: center;
   gap: 0.4rem;
   min-width: var(--tap);
-  padding-inline: 0.75rem var(--gutter);
-  border-left: 1px solid var(--hairline);
+  padding-inline: 1rem var(--gutter);
+  background: var(--stone);
+  color: var(--ground);
   text-decoration: none;
 }
 
@@ -70,6 +89,10 @@
   min-width: 1.1rem;
   font-size: var(--fs-small);
   font-weight: 600;
+}
+
+.count[data-empty] {
+  display: none;
 }
 
 .tab:hover {

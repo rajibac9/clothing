@@ -41,16 +41,16 @@ describe("whatsapp", () => {
     expect(waLink("nope", "x")).toBeNull();
   });
 
-  const line = { name: "Boxy tee", size: "M", colour: "Kalo", price: "2450.00", url: "https://kalodhaago.com.np/piece/boxy-tee" };
+  const line = { name: "Boxy tee", size: "M", colour: "Kalo", price: "2450.00", url: "https://closetnepal.com.np/piece/boxy-tee" };
 
   it("writes a per-piece message with the size", () => {
-    expect(pieceMessage({ brand: "Kalo Dhaago", line })).toBe(
-      "Namaste Kalo Dhaago, I'd like to order:\nBoxy tee · Kalo · size M · NPR 2,450\nhttps://kalodhaago.com.np/piece/boxy-tee",
+    expect(pieceMessage({ brand: "Closet Nepal", line })).toBe(
+      "Namaste Closet Nepal, I'd like to order:\nBoxy tee · Kalo · size M · NPR 2,450\nhttps://closetnepal.com.np/piece/boxy-tee",
     );
   });
 
   it("writes a bag message without a client-side total", () => {
-    const text = bagMessage({ brand: "Kalo Dhaago", lines: [line, { ...line, size: "L", price: "3100.00" }] });
+    const text = bagMessage({ brand: "Closet Nepal", lines: [line, { ...line, size: "L", price: "3100.00" }] });
     expect(text).toContain("these 2 pieces");
     expect(text).toContain("size L · NPR 3,100");
     expect(text).not.toMatch(/5,550|total:/i);
@@ -58,15 +58,15 @@ describe("whatsapp", () => {
 
   it("carries what the shop types into its sales order: codes, area, name and address, reference", () => {
     const text = bagMessage({
-      brand: "Kalo Dhaago", reference: "W-7K3QD", lines: [{ ...line, sku: "KD-TEE-BLK-M" }],
+      brand: "Closet Nepal", reference: "W-7K3QD", lines: [{ ...line, sku: "KD-TEE-BLK-M" }],
       delivery: { label: "Kathmandu Valley", fee: "100.00", eta: "1–2 days" },
     });
     expect(text).toBe(
       [
-        "Namaste Kalo Dhaago, I'd like to order this piece:",
+        "Namaste Closet Nepal, I'd like to order this piece:",
         "1. Boxy tee · Kalo · size M · NPR 2,450",
         "   Code KD-TEE-BLK-M",
-        "   https://kalodhaago.com.np/piece/boxy-tee",
+        "   https://closetnepal.com.np/piece/boxy-tee",
         "",
         "Deliver to: Kathmandu Valley (NPR 100, 1–2 days)",
         "Name:",
@@ -76,6 +76,6 @@ describe("whatsapp", () => {
         "Please confirm the total and delivery.",
       ].join("\n"),
     );
-    expect(pieceMessage({ brand: "Kalo Dhaago", line: { ...line, sku: "KD-TEE-BLK-M" } })).toContain("\nCode KD-TEE-BLK-M\n");
+    expect(pieceMessage({ brand: "Closet Nepal", line: { ...line, sku: "KD-TEE-BLK-M" } })).toContain("\nCode KD-TEE-BLK-M\n");
   });
 });

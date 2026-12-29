@@ -1,0 +1,542 @@
+/*
+ * The closet a Rack store opens with (ADR 0041). Every length inside it is
+ * metres × --m, and the metres come from src/scenes/closet/plan.js as custom
+ * properties, so this CSS 3D and the lit one drawn over it are one picture.
+ *
+ * Paint is the store's own --stone, lined in --ground; the light on it is only
+ * how much --ground or --ink each face holds. No gradient, no shadow property.
+ */
+
+.hero {
+  --font-rack: "Anek", var(--font-text);
+  /* a metre on the screen; where your eye looks */
+  --m: min(32.5cqh, 18.6cqw);
+  --ex: 50cqw;
+  --ey: calc(91cqh - var(--eye) * var(--m));
+  --paint: color-mix(in srgb, var(--stone) 92%, var(--ground));
+  --lit: color-mix(in srgb, var(--stone) 78%, var(--ground));
+  --shade: color-mix(in srgb, var(--stone) 80%, var(--ink));
+  --lining: color-mix(in srgb, var(--ground) 93%, var(--ink));
+  --col: calc(50cqw - var(--m) * 1.44 - var(--gutter)); /* clear of the open doors */
+  position: relative;
+  container-type: size;
+  height: calc(100svh - var(--facts-h) - var(--bar-h) - var(--tap) - 1px); /* the kinds stand at the foot of the first screen */
+  min-height: 32rem;
+  overflow: clip;
+  background: var(--ground);
+  font-family: var(--font-rack);
+}
+
+/* ---------- the name, on the wall behind ---------- */
+
+.name {
+  position: absolute;
+  inset: 0;
+  font-size: min(calc(var(--col) / (var(--wide) * 1.12)), 24cqh);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.name span {
+  position: absolute;
+  top: calc(var(--ey) - var(--m) * 0.98);
+  left: calc(var(--gutter) - 0.05em);
+}
+
+.name span + span {
+  left: calc(100cqw - var(--gutter) - var(--col));
+}
+
+.canvas,
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+.canvas canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.hero[data-lit] .canvas {
+  opacity: 1;
+}
+
+.metre {
+  position: absolute;
+  visibility: hidden;
+  width: calc(var(--m) * 10);
+}
+
+/* ---------- the closet in CSS: seen until the lit one is ready, clicked always ---------- */
+
+.stage {
+  z-index: 2;
+  overflow: clip;
+  perspective: calc(var(--away) * var(--m));
+  perspective-origin: var(--ex) var(--ey);
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.hero[data-dragging] .stage {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.hero[data-lit] .stage {
+  opacity: 0;
+}
+
+.scene,
+.scene :is(ul, li),
+.shell,
+.stands {
+  transform-style: preserve-3d;
+}
+
+.scene {
+  --step: 0;
+  --nod: 0deg;
+  position: absolute;
+  left: var(--ex);
+  top: var(--ey);
+  width: 0;
+  height: 0;
+  transform: translateZ(calc((var(--step) - 0.3) * var(--m))) rotateX(var(--nod)) rotateY(var(--yaw)) translateZ(calc(0.3 * var(--m)));
+}
+
+/* a face: its own size, its middle at (--x, --y, --z) */
+.shell i {
+  --x: 0;
+  --z: 0;
+  --t: ;
+  position: absolute;
+  width: calc(var(--fw) * var(--m));
+  height: calc(var(--fh) * var(--m));
+  margin: calc(var(--fh) * var(--m) / -2) 0 0 calc(var(--fw) * var(--m) / -2);
+  transform: translate3d(calc(var(--x) * var(--m)), calc((var(--eye) - var(--y)) * var(--m)), calc(var(--z) * var(--m))) var(--t);
+  background: var(--paint);
+}
+
+.shell i[data-face="back"] {
+  --fw: var(--shell-w);
+  --fh: calc(var(--shell-h) - var(--plinth));
+  --y: calc((var(--shell-h) + var(--plinth)) / 2);
+  --z: calc(var(--shell-d) * -1);
+  background: var(--lining);
+}
+
+.shell i:is([data-face="left"], [data-face="right"]) {
+  --fw: var(--shell-d);
+  --fh: calc(var(--shell-h) - var(--plinth));
+  --x: calc(var(--shell-w) / -2 + var(--board));
+  --y: calc((var(--shell-h) + var(--plinth)) / 2);
+  --z: calc(var(--shell-d) / -2);
+  --t: rotateY(90deg);
+  background: color-mix(in srgb, var(--lining) 88%, var(--ink));
+}
+
+.shell i[data-face="right"] {
+  --x: calc(var(--shell-w) / 2 - var(--board));
+  background: color-mix(in srgb, var(--lining) 96%, var(--ink));
+}
+
+.shell i:is([data-face="top"], [data-face="floor"], [data-face="shelf"]) {
+  --fw: calc(var(--shell-w) - 2 * var(--board));
+  --fh: var(--shell-d);
+  --y: calc(var(--shell-h) - var(--board));
+  --z: calc(var(--shell-d) / -2);
+  --t: rotateX(90deg);
+  background: color-mix(in srgb, var(--lining) 80%, var(--ink));
+}
+
+.shell i[data-face="floor"] {
+  --y: calc(var(--plinth) + var(--board));
+  background: var(--lining);
+}
+
+.shell i[data-face="shelf"] {
+  --y: var(--shelf);
+  --fh: calc(var(--shell-d) - 0.12);
+  --z: calc(var(--shell-d) / -2 - 0.05);
+}
+
+.shell i[data-face="lip"] {
+  --fw: calc(var(--shell-w) - 2 * var(--board));
+  --fh: 0.03;
+  --y: var(--shelf);
+  --z: -0.1;
+  background: var(--earth);
+}
+
+/* the front edges of the boards */
+.shell i[data-face="rim"] {
+  --fw: var(--shell-w);
+  --fh: calc(var(--shell-h) - var(--plinth));
+  --y: calc((var(--shell-h) + var(--plinth)) / 2);
+  border: calc(var(--board) * var(--m)) solid var(--lit);
+  background: none;
+}
+
+.shell i[data-face="plinth"] {
+  --fw: calc(var(--shell-w) - 0.06);
+  --fh: var(--plinth);
+  --y: calc(var(--plinth) / 2);
+  --z: -0.04;
+  background: var(--shade);
+}
+
+.shell i[data-face="crown"] {
+  --fw: calc(var(--shell-w) + 0.02);
+  --fh: var(--crown);
+  --y: calc(var(--shell-h) + var(--crown) / 2);
+  --z: 0.01;
+}
+
+.shell i[data-face="slab"] {
+  --fw: calc(var(--shell-w) + 0.16);
+  --fh: 0.045;
+  --y: calc(var(--shell-h) + var(--crown) - 0.01);
+  --z: 0.09;
+  background: var(--lit);
+}
+
+.shell i[data-face="rod"] {
+  --fw: calc(var(--shell-w) - 2 * var(--board));
+  --fh: 0.026;
+  --y: var(--rod);
+  --z: var(--rod-at);
+  background: color-mix(in srgb, var(--ink) 70%, var(--ground));
+}
+
+/* where it stands */
+.shell i[data-face="foot"] {
+  --fw: calc(var(--shell-w) + 0.1);
+  --fh: calc(var(--shell-d) + 0.12);
+  --y: 0;
+  --z: calc(var(--shell-d) / -2 + 0.06);
+  --t: rotateX(90deg);
+  background: color-mix(in srgb, var(--ground) 82%, var(--ink));
+}
+
+/* ---------- the doors ---------- */
+
+.door {
+  --width: calc(var(--door-w) * var(--m));
+  --height: calc(var(--door-h) * var(--m));
+  --edge: calc(var(--frame) * var(--m));
+  position: absolute;
+  top: calc((var(--eye) - var(--shell-h)) * var(--m));
+  left: calc(var(--shell-w) / -2 * var(--m));
+  width: var(--width);
+  height: var(--height);
+  transform-origin: 0 50%;
+  transform: rotateY(calc(var(--doors) * -1));
+  border: var(--edge) solid var(--paint);
+  color: var(--lit);
+  pointer-events: none;
+}
+
+.door[data-side="right"] {
+  left: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(var(--doors));
+}
+
+.weave {
+  position: absolute;
+  inset: 0 0 calc((var(--panel) + var(--frame)) * var(--m));
+  width: 100%;
+  height: calc(100% - (var(--panel) + var(--frame)) * var(--m));
+}
+
+.panel {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc((var(--panel) + var(--frame)) * var(--m));
+  border-top: var(--edge) solid var(--paint);
+  background: var(--lit);
+}
+
+.ring {
+  position: absolute;
+  top: 46%;
+  right: calc(var(--edge) * -0.75);
+  width: calc(var(--edge) * 0.5);
+  height: calc(var(--edge) * 0.5);
+  border: 2px solid var(--ink);
+  rotate: 45deg;
+}
+
+.door[data-side="right"] .ring {
+  right: auto;
+  left: calc(var(--edge) * -0.75);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .door {
+    animation: open-left var(--t-threshold) var(--ease) 120ms backwards;
+  }
+
+  .door[data-side="right"] {
+    animation-name: open-right;
+  }
+}
+
+@keyframes open-left {
+  from {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes open-right {
+  from {
+    transform: rotateY(0deg);
+  }
+}
+
+/* ---------- the clothes, and what stands ---------- */
+
+.hung {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garment,
+.stands span {
+  position: absolute;
+  display: block;
+  transform-origin: 0 0;
+}
+
+.garment {
+  --swing: 0deg;
+  width: calc(var(--photo-w) * var(--m));
+  height: calc(var(--photo-h) * var(--m));
+  margin: calc(var(--photo-h) * var(--m) * -0.06) 0 0 calc(var(--photo-w) * var(--m) / -2);
+  transform-origin: 50% 6%;
+  transform: translate3d(calc(var(--x) * var(--m)), calc((var(--eye) - var(--rod)) * var(--m)), calc(var(--z) * var(--m))) rotateY(var(--aside)) rotateZ(var(--swing));
+}
+
+.stands span {
+  width: calc(var(--w) * var(--m));
+  margin: calc(var(--w) * var(--m) * -0.92) 0 0 calc(var(--w) * var(--m) / -2);
+  transform-origin: 50% 92%;
+  transform: translate3d(calc(var(--x) * var(--m)), calc((var(--eye) - var(--y)) * var(--m)), calc(var(--z) * var(--m))) rotateY(var(--aside));
+}
+
+.garment img,
+.stands img {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.garment:focus-visible,
+.stands:focus-visible {
+  outline: none;
+}
+
+/* ---------- beside it: what this is, and what you are holding ---------- */
+
+.say,
+.held {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--ey) - var(--m) * 0.98 + min(calc(var(--col) / (var(--wide) * 1.12)), 24cqh) * 1.12);
+  left: var(--gutter);
+  width: min(calc(var(--col) - 0.75rem), 21rem);
+}
+
+.held {
+  left: calc(100cqw - var(--gutter) - var(--col));
+}
+
+.line {
+  font-size: var(--fs-lede);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.ways a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+}
+
+.go {
+  padding-inline: 1.5rem;
+  background: var(--stone);
+  color: var(--ground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.go:hover {
+  background: var(--ink);
+}
+
+.tag {
+  display: none;
+}
+
+.tag[data-on] {
+  display: block;
+}
+
+.kind {
+  font-size: var(--fs-small);
+}
+
+.kind span {
+  margin-left: 0.75rem;
+}
+
+.piece {
+  margin-top: 0.35rem;
+  font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.piece a {
+  text-decoration: none;
+}
+
+.piece a:hover {
+  text-decoration: underline;
+}
+
+.price {
+  margin-top: 0.6rem;
+}
+
+.steps {
+  display: none;
+  margin-top: 1.25rem;
+}
+
+.hero[data-live] .steps {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.steps button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+  cursor: pointer;
+}
+
+.steps button:hover {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* ---------- a phone: the name over it, what you hold under it ---------- */
+
+@media (max-width: 63.99rem) {
+  .hero {
+    --m: min(21.2cqh, 41cqw);
+    height: calc(100svh - var(--facts-h) - var(--bar-h));
+    --ey: calc(100cqh - 10.9rem - var(--eye) * var(--m));
+    --col: calc(100cqw - 2 * var(--gutter));
+  }
+
+  .name {
+    font-size: min(23cqw, 11.6cqh, calc(var(--col) / var(--wide)));
+  }
+
+  .name span {
+    top: 0.4cqh;
+  }
+
+  .name span + span {
+    top: calc(0.4cqh + 0.8em);
+    right: var(--gutter);
+    left: auto;
+  }
+
+  .say {
+    display: contents;
+  }
+
+  .line {
+    display: none;
+  }
+
+  .ways {
+    position: absolute;
+    z-index: 3;
+    right: var(--gutter);
+    bottom: 1rem;
+    left: var(--gutter);
+    margin: 0;
+  }
+
+  .go {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .held {
+    top: auto;
+    bottom: 5rem;
+    left: var(--gutter);
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    width: auto;
+    right: var(--gutter);
+  }
+
+  .piece {
+    margin-top: 0.15rem;
+    font-size: 1.2rem;
+  }
+
+  .price {
+    margin-top: 0.15rem;
+  }
+
+  .steps {
+    flex: none;
+    margin: 0;
+  }
+}
+
+/* between a phone and a desk there is height to spare */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .hero {
+    --m: min(24cqh, 41cqw);
+  }
+}
+
+.whole {
+  white-space: nowrap;
+}

@@ -34,7 +34,7 @@ async function owner(path, { method = "GET", body } = {}) {
 }
 
 beforeAll(async () => {
-  token = (await owner("auth/login/", { method: "POST", body: { email: "owner@kalo-dhaago.test", password: secrets.owner } })).access;
+  token = (await owner("auth/login/", { method: "POST", body: { email: "owner@closet-nepal.test", password: secrets.owner } })).access;
 });
 
 /** @param {string} slug */

@@ -52,7 +52,7 @@ test.describe("traditional profile walk", () => {
   test("lands in the traditional order: register first, rail-b, the tailor's table, rail-a", async ({ page }, info) => {
     test.skip(info.project.name === "phone-nojs", "same CSS layout as phone");
     await page.goto(TANA);
-    // tana-bana has no detail stills, so B5b drops (as on kalo-dhaago)
+    // tana-bana has no detail stills, so B5b drops (as on closet-nepal)
     expect(await landings(page)).toEqual({ street: 0, door: 0.45, index: 1.65, "rail-0": 2.45, atelier: 3.65, "rail-1": 4.45, roof: 5.65, loop: 7.85 });
     const stations = await page.$$eval("[data-block][data-station]", (els) => els.map((b) => b.getAttribute("data-station")));
     expect(stations).toEqual(["door", "rail-b", "rail-a"]);
@@ -177,7 +177,7 @@ test("streetwear footer is rooms → legal and its nav stays plain", async ({ pa
 
 test("/atelier: the tailor's room for atelier stores, a 404 for everyone else", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "once");
-  expect((await request.get("/atelier")).status()).toBe(404); // kalo-dhaago: atelier off
+  expect((await request.get("/atelier")).status()).toBe(404); // closet-nepal: atelier off
   const res = await page.goto(`${TANA}/atelier`);
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Cut and sewn in Kathmandu." })).toBeVisible();

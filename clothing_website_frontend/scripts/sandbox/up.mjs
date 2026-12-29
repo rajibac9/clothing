@@ -109,15 +109,15 @@ if (fresh) {
   console.log("▸ migrating the throwaway database");
   manage("migrate", "--no-input", "-v", "0");
   for (const c of ["seed_rbac", "seed_units", "seed_currencies"]) manage(c);
-  console.log("▸ seeding Kalo Dhaago");
+  console.log("▸ seeding Closet Nepal");
   const line = run(PYTHON, [join(HERE, "seed.py")], { cwd: DIR, env }).split("\n").find((l) => l.startsWith("SANDBOX "));
   const seeded = JSON.parse(String(line).slice(8));
   writeFileSync(
     join(DIR, "erp.env"),
     [
       "BACKEND_MODE=erp",
-      "STORE_HOSTS=kalo-dhaago.test",
-      "DEV_HOST_OVERRIDE=kalo-dhaago.test",
+      "STORE_HOSTS=closet-nepal.test",
+      "DEV_HOST_OVERRIDE=closet-nepal.test",
       `DJANGO_API_BASE_URL=http://127.0.0.1:${API_PORT}/api/v1`,
       `MEDIA_ORIGIN=http://127.0.0.1:${API_PORT}`,
       `ERP_SERVICE_EMAIL=${seeded.email}`,

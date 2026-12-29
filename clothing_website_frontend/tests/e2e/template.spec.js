@@ -1,6 +1,6 @@
 // Template Test (DESIGN_SYSTEM §9; MASTER_PROMPT: two stores of different
 // archetypes differ in at least five structural ways). The two fixture
-// stores, concrete streetwear (kalo-dhaago, :3130) and textile traditional
+// stores, concrete streetwear (closet-nepal, :3130) and textile traditional
 // (tana-bana, :3131), are measured on their rendered home pages across the
 // nine dimensions §9 names. Palette alone never counts. Each dimension is
 // read from what the page declares and renders: data-recipe on every block,
@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const STORES = { "kalo-dhaago": "http://localhost:3130/", "tana-bana": "http://localhost:3131/" };
+const STORES = { "closet-nepal": "http://localhost:3130/", "tana-bana": "http://localhost:3131/" };
 
 /** Runs in the page: one value per DESIGN_SYSTEM §9 dimension. */
 function signature() {
@@ -53,7 +53,7 @@ test("two archetypes differ in at least five structural ways", async ({ browser 
     sig[store].dressing = await page.evaluate(() => document.documentElement.dataset.dressing ?? "");
     await page.close();
   }
-  const a = sig["kalo-dhaago"];
+  const a = sig["closet-nepal"];
   const b = sig["tana-bana"];
   const dims = Object.keys(a).filter((k) => k !== "dressing");
   const differs = dims.filter((k) => a[k] !== b[k]);
@@ -62,7 +62,7 @@ test("two archetypes differ in at least five structural ways", async ({ browser 
     "",
     "Measured on the rendered home pages at 1440×900 by `tests/e2e/template.spec.js`. Needs ≥ 5 differing dimensions. Structure per archetype: BIBLE §10 (rev 1.2, approved 2026-12-20); detail in `story/scenarios/B-shutter/ARCHETYPES.md`.",
     "",
-    "| Dimension | kalo-dhaago (concrete) | tana-bana (textile) | Differs |",
+    "| Dimension | closet-nepal (concrete) | tana-bana (textile) | Differs |",
     "|---|---|---|---|",
     ...dims.map((k) => `| ${k} | ${a[k] || "—"} | ${b[k] || "—"} | ${differs.includes(k) ? "yes" : "no"} |`),
     "",

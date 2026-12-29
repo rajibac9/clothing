@@ -58,7 +58,7 @@ async function staff(path, body, method = body ? "POST" : "GET") {
   if (!r.ok) throw new Error(`${path} ${r.status} ${JSON.stringify(j)}`);
   return j.data ?? j;
 }
-token = (await staff("auth/login/", { email: "owner@kalo-dhaago.test", password: JSON.parse(readFileSync(join(DIR, "secrets.json"), "utf8")).owner })).access;
+token = (await staff("auth/login/", { email: "owner@closet-nepal.test", password: JSON.parse(readFileSync(join(DIR, "secrets.json"), "utf8")).owner })).access;
 
 const browser = await chromium.launch({ channel: "chrome" });
 const DOOR = { latitude: 27.678901, longitude: 85.321002 };

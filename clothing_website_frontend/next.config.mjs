@@ -8,7 +8,7 @@ import { IMAGE_QUALITY, IMAGE_WIDTHS, SHADOW_WIDTH } from "./src/ui/img.js";
  */
 const nextConfig = {
   cacheComponents: true,
-  // e2e only: a second build with kalo-dhaago pinned to the Shutter lives in
+  // e2e only: a second build with closet-nepal pinned to the Shutter lives in
   // .next-shutter (scripts/build-e2e.mjs, ADR 0020). Production uses .next.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   partialPrefetching: true,

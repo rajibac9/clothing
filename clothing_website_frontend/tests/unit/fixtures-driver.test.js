@@ -4,7 +4,7 @@ import { AVAILABLE_CAP, forbiddenKeysIn, stockOf } from "@/lib/contracts.js";
 
 vi.mock("server-only", () => ({}));
 
-const HOSTS = ["kalo-dhaago.test", "tana-bana.test"];
+const HOSTS = ["closet-nepal.test", "tana-bana.test"];
 
 describe("stockOf", () => {
   it.each([
@@ -41,7 +41,7 @@ describe("fixtures driver", () => {
   });
 
   it("caps raw stock of 25 at 10", async () => {
-    const piece = await fixturesDriver.getPiece("kalo-dhaago.test", "boxy-tee");
+    const piece = await fixturesDriver.getPiece("closet-nepal.test", "boxy-tee");
     expect(piece?.variants.find((v) => v.id === "kd-v-001-l")).toMatchObject({ available: 10, status: "in_stock" });
   });
 
@@ -55,9 +55,9 @@ describe("fixtures driver", () => {
   });
 
   it("returns null for unknown hosts and slugs, never another store's data", async () => {
-    expect(await fixturesDriver.getPiece("kalo-dhaago.test", "pashmina-shawl")).toBeNull();
+    expect(await fixturesDriver.getPiece("closet-nepal.test", "pashmina-shawl")).toBeNull();
     expect(await fixturesDriver.getPiece("unknown.test", "boxy-tee")).toBeNull();
-    expect(await fixturesDriver.getStock("kalo-dhaago.test", "nope")).toBeNull();
+    expect(await fixturesDriver.getStock("closet-nepal.test", "nope")).toBeNull();
     expect(await fixturesDriver.listCollections("unknown.test")).toEqual([]);
   });
 

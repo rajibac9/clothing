@@ -1,4 +1,4 @@
-// Scenario A "Gallery" (ADR 0019) on kalo-dhaago (:3132). Its home is now the Rack (ADR 0023), so this runs on /gallery.
+// Scenario A "Gallery" (ADR 0019) on closet-nepal (:3132). Its home is now the Rack (ADR 0023), so this runs on /gallery.
 // No-JS: the T0 page (baked stills behind each print), every piece shoppable. With JS + WebGL: the 3D walk (axe clean);
 // at a bay's snap point its print is on screen, pinned, and its label (price,
 // sizes, Add to Bag, WhatsApp) is visible and never over the print (law 4).
@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { holdMid } from "../../src/scenes/gallery/path.js";
 
-const SITE = "http://localhost:3132/"; // kalo-dhaago, story "c-rack"
+const SITE = "http://localhost:3132/"; // closet-nepal, story "c-rack"
 const HOME = `${SITE}gallery`;
 const TANA = "http://localhost:3131";
 
@@ -191,7 +191,7 @@ test("T0: the opening looks at the first niche through an arch", async ({ page }
   expect(box && box.width > 200 && box.height > 200).toBe(true);
 });
 
-test("story is store data: kalo-dhaago's home is the Rack, /rack points home; tana-bana keeps the Shutter", async ({ page, request }, info) => {
+test("story is store data: closet-nepal's home is the Rack, /rack points home; tana-bana keeps the Shutter", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "once");
   const kalo = await (await request.get(SITE)).text();
   expect(kalo).toContain("data-rack");

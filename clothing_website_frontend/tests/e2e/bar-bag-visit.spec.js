@@ -43,7 +43,7 @@ test("the bar says where you are, stays in reach on inner pages, and leaves the 
   await bar.getByRole("link", { name: "Visit" }).click();
   await expect(page).toHaveURL(`${HOME}visit`);
   await expect(bar.getByRole("link", { name: "Visit" })).toHaveAttribute("aria-current", "page");
-  await bar.getByRole("link", { name: "Kalo Dhaago" }).click();
+  await bar.getByRole("link", { name: "Closet Nepal" }).click();
   await expect(page).toHaveURL(HOME);
   await page.evaluate(() => scrollTo(0, 700));
   await expect(bar).not.toBeInViewport();

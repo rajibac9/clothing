@@ -93,8 +93,8 @@ try {
   const toShops = () => page.getByRole("navigation").getByRole("link", { name: "Shops", exact: true }).first().click();
   await toShops();
   const shop = (/** @type {string} */ name) => page.getByRole("row").filter({ hasText: name });
-  await shop("Kalo Dhaago").waitFor();
-  check("the platform admin sees every shop and its website", (await shop("Kalo Dhaago").innerText()).includes("kalo-dhaago.test") && (await shop("Empty Shop").innerText()).includes("None yet"));
+  await shop("Closet Nepal").waitFor();
+  check("the platform admin sees every shop and its website", (await shop("Closet Nepal").innerText()).includes("closet-nepal.test") && (await shop("Empty Shop").innerText()).includes("None yet"));
   await shot("shops");
   await accessible("the shops page");
 
@@ -161,17 +161,17 @@ try {
     await page.getByRole("tab", { name: "Contact and returns" }).click();
     await page.getByLabel("WhatsApp number").waitFor();
   };
-  await open("Kalo Dhaago");
+  await open("Closet Nepal");
   const number = await page.getByLabel("WhatsApp number").inputValue();
   const bar = page.getByRole("region", { name: "Platform admin" });
-  check("a bar says whose shop this is", (await bar.innerText()).includes("You are inside Kalo Dhaago"));
+  check("a bar says whose shop this is", (await bar.innerText()).includes("You are inside Closet Nepal"));
   await shot("inside");
   await bar.getByRole("button", { name: "Leave the shop" }).click();
   await page.waitForURL("**/platform/shops/*");
   check("the visit was written down", await until(async () => /opened the shop/i.test(await main.innerText())));
   const collects = page.getByLabel("Where Pick & Drop collects");
   await until(async () => (await collects.locator("option").count()) > 2);
-  check("and picks this shop's pickup address from the courier's own list", (await collects.locator("option").allInnerTexts()).includes("Jhamsikhel") && (await collects.inputValue()) === "Kalo Dhaago, Jhamsikhel Road");
+  check("and picks this shop's pickup address from the courier's own list", (await collects.locator("option").allInnerTexts()).includes("Jhamsikhel") && (await collects.inputValue()) === "Closet Nepal, Jhamsikhel Road");
   await shot("shop");
   await accessible("a shop's page with couriers");
   await page.goto(`${APP}/app/dashboard`);

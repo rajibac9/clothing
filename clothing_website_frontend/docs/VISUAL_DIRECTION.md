@@ -1,14 +1,15 @@
 # Visual direction: you move, the clothes answer
 
-The look and motion of the Rack, Kalo Dhaago's home (story `c-rack`). Decided in
+The look and motion of the Rack, Closet Nepal's home (story `c-rack`). Decided in
 [ADR 0026](../decisions/0026-you-move-the-clothes-answer.md); the bar, bag and visit page in
 [ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md); a garment's back in
 [ADR 0028](../decisions/0028-own-photos-and-all-the-way-round.md) and [0029](../decisions/0029-front-and-back-you-can-see.md); the table for shoes and bags in
-[ADR 0030](../decisions/0030-what-cannot-hang-stands.md), the shoe wheel in [0031](../decisions/0031-shoes-on-the-big-wheel.md). Tokens, type and layout stay in
+[ADR 0030](../decisions/0030-what-cannot-hang-stands.md), the shoe wheel in [0031](../decisions/0031-shoes-on-the-big-wheel.md); the closet that opens the home, today's bar and the footer in [0041](../decisions/0041-the-closet-hero.md). Tokens, type and layout stay in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 **The idea in one line:** a quiet wall, daylight from a window, real clothes on one steel bar. They hang still until you
 move, and then they move the way cloth would. Bags and hats stand on a round table that turns, in the same light. Shoes ride a big wheel.
+The home opens with all of it in one closet, standing open between the two words of the shop's name.
 
 ## See it
 
@@ -19,6 +20,7 @@ npm start -- -p 3140
 
 Open `http://localhost:3140/` and try, in this order:
 
+1. Wait for the closet's doors, then move the mouse, press its arrows, or drag the clothes along. Click the one in front.
 1. Scroll slowly, then fast. The clothes glide in, then swing one after another.
 2. Move the mouse across a garment. It brushes aside.
 3. Press **Back** under the red leather jacket. It turns round on its hook.
@@ -39,7 +41,7 @@ Open `http://localhost:3140/` and try, in this order:
 
 ## Five principles
 
-1. **Nothing moves by itself.** The shopper scrolls, drags or points; the cloth answers, then rests. No autoplay.
+1. **Nothing moves by itself.** The shopper scrolls, drags or points; the cloth answers, then rests. No autoplay. One exception: the closet's doors open once, when you arrive.
 2. **Weight before drama.** The hem follows the shoulders late. Springs settle; nothing bounces or overshoots its place.
 3. **Light belongs to the room.** Daylight and shadows fall on the wall. A garment's photo is never tinted or covered.
 4. **Colour comes from the clothes.** Four quiet tokens for everything else.
@@ -51,6 +53,9 @@ All in `src/scenes/rack/path.js` unless noted. Change them there; `tests/unit/ra
 
 | What you do | What answers | Value |
 |---|---|---|
+| Arrive | The closet's doors open, once | to 101°, 1600 ms (`src/sections/rack/Closet.module.css`) |
+| Move the pointer over the closet | You lean round it | 7° sideways, 3° up and down (`src/scenes/closet/run-closet.js`) |
+| Scroll it away | You walk up to it | 0.4 m nearer, doors 7° wider |
 | Scroll | Air swings the clothes, front to back | 9° per screen per second, at most 17° |
 | Bring a rail into view | Clothes glide forward and turn to face you | from 1.6 pieces back; done with the rail's top at 0.2 of the screen |
 | Change eye level | The bar tilts in perspective | up to 5.5° |
@@ -60,7 +65,7 @@ All in `src/scenes/rack/path.js` unless noted. Change them there; `tests/unit/ra
 | Press Front or Back (home and piece page) | It turns right round on its hook | about a second, no overshoot (`round.js`) |
 | Drag it on the piece page, with a photo of its back | It turns right round and rests on a side | half a turn for 0.55 of the width, at most 286 px |
 | Look closer | The cloth comes to you | 2.2×, no overshoot (`hang-one.js`) |
-| Open the Shop menu | The kinds swing to rest, left to right | from 7°, 900 ms, 35 ms apart (`SiteBar.module.css`) |
+| Open the Shop menu | The kinds swing to rest, left to right | from 7°, 900 ms, 35 ms apart (`RackBar.module.css`) |
 | Open a piece | Its photo carries over to the new page | 480 ms (`src/styles/base.css`) |
 
 | Spring | Stiffness | Damping | Moves |
@@ -156,7 +161,7 @@ its photo shows, while the cloth goes to the graphics card.
 This is one run. Earlier builds varied from run to run, with hitches of up to 309 ms in the slowed rows, so only a real
 phone will settle it (roadmap 2).
 
-**At rest:** 0 frames drawn in 2 seconds. **JavaScript:** home 146.8 KB of 150 KB.
+**At rest:** 0 frames drawn in 2 seconds. **JavaScript:** home 147.2 KB of 150 KB (the closet's light loads after the page).
 
 **Tests:** 200 browser tests and 516 unit tests pass. The browser suite runs on phone, desktop and phone without JavaScript.
 
@@ -178,5 +183,5 @@ In order of what a shopper would notice most. New features and the colour direct
 Done since this list began: the bag and visit pages, and room in the home page's JavaScript
 ([ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)).
 
-Not planned, on purpose: scroll-locked camera scenes, background music, AI-made clothes, a walk-through 3D shop as the home.
+Not planned, on purpose: scroll-locked camera scenes, background music, AI-made clothes, a walk-through 3D shop as the home (the closet that opens it, [ADR 0041](../decisions/0041-the-closet-hero.md), is one thing you turn, not a place you walk).
 [ADR 0026](../decisions/0026-you-move-the-clothes-answer.md) says why for the scenes and the shop.

@@ -8,7 +8,7 @@ const { lane } = await import("@/lib/backend/erp/http.js");
 const { hiddenReason, mapImages, mapPiece, mapVariants, mapWorld, plainText } = await import("@/lib/backend/erp/map.js");
 const { validatePieceMeta } = await import("@/lib/backend/erp/meta.js");
 
-const HOST = "kalodhaago.com.np";
+const HOST = "closetnepal.com.np";
 const MEDIA = ERP_ENV.MEDIA_ORIGIN;
 
 beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
@@ -75,7 +75,7 @@ describe("driver with the ERP down", () => {
     down = true;
     now += 61_000;
     expect((await driver.getCollection(HOST, "winter-drop"))?.pieces).toHaveLength(1);
-    expect(await driver.fetchWorld(HOST)).toMatchObject({ brand: { name: "Kalo Dhaago" } });
+    expect(await driver.fetchWorld(HOST)).toMatchObject({ brand: { name: "Closet Nepal" } });
     expect(await driver.getPiece(HOST, "boxy-tee")).toEqual(piece);
     await expect(driver.getStock(HOST, "boxy-tee")).rejects.toThrow();
   });

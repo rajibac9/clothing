@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FIXTURE_WORLDS } from "@/worlds/index.js";
 import { parseT0, stillFor, stillKey, stillVars } from "@/scenes/gallery/t0.js";
 
-const host = "kalo-dhaago.test";
+const host = "closet-nepal.test";
 const world = { host, tokens: /** @type {any} */ (FIXTURE_WORLDS[host]).tokens };
 const manifest = () => JSON.parse(readFileSync(`public/assets/gallery/${host}/manifest.json`, "utf8"));
 

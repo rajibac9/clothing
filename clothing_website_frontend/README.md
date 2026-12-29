@@ -54,7 +54,7 @@ Node ≥ 22.12.
 ```bash
 cp .env.example .env.local     # BACKEND_MODE=fixtures works offline
 npm ci
-npm run dev                    # http://localhost:3000 renders DEV_HOST_OVERRIDE (kalo-dhaago.test)
+npm run dev                    # http://localhost:3000 renders DEV_HOST_OVERRIDE (closet-nepal.test)
 npm run check                  # lint + typecheck + gates + unit tests
 npm run build && npm run gate:budget   # transfer budgets on the production build
 npm run build:e2e && npm run test:e2e   # Playwright on both builds (uses installed Chrome; ADR 0020)
@@ -83,7 +83,7 @@ node scripts/samples/build-demo-catalogue.mjs                     # merge demo-p
 **Scenario A, the Gallery** ([ADR 0019](decisions/0019-scenario-a-gallery-demo.md), [0020](decisions/0020-home-story-per-store.md)). A real-time three.js room
 (lime plaster, Newari arched niches, Patan brick, one raking key light) that the camera walks on scroll. Each sample
 photo stays a DOM `<img>` pinned onto its frame, and price, sizes, Add to Bag and WhatsApp are the usual dock. **The
-home story is store data** (`world.story`: `"b-shutter"`, `"a-gallery"` or `"c-rack"`): Kalo Dhaago's home is the Rack, one rail per kind of garment, hung with real cut-out photos, a big wheel for shoes ([ADR 0031](decisions/0031-shoes-on-the-big-wheel.md)) and a turning table for bags ([ADR 0030](decisions/0030-what-cannot-hang-stands.md); [ADR 0024](decisions/0024-real-clothes-on-the-rack.md), [how to add photos](decisions/0024-real-clothes-on-the-rack.md#consequences)); the Gallery is at `/gallery`, Tana
+home story is store data** (`world.story`: `"b-shutter"`, `"a-gallery"` or `"c-rack"`): Closet Nepal's home is the Rack, one rail per kind of garment, hung with real cut-out photos, a big wheel for shoes ([ADR 0031](decisions/0031-shoes-on-the-big-wheel.md)) and a turning table for bags ([ADR 0030](decisions/0030-what-cannot-hang-stands.md); [ADR 0024](decisions/0024-real-clothes-on-the-rack.md), [how to add photos](decisions/0024-real-clothes-on-the-rack.md#consequences)); the Gallery is at `/gallery`, Tana
 Bana's is the Shutter, and Shutter stores keep the Gallery at `/gallery` for comparison. Without JS or WebGL the
 Gallery is its T0 tier: baked stills of the same room behind each real photo, fully shoppable. Rebake after changing a
 store's colours or adding a new photo shape (server running for that store):
@@ -92,7 +92,7 @@ store's colours or adding a new photo shape (server running for that store):
 npm run gallery:bake -- http://localhost:3000
 ```
 
-E2E needs two builds (`.next`, and `.next-shutter` with Kalo Dhaago pinned to the Shutter for B's specs):
+E2E needs two builds (`.next`, and `.next-shutter` with Closet Nepal pinned to the Shutter for B's specs):
 
 ```powershell
 npm run build:e2e
@@ -101,7 +101,7 @@ npm run build:e2e
 ```powershell
 npm run test:e2e
 ```
- Two Kalo Dhaago bays play a 5 s on-model film on arrival (stock films, reviewed;
+ Two Closet Nepal bays play a 5 s on-model film on arrival (stock films, reviewed;
 `scripts/samples/clip.mjs`). Code: `src/scenes/gallery/`, `src/sections/GalleryWalk.jsx`.
 
 **On the real backend** ([ADR 0025](decisions/0025-working-on-the-real-backend.md)). This runs the Django backend against

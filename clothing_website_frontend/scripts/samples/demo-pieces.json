@@ -1,6 +1,6 @@
 {
   "$comment": "Demo pieces for the fixture stores (ADR 0018). One per sample photo or film still in public/assets/samples/CREDITS.json; name and colour describe what the photo (or film) shows. Origins are null: never invented. `stock` is optional: pieces per size, else a cycle that shows in stock, low and gone.",
-  "kalo-dhaago.test": [
+  "closet-nepal.test": [
     {
       "slug": "street-rail",
       "name": "Street rail",
@@ -977,7 +977,7 @@
     }
   ],
   "$hang": {
-    "kalo-dhaago.test": {
+    "closet-nepal.test": {
       "boxy-tee": "boxy-tee"
     }
   }

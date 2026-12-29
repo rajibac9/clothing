@@ -13,7 +13,7 @@ import { CROPS, PLATE_CROP, PLATES } from "@/worlds/stories/b-shutter/plates.js"
 import { PROFILE_OF, PROFILES, railStations, resolveProfile } from "@/worlds/stories/b-shutter/profiles.js";
 import { LIGHT, lightLabel, litStation, STATIONS } from "@/worlds/stories/b-shutter/stations.js";
 
-const kalo = /** @type {import("@/worlds/schema.js").World} */ (FIXTURE_WORLDS["kalo-dhaago.test"]);
+const kalo = /** @type {import("@/worlds/schema.js").World} */ (FIXTURE_WORLDS["closet-nepal.test"]);
 const tana = /** @type {import("@/worlds/schema.js").World} */ (FIXTURE_WORLDS["tana-bana.test"]);
 
 /**

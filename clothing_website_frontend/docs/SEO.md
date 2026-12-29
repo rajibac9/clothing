@@ -14,10 +14,10 @@ Everything here is made from the shop's own data, so a new shop gets it without 
 
 | Page | Title | Description | Share photo | Structured data |
 |---|---|---|---|---|
-| Home | Kalo Dhaago · Clothes shop in Lalitpur | your cover line, or what you sell and where | the store's `heroPiece` | site, shop, address, hours |
-| Collection | Sports shoes · Kalo Dhaago | your text, how many pieces, from what price | its photo, or its first piece | list of pieces, breadcrumbs |
-| Piece | Royal high-top · Kalo Dhaago | your text, price, sizes, cash on delivery | its first photo | product, price, stock, delivery fees and days, return window, breadcrumbs |
-| Visit | Visit the shop in Lalitpur · Kalo Dhaago | address, hours, delivery | none | shop, address, hours |
+| Home | Closet Nepal · Clothes shop in Lalitpur | your cover line, or what you sell and where | the store's `heroPiece` | site, shop, address, hours |
+| Collection | Sports shoes · Closet Nepal | your text, how many pieces, from what price | its photo, or its first piece | list of pieces, breadcrumbs |
+| Piece | Royal high-top · Closet Nepal | your text, price, sizes, cash on delivery | its first photo | product, price, stock, delivery fees and days, return window, breadcrumbs |
+| Visit | Visit the shop in Lalitpur · Closet Nepal | address, hours, delivery | none | shop, address, hours |
 
 The Bag is kept out of search. Titles and descriptions are in `src/lib/page-meta.js`, structured data in `src/lib/seo.js`.
 

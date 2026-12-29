@@ -10,15 +10,15 @@ import { useEffect, useRef } from "react";
 import { BagCount } from "@/features/bag/BagCount.jsx";
 import styles from "./RackHome.module.css";
 
-/** @param {{ kinds: { id: string, name: string }[] }} props */
-export function KindsNav({ kinds }) {
+/** @param {{ name: string, kinds: { id: string, name: string }[] }} props name = the shop's, which it carries too */
+export function KindsNav({ name, kinds }) {
   const nav = useRef(/** @type {HTMLElement | null} */ (null));
 
   useEffect(() => {
     const el = nav.current;
     if (!el) return;
     const row = /** @type {HTMLElement} */ (el.querySelector("[data-row]"));
-    const links = new Map([...el.querySelectorAll("a[href^='#']")].map((a) => [a.getAttribute("href")?.slice(1), /** @type {HTMLElement} */ (a)]));
+    const links = new Map([...row.querySelectorAll("a")].map((a) => [a.getAttribute("href")?.slice(1), /** @type {HTMLElement} */ (a)]));
     /** @type {HTMLElement | null} */
     let now = null;
     // the rail crossing the middle of the window is the one you are at
@@ -40,7 +40,7 @@ export function KindsNav({ kinds }) {
       const rail = document.getElementById(id ?? "");
       if (rail) spy.observe(rail);
     });
-    const stuck = new IntersectionObserver(([e]) => el.toggleAttribute("data-stuck", e.intersectionRatio < 1), { threshold: [1], rootMargin: "-1px 0px 0px 0px" });
+    const stuck = new IntersectionObserver(([e]) => el.toggleAttribute("data-stuck", e.intersectionRatio < 1), { threshold: [1], rootMargin: "-1px 0px 99999px 0px" }); // still below the fold is not stuck
     stuck.observe(el);
     return () => {
       spy.disconnect();
@@ -51,6 +51,10 @@ export function KindsNav({ kinds }) {
 
   return (
     <nav ref={nav} id="rails" className={styles.tabs} aria-label="Kinds of clothes">
+      <a href="#main" className={styles.brand}>
+        {name}
+        <span className="visually-hidden">, back to the top</span>
+      </a>
       <div className={styles.row} data-row>
         {kinds.map((d) => (
           <a key={d.id} href={`#${d.id}`} className={styles.tab}>

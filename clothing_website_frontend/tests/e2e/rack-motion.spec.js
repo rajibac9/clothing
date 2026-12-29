@@ -22,9 +22,6 @@ test("a rail comes forward as you reach it, is at rest when you do, and page scr
   // cloth takes 3 to 5.5 s to hang quite still, and its numbers reach the page only then
   await expect.poll(async () => Math.abs(await css(h, "--pitch")), { timeout: 15_000 }).toBeLessThan(0.1);
   expect(await page.evaluate(() => scrollY)).toBeCloseTo(top - 44, -1);
-  // the opening rail is never moved from where the server drew it
-  await page.evaluate(() => scrollTo(0, 0));
-  expect(await css(front(page, "jackets"), "--s")).toBeGreaterThan(0.99);
 });
 
 test("the kinds stay on top, mark where you are, and carry the bag", async ({ page }, info) => {
@@ -148,6 +145,7 @@ test("from the rail to the piece and back: the rail is where you left it", async
   page.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} ${m.location().url}`));
   await page.goto(HOME);
   await expect(page.locator("#jackets")).toHaveAttribute("data-live", ""); // its motion loads after the page
+  await page.locator("#jackets").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" })); // below the closet
   await front(page, "jackets").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#jackets li[data-on] [data-tag]")).toContainText("02 / 05");

@@ -1,8 +1,8 @@
 {
-  "host": "kalo-dhaago.test",
+  "host": "closet-nepal.test",
   "brand": {
-    "name": "Kalo Dhaago",
-    "nameNe": "कालो धागो"
+    "name": "Closet Nepal",
+    "nameNe": "क्लोजेट नेपाल"
   },
   "archetype": "streetwear",
   "tokens": {
@@ -25,7 +25,7 @@
   "contact": {
     "whatsapp": "+977 980-0000001",
     "orderChannel": "whatsapp",
-    "email": "hello@kalo-dhaago.test",
+    "email": "hello@closet-nepal.test",
     "viber": null
   },
   "heroPiece": "leather-biker-jacket",
@@ -129,7 +129,7 @@
     "enabled": true
   },
   "legal": {
-    "name": "Kalo Dhaago Pvt. Ltd. (fixture)",
+    "name": "Closet Nepal Pvt. Ltd. (fixture)",
     "pan": "000000000",
     "docscpNo": null
   }

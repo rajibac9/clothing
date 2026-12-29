@@ -38,7 +38,7 @@ test("every interactive control is at least 44 px tall", async ({ page }, info) 
 test("store routing: another store's host in the path is a 404, unknown piece is a 404", async ({ request }, info) => {
   test.skip(info.project.name !== "desktop", "once");
   expect((await request.get("/tana-bana.test")).status()).toBe(404);
-  expect((await request.get("/kalo-dhaago.test")).status()).toBe(404);
+  expect((await request.get("/closet-nepal.test")).status()).toBe(404);
   const res = await request.get("/piece/pashmina-shawl"); // tana-bana's piece
   expect(await res.text()).not.toContain("Pashmina");
 });

@@ -58,7 +58,7 @@
   --tag-at: min(71cqw, calc(100cqw - var(--gutter) - var(--tag-w)));
   position: relative;
   container-type: size;
-  height: calc(100svh - var(--bar-h) - var(--tap) - 1px);
+  height: calc(100svh - 2 * var(--tap) - 1px); /* the bar has gone by; the kinds stay */
   min-height: 34rem;
   overflow: clip;
   scroll-margin-top: calc(var(--tap) + 1px); /* under the kinds, which stay on top */

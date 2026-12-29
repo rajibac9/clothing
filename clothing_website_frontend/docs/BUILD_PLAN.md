@@ -39,7 +39,7 @@ Goal: an empty but correct app, where every rule that can be automated already i
 - [x] `validateWorld()`: four hex tokens + contrast, forbidden keys at any depth, story/dressing/frontage/archetype/paint enums, B needs ≥ 1 location + valid `hours[code]`, secrets ≥ 12 only when enabled, WhatsApp number required. 🧪
   - ⏭ **Carried to M2:** room / section / threshold enums (those world fields don't exist until sections do).
 - [x] `src/worlds/stories/b-shutter/`: dressings, frontages, sky tint caps and shutter rise as data
-- [x] Fixture worlds `kalo-dhaago.test` (concrete) and `tana-bana.test` (textile; two branches, one `mall` frontage, no `since`)
+- [x] Fixture worlds `closet-nepal.test` (concrete) and `tana-bana.test` (textile; two branches, one `mall` frontage, no `since`)
 - [x] Root layout `app/[site]/layout.jsx`: inline token `<style>` + ≤ 1 KB clock script in `<head>`; `data-world`, `data-story`, `data-dressing`; `DEV_HOST_OVERRIDE`
 - [x] `npr.js` (**changed:** hand-rolled lakh grouping, because CLDR 47 `en-NP` groups in thousands and ICU differs per browser), `whatsapp.js`, `hours.js` (UTC+05:45, open/closed, next opening, sky), `clock-script.js` (checked against `hours.js` every 5 min across a week). 🧪
   - ⏭ **Carried to M2:** festival closures in `hours.js` (no `festivals[]` data yet).
@@ -193,7 +193,7 @@ Goal: the whole storyboard running for real, before any generation spend. Eviden
 
 **Found while building:** a BIBLE K02 conflict (phone x 0.50 vs desktop x 0.36 on one master: the bar couldn't sit under both). **Resolved:** the desktop door anchor is now 0.50 (founder, BIBLE rev 1.1); the desktop dock sizes itself so the garment never runs under it. Details in V1.md.
 
-**Gallery as a home story (ADR 0020, 2026-12-21):** `world.story` picks the home per store (`b-shutter` | `a-gallery`). Kalo Dhaago's fixture home is the Gallery with a T0 tier (baked stills, `npm run gallery:bake`); Tana Bana stays on the Shutter. B's specs run on a Shutter-pinned build (`npm run build:e2e`). Measured: home JS 143.2 KB gz for both stores (Shutter home was 139.9), CSS 8.7 KB; 268 unit tests; Playwright 97 passed, 0 failed (6 workers).
+**Gallery as a home story (ADR 0020, 2026-12-21):** `world.story` picks the home per store (`b-shutter` | `a-gallery`). Closet Nepal's fixture home is the Gallery with a T0 tier (baked stills, `npm run gallery:bake`); Tana Bana stays on the Shutter. B's specs run on a Shutter-pinned build (`npm run build:e2e`). Measured: home JS 143.2 KB gz for both stores (Shutter home was 139.9), CSS 8.7 KB; 268 unit tests; Playwright 97 passed, 0 failed (6 workers).
 - [x] Phone prints of photos wider than 2:3 fell under 546 px (4:5 suit: 458 px on 390×780). **Fixed 2026-12-22:** the Gallery applies DESIGN_SYSTEM §4's wide rule (`phonePrint`: crop ≤ 6% a side, full width if needed; > 0.80 doesn't hang) in T0, live and the baked phone stills. Suit now 384×546. 279 unit tests; Playwright 97 passed.
 
 **Exit G1b:** V1 report shows S1 ≥ 4 (5-second test), every path ≤ 12 s on the device, the 390×780 contract green, and an evening first screen that reads as open for orders. If S1 fails: redesign B0 on paper (director agent) before M4.

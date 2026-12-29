@@ -25,7 +25,7 @@ test("WhatsApp order carries piece, colour, size and price (works with JS off)",
   expect(url.pathname).toBe("/9779800000001");
   const text = url.searchParams.get("text") ?? "";
   expect(text).toContain("Boxy tee · Kalo · size S · NPR 2,450");
-  expect(text).toContain("https://kalo-dhaago.test/piece/boxy-tee");
+  expect(text).toContain("https://closet-nepal.test/piece/boxy-tee");
 });
 
 test("a sold-out size cannot be chosen", async ({ page }, info) => {

@@ -107,11 +107,11 @@ try {
     await page.waitForURL(/\/(app|platform)(\/|$)/);
     await page.getByRole("navigation").first().waitFor();
   };
-  token = (await staff("auth/login/", { email: "owner@kalo-dhaago.test", password: PASSWORD })).access;
+  token = (await staff("auth/login/", { email: "owner@closet-nepal.test", password: PASSWORD })).access;
   await staff("settings/website/", { payments: { online: false, advance: "none" } }, "PATCH");
 
   // the owner switches it on
-  await login("owner@kalo-dhaago.test");
+  await login("owner@closet-nepal.test");
   await page.goto(`${APP}/app/ecommerce/website?tab=payment`);
   const qr = page.getByRole("switch", { name: "Shoppers can pay by QR" });
   const fee = page.getByRole("switch", { name: "Ask for the delivery fee first on cash orders" });
@@ -265,7 +265,7 @@ try {
   await dialog.waitFor({ state: "hidden" });
   check("the shop is paid, and nothing is left to pass on", await until(async () => (await main.innerText()).includes("Every shop has been paid.") && (await main.innerText()).includes(`TR-${RUN}`)));
 
-  await login("owner@kalo-dhaago.test");
+  await login("owner@closet-nepal.test");
   await page.goto(`${APP}/app/ecommerce/cash`);
   check("the owner sees the payment", await until(async () => (await main.innerText()).includes(`TR-${RUN}`)));
   await page.goto(`${APP}/app/reports`);

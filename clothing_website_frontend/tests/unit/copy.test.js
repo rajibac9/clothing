@@ -14,7 +14,7 @@ describe("fill", () => {
 
 describe("coverLine", () => {
   it("concrete: lowercase street with the founding year", () => {
-    expect(coverLine(world("kalo-dhaago.test"))).toBe("jhamsikhel road, since 2019.");
+    expect(coverLine(world("closet-nepal.test"))).toBe("jhamsikhel road, since 2019.");
   });
 
   it("textile without `since`: street only, never an invented year", () => {
@@ -22,7 +22,7 @@ describe("coverLine", () => {
   });
 
   it("the owner's own cover line wins", () => {
-    const w = { ...world("kalo-dhaago.test"), coverLine: "Black thread, Jhamsikhel." };
+    const w = { ...world("closet-nepal.test"), coverLine: "Black thread, Jhamsikhel." };
     expect(coverLine(w)).toBe("Black thread, Jhamsikhel.");
   });
 });

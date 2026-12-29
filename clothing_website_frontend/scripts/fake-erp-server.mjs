@@ -6,7 +6,7 @@
  * Usage: node scripts/fake-erp-server.mjs [port=8765]
  * Then:  BACKEND_MODE=erp DJANGO_API_BASE_URL=http://127.0.0.1:8765/api/v1/
  *        MEDIA_ORIGIN=http://127.0.0.1:8765 ERP_SERVICE_EMAIL=x ERP_SERVICE_PASSWORD=x
- *        ERP_TENANT_ID=11111111-1111-1111-1111-111111111111 STORE_HOSTS=kalodhaago.com.np
+ *        ERP_TENANT_ID=11111111-1111-1111-1111-111111111111 STORE_HOSTS=closetnepal.com.np
  */
 
 import { createServer } from "node:http";

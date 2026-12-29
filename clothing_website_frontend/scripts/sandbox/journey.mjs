@@ -53,7 +53,7 @@ if (process.argv.includes("--down")) {
   await page.getByRole("button", { name: "Try again" }).waitFor({ timeout: 40_000 });
   check("the bag is kept, with a way to try again", (await text(page)).includes("Your bag is safe"));
 } else {
-  const token = (await staff("auth/login/", { email: "owner@kalo-dhaago.test", password: JSON.parse(readFileSync(join(DIR, "secrets.json"), "utf8")).owner })).access;
+  const token = (await staff("auth/login/", { email: "owner@closet-nepal.test", password: JSON.parse(readFileSync(join(DIR, "secrets.json"), "utf8")).owner })).access;
   /** @param {string} path @param {unknown} [body] @param {string} [method] @returns {Promise<any>} */
   async function staff(path, body, method = body ? "POST" : "GET") {
     const r = await fetch(`${env.DJANGO_API_BASE_URL}/${path}`, {

@@ -2,10 +2,10 @@
 /**
  * The two production builds Playwright runs against (playwright.config.mjs):
  *
- * - `.next`: as shipped. kalo-dhaago's home is the Rack (its fixture
+ * - `.next`: as shipped. closet-nepal's home is the Rack (its fixture
  *   story is "c-rack", ADR 0023), tana-bana's the Shutter.
  * - `.next-shutter`: the same code with DEV_STORY_OVERRIDE=b-shutter, so
- *   scenario B's specs and the Template Test keep running on kalo-dhaago
+ *   scenario B's specs and the Template Test keep running on closet-nepal
  *   (ADR 0020). Home pages are prerendered, so the story is fixed at build.
  *
  *   npm run build:e2e && npm run test:e2e
@@ -24,5 +24,5 @@ function build(env, label) {
 }
 
 build({}, ".next, as shipped");
-build({ NEXT_DIST_DIR: ".next-shutter", DEV_STORY_OVERRIDE: "b-shutter" }, ".next-shutter, kalo-dhaago on the Shutter");
+build({ NEXT_DIST_DIR: ".next-shutter", DEV_STORY_OVERRIDE: "b-shutter" }, ".next-shutter, closet-nepal on the Shutter");
 console.log("\n✓ build:e2e: .next and .next-shutter ready");

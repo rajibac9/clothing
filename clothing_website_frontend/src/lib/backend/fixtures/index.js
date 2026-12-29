@@ -11,7 +11,7 @@ import { FIXTURE_WORLDS, fixtureHosts } from "../../../worlds/index.js";
 import { STORIES } from "../../../worlds/schema.js";
 import { stockOf } from "../../contracts.js";
 import { createDemoCheckout } from "./checkout.js";
-import kaloDhaago from "./catalogue/kalo-dhaago.test.json" with { type: "json" };
+import closetNepal from "./catalogue/closet-nepal.test.json" with { type: "json" };
 import tanaBana from "./catalogue/tana-bana.test.json" with { type: "json" };
 
 /**
@@ -26,7 +26,7 @@ import tanaBana from "./catalogue/tana-bana.test.json" with { type: "json" };
 
 /** @type {Record<string, Catalogue>} */
 const CATALOGUES = {
-  "kalo-dhaago.test": /** @type {Catalogue} */ (/** @type {unknown} */ (kaloDhaago)),
+  "closet-nepal.test": /** @type {Catalogue} */ (/** @type {unknown} */ (closetNepal)),
   "tana-bana.test": /** @type {Catalogue} */ (/** @type {unknown} */ (tanaBana)),
 };
 
@@ -61,7 +61,7 @@ function summary(piece) {
 export const fixturesDriver = {
   async fetchWorld(host) {
     const world = FIXTURE_WORLDS[host] ?? null;
-    // tests only: pin every fixture store to one story (B's e2e keeps running on kalo-dhaago, ADR 0020)
+    // tests only: pin every fixture store to one story (B's e2e keeps running on closet-nepal, ADR 0020)
     const story = /** @type {any} */ (process.env.DEV_STORY_OVERRIDE);
     return world && STORIES.includes(story) ? { ...world, story } : world;
   },

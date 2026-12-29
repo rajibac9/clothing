@@ -3,7 +3,7 @@ import { FIXTURE_WORLDS } from "@/worlds/index.js";
 import { MIN_SECRETS, validateWorld } from "@/worlds/schema.js";
 import { contrastRatio } from "@/lib/contrast.js";
 
-const base = () => structuredClone(/** @type {any} */ (FIXTURE_WORLDS["kalo-dhaago.test"]));
+const base = () => structuredClone(/** @type {any} */ (FIXTURE_WORLDS["closet-nepal.test"]));
 
 describe("fixture worlds", () => {
   it.each(Object.keys(FIXTURE_WORLDS))("%s is valid", (host) => {

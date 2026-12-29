@@ -4,7 +4,7 @@ Status: **planned 2026-12-21, not run.** Everything so far was measured in headl
 (SwiftShader). This session answers what only a real phone can: smoothness, film autoplay, the real viewport with a
 moving address bar, heat and memory, and the WhatsApp hand-off.
 
-One sitting covers both scenarios. Part A is the Gallery: Kalo Dhaago's home since ADR 0020 (`/`), and Tana Bana's
+One sitting covers both scenarios. Part A is the Gallery: Closet Nepal's home since ADR 0020 (`/`), and Tana Bana's
 `/gallery` demo (ADR 0019). Part B is the 📱 items still open
 for scenario B's gate G1b (BUILD_PLAN M3), so the device setup is done once.
 
@@ -30,7 +30,7 @@ npm run build
 Two stores, two servers (stop them afterwards):
 
 ```powershell
-$env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="kalo-dhaago.test"; npx next start -p 3000
+$env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="closet-nepal.test"; npx next start -p 3000
 ```
 
 ```powershell
@@ -42,7 +42,7 @@ $env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="tana-bana.test"; npx next 
 2. Connect by USB, allow the computer on the phone.
 3. On the computer, in Chrome: `chrome://inspect/#devices` → **Port forwarding**: `3000 → localhost:3000`,
    `3001 → localhost:3001`, tick *Enable port forwarding*.
-4. On the phone, in Chrome: open `http://localhost:3000/` (Kalo Dhaago's home is the Gallery; `/gallery` redirects
+4. On the phone, in Chrome: open `http://localhost:3000/` (Closet Nepal's home is the Gallery; `/gallery` redirects
    there). For Tana Bana's Gallery use `http://localhost:3001/gallery`. Because the phone asks for `localhost`, the
    store lookup maps it to the demo store, exactly as on the computer.
 5. In `chrome://inspect`, click **inspect** under the phone's tab: this is remote DevTools for the phone (Network,
@@ -53,7 +53,7 @@ $env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="tana-bana.test"; npx next 
 store's 404. Use it only on your own Wi-Fi, never in a deployment.
 
 ```powershell
-$env:DEV_LAN="1"; $env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="kalo-dhaago.test"; npx next start -p 3000
+$env:DEV_LAN="1"; $env:BACKEND_MODE="fixtures"; $env:DEV_HOST_OVERRIDE="closet-nepal.test"; npx next start -p 3000
 ```
 
 ```powershell
@@ -92,7 +92,7 @@ arrival.
 
 ## 4. Part A: the Gallery
 
-Run every check on Kalo Dhaago's home (`:3000/`, has the two films). Repeat A1, A2, A4 and A9 on Tana Bana's
+Run every check on Closet Nepal's home (`:3000/`, has the two films). Repeat A1, A2, A4 and A9 on Tana Bana's
 `:3001/gallery`.
 "Arrive at a bay" means scroll until the scroll settles on it.
 

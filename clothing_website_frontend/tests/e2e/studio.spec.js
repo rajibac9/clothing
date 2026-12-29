@@ -1,4 +1,4 @@
-// The Studio redesign (ADR 0021) on kalo-dhaago (:3132, the build as shipped): a normally
+// The Studio redesign (ADR 0021) on closet-nepal (:3132, the build as shipped): a normally
 // scrolling page, complete without JS; with JS + WebGL a canvas behind the
 // page (never over a photo), axe clean, and the spotlight sells in plain DOM.
 import AxeBuilder from "@axe-core/playwright";
@@ -10,7 +10,7 @@ const STUDIO = "http://localhost:3132/studio";
 test("shoppable without JS: hero, collections, rail, spotlight dock", async ({ page }, info) => {
   test.skip(info.project.name !== "phone-nojs", "the no-JS result");
   await page.goto(STUDIO);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Kalo");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Closet");
   await expect(page.locator("[data-studio] img[data-garment-img]").first()).toBeVisible();
   expect(await page.locator("[data-studio] ul[aria-label^='Pieces on the rail'] li").count()).toBeGreaterThan(3);
   await expect(page.locator("[data-studio] form[action^='https://wa.me/']")).toHaveCount(1);

@@ -6,7 +6,7 @@ import { FIXTURE_WORLDS } from "@/worlds/index.js";
 
 vi.mock("server-only", () => ({}));
 
-const HOST = "kalo-dhaago.test";
+const HOST = "closet-nepal.test";
 const shop = /** @type {import("@/lib/contracts.js").Checkout} */ (fixturesDriver.checkout);
 const LINES = [{ variant_id: "kd-v-001-s", quantity: 2 }]; // Boxy tee, NPR 2,450
 const quote = (/** @type {Partial<{ lines: typeof LINES, branch: string }>} */ changes = {}) => shop.quote(HOST, { lines: LINES, branch: "SATDOBATO", ...changes });

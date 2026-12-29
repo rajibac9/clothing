@@ -1,6 +1,6 @@
 // Uploaded photos on the store's own address, the signed refresh, and what search engines see (ADR 0025).
 import { describe, expect, it, vi } from "vitest";
-import kalo from "@/worlds/fixtures/kalo-dhaago.json" with { type: "json" };
+import kalo from "@/worlds/fixtures/closet-nepal.json" with { type: "json" };
 
 vi.mock("server-only", () => ({}));
 const { mediaAllowed, serveMedia } = await import("@/lib/media-proxy.js");
@@ -87,9 +87,9 @@ describe("signed refresh", () => {
 
 describe("search and sharing", () => {
   it("a piece says its price, stock and photo", async () => {
-    const piece = /** @type {NonNullable<Awaited<ReturnType<typeof fixturesDriver.getPiece>>>} */ (await fixturesDriver.getPiece("kalo-dhaago.test", "boxy-tee"));
+    const piece = /** @type {NonNullable<Awaited<ReturnType<typeof fixturesDriver.getPiece>>>} */ (await fixturesDriver.getPiece("closet-nepal.test", "boxy-tee"));
     const ld = pieceLd(piece, world);
-    expect(ld.offers).toMatchObject({ price: "2450.00", priceCurrency: "NPR", availability: "https://schema.org/InStock", url: "https://kalo-dhaago.test/piece/boxy-tee" });
+    expect(ld.offers).toMatchObject({ price: "2450.00", priceCurrency: "NPR", availability: "https://schema.org/InStock", url: "https://closet-nepal.test/piece/boxy-tee" });
     const gone = { ...piece, preorder: false, variants: piece.variants.map((v) => ({ ...v, status: /** @type {const} */ ("out_of_stock") })) };
     expect(pieceLd(gone, world).offers.availability).toContain("OutOfStock");
   });
@@ -98,10 +98,10 @@ describe("search and sharing", () => {
     expect(shopLd(world)[0].openingHours[0]).toMatch(/^[A-Z][a-z] \d\d:\d\d-\d\d:\d\d$/);
   });
   it("robots, sitemap and icon are per store; a demo stays out of search", () => {
-    expect(robotsTxt(world)).toContain("Sitemap: https://kalo-dhaago.test/sitemap.xml");
+    expect(robotsTxt(world)).toContain("Sitemap: https://closet-nepal.test/sitemap.xml");
     expect(robotsTxt({ ...world, demo: true })).toBe("User-agent: *\nDisallow: /\n");
     expect(sitemapXml("a.test", ["/", "/piece/a&b"])).toContain("<loc>https://a.test/piece/a&#38;b</loc>");
-    expect(iconSvg(world)).toContain(">K</text>");
+    expect(iconSvg(world)).toContain(">C</text>");
     expect(iconSvg({ ...world, brand: { name: "<b>" } })).not.toContain("><</text>");
   });
 });

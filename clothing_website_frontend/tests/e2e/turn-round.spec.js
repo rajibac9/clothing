@@ -27,6 +27,9 @@ const webgl = (page, on) =>
     };
   }, on);
 
+/** The rail is the home's second screen, below the closet (ADR 0041). @param {Page} page */
+const toRail = (page) => page.evaluate(() => document.querySelector("#jackets")?.scrollIntoView({ block: "start", behavior: "instant" }));
+
 const sides = (/** @type {Page} */ page) => page.getByRole("group", { name: "Side of Leather biker jacket" });
 const button = (/** @type {Page} */ page, /** @type {"Front" | "Back"} */ name) => sides(page).getByRole("button", { name });
 const pressed = (/** @type {Page} */ page, /** @type {"Front" | "Back"} */ name) => expect(button(page, name)).toHaveAttribute("aria-pressed", "true");
@@ -120,6 +123,7 @@ test("the home rail: Front | Back turns the garment in front; it faces you again
   await webgl(page, true);
   await navyBack(page);
   await page.goto(HOME);
+  await toRail(page);
   await expect(page.locator("#jackets")).toHaveAttribute("data-cloth", "", HUNG);
   await expect.poll(() => side(page, "#jackets")).toBe("front");
   await expect(sides(page)).toBeInViewport({ ratio: 1 });
@@ -166,12 +170,17 @@ test("if the graphics card gives up while its back is showing, its back still sh
     // @ts-expect-error -- a test shim over an overloaded method
     HTMLCanvasElement.prototype.getContext = function (kind, o) {
       const made = real.call(this, kind, o && { ...o, failIfMajorPerformanceCaveat: false });
-      if (kind === "webgl2") Object.assign(window, { lose: () => /** @type {any} */ (made)?.getExtension("WEBGL_lose_context").loseContext() });
+      if (kind === "webgl2") {
+        // the clothes are drawn on a card off the page; the closet's canvas is on it, and is not the one to lose
+        const before = /** @type {any} */ (window).lose;
+        Object.assign(window, { lose: () => (before?.(), this.isConnected || /** @type {any} */ (made)?.getExtension("WEBGL_lose_context").loseContext()) });
+      }
       return made;
     };
   });
   for (const [url, root, photo] of [[PIECE, "[data-station]", "[data-garment-img]"], [HOME, "#jackets", "#jackets li[data-on] img[data-cloth-photo]"]]) {
     await page.goto(url);
+    await toRail(page);
     await expect(page.locator(root).first()).toHaveAttribute("data-cloth", "", HUNG);
     await button(page, "Back").click();
     await page.waitForTimeout(300); // half way round
@@ -194,6 +203,7 @@ test("a back that never arrives is not offered, and nothing breaks", async ({ pa
   await expect(sides(page)).toHaveCount(0);
   await expect.poll(() => side(page)).toBe("front");
   await page.goto(HOME);
+  await toRail(page);
   await expect(page.locator("#jackets")).toHaveAttribute("data-cloth", "", HUNG);
   await expect(sides(page)).toHaveCount(0);
   await expect.poll(() => side(page, "#jackets")).toBe("front");

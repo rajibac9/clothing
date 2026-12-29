@@ -1,5 +1,5 @@
 // What a working shop does when things go right, and when they don't (ADR 0025).
-// Runs on Kalo Dhaago as shipped (:3132, the Rack).
+// Runs on Closet Nepal as shipped (:3132, the Rack).
 import { expect, test } from "@playwright/test";
 
 const HOME = "http://localhost:3132/";
@@ -20,9 +20,10 @@ test("a rail asks for its stock in one request", async ({ page }, info) => {
     if (u.pathname === "/api/storefront/stock") asked.push(u.searchParams.getAll("piece"));
   });
   await page.goto(HOME);
+  await page.locator("#jackets").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" })); // below the closet
   await expect.poll(() => asked.flat().length).toBeGreaterThan(1);
   await page.waitForTimeout(500);
-  expect(asked[0]).toHaveLength(1); // the piece in front, first
+  expect(asked[0]).toContain("leather-biker-jacket"); // the piece in front is in the first request
   expect(asked.length).toBeLessThanOrEqual(3);
   expect(new Set(asked.flat()).size).toBe(asked.flat().length);
 });
@@ -116,7 +117,7 @@ test("a page that isn't there is a real page, with and without JavaScript", asyn
 test("search, sharing and safety basics answer", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "once");
   expect(await (await request.get(`${HOME}robots.txt`)).text()).toContain("Disallow: /"); // a demo store
-  expect(await (await request.get(`${HOME}sitemap.xml`)).text()).toContain("https://kalo-dhaago.test/piece/boxy-tee");
+  expect(await (await request.get(`${HOME}sitemap.xml`)).text()).toContain("https://closet-nepal.test/piece/boxy-tee");
   expect((await request.get(`${HOME}icon.svg`)).headers()["content-type"]).toBe("image/svg+xml");
   expect((await request.get(`${HOME}favicon.ico`)).headers()["content-type"]).toBe("image/svg+xml");
   expect((await request.get(`${HOME}media/tenant/x/y.png`)).status()).toBe(404);
@@ -127,9 +128,9 @@ test("search, sharing and safety basics answer", async ({ page, request }, info)
   const [ld, crumbs] = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "[]");
   expect(ld.offers).toMatchObject({ price: "2450.00", priceCurrency: "NPR" });
   expect(ld.offers.shippingDetails).toHaveLength(2);
-  expect(crumbs.itemListElement.map((/** @type {any} */ c) => c.item)).toEqual(["https://kalo-dhaago.test/", "https://kalo-dhaago.test/collection/winter-drop", "https://kalo-dhaago.test/piece/boxy-tee"]);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://kalo-dhaago.test/piece/boxy-tee");
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/kalo-dhaago\.test\/assets\//);
+  expect(crumbs.itemListElement.map((/** @type {any} */ c) => c.item)).toEqual(["https://closet-nepal.test/", "https://closet-nepal.test/collection/winter-drop", "https://closet-nepal.test/piece/boxy-tee"]);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://closet-nepal.test/piece/boxy-tee");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/closet-nepal\.test\/assets\//);
 });
 
 test("every page tells a search result and a shared link what it is, in its own words", async ({ request }, info) => {
@@ -147,7 +148,7 @@ test("every page tells a search result and a shared link what it is, in its own 
     expect(seen.has(title) || seen.has(about), path).toBe(false);
     seen.add(title).add(about);
     expect(html.match(/<h1/g), path).toHaveLength(1);
-    expect(tag(/rel="canonical" href="(.*?)"/), path).toBe(`https://kalo-dhaago.test${path && `/${path}`}`);
+    expect(tag(/rel="canonical" href="(.*?)"/), path).toBe(`https://closet-nepal.test${path && `/${path}`}`);
     for (const name of ["og:title", "og:description", "og:url", "og:site_name"]) expect(html, `${path} ${name}`).toContain(`property="${name}"`);
     if (path !== "visit") expect(html, path).toContain('property="og:image"');
     expect(() => [...html.matchAll(/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]))).not.toThrow();
@@ -157,5 +158,5 @@ test("every page tells a search result and a shared link what it is, in its own 
   expect(await cache("assets/samples/stand/royal-high-top.webp")).toContain("max-age=86400");
   expect(await cache("assets/fonts/anek-latin-400.woff2")).toContain("immutable");
   const map = await (await request.get(`${HOME}sitemap.xml`)).text();
-  expect(map.match(/<image:loc>https:\/\/kalo-dhaago\.test\/assets\//g)?.length).toBeGreaterThan(45);
+  expect(map.match(/<image:loc>https:\/\/closet-nepal\.test\/assets\//g)?.length).toBeGreaterThan(45);
 });

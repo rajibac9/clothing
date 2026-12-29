@@ -115,7 +115,7 @@ export function createFakeErp(opts = {}) {
   const routes = /** @type {Record<string, (url: URL) => unknown>} */ ({
     "tenants/current/": () => envelope({
       tenant: {
-        id: TENANT, name: "Kalo Dhaago", slug: "kalo-dhaago", legal_name: "Kalo Dhaago Pvt. Ltd.", email: "hi@kd.test", phone: "",
+        id: TENANT, name: "Closet Nepal", slug: "closet-nepal", legal_name: "Closet Nepal Pvt. Ltd.", email: "hi@kd.test", phone: "",
         logo: "", country: "NP", timezone: "Asia/Kathmandu", currency: "NPR", language: "en", status: "active",
         settings: opts.tenantSettings ?? {
           fashion_space: {
@@ -138,7 +138,7 @@ export function createFakeErp(opts = {}) {
       role: "member", membership_status: "active", roles: ["STOREFRONT_READ"], permissions: ["products.product.view"],
     }),
     "business/": () => envelope({ tenant: {}, business_type: "fashion", registration_number: "R-1", tax_number: "601234567" }),
-    "settings/business/": () => envelope({ name: "Kalo Dhaago", display_name: "Kalo Dhaago", support_email: "hello@kd.test" }),
+    "settings/business/": () => envelope({ name: "Closet Nepal", display_name: "Closet Nepal", support_email: "hello@kd.test" }),
     "settings/ecommerce/": () => envelope({ enabled: true, auto_publish_products: false, require_publish_approval: true, ...opts.ecommerce }),
     "settings/tax/": () => envelope({ tax_enabled: true, prices_include_tax: true, tax_display_mode: "included", ...opts.tax }),
     "branches/": () => page([
@@ -216,5 +216,5 @@ export const ERP_ENV = {
   ERP_SERVICE_EMAIL: "storefront-bot@kd.test",
   ERP_SERVICE_PASSWORD: "x",
   ERP_TENANT_ID: TENANT,
-  STORE_HOSTS: "kalodhaago.com.np",
+  STORE_HOSTS: "closetnepal.com.np",
 };

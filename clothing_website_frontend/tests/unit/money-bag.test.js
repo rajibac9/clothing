@@ -61,14 +61,14 @@ describe("parseBag", () => {
 
 const firstVariant = async (/** @type {string} */ slug) => {
   const { fixturesDriver } = await import("@/lib/backend/fixtures/index.js");
-  return (await fixturesDriver.getPiece("kalo-dhaago.test", slug))?.variants.find((v) => v.status !== "out_of_stock")?.id ?? "";
+  return (await fixturesDriver.getPiece("closet-nepal.test", slug))?.variants.find((v) => v.status !== "out_of_stock")?.id ?? "";
 };
 
 describe("summariseBag", () => {
   beforeEach(() => vi.useRealTimers());
 
   it("prices from the server, sums exactly, and drops unavailable lines with a reason", async () => {
-    const summary = await summariseBag("kalo-dhaago.test", [
+    const summary = await summariseBag("closet-nepal.test", [
       { piece: "boxy-tee", variant: "kd-v-001-s", quantity: 2 },
       { piece: "dhaka-overshirt", variant: "kd-v-002-rst-l", quantity: 1 },
       { piece: "boxy-tee", variant: "kd-v-001-m", quantity: 1 }, // out of stock
@@ -96,12 +96,12 @@ describe("summariseBag", () => {
   });
 
   it("gives the code the shop's staff look a piece up by, and its photo", async () => {
-    const { lines } = await summariseBag("kalo-dhaago.test", [{ piece: "satin-bomber", variant: (await firstVariant("satin-bomber")), quantity: 1 }]);
+    const { lines } = await summariseBag("closet-nepal.test", [{ piece: "satin-bomber", variant: (await firstVariant("satin-bomber")), quantity: 1 }]);
     expect(lines[0]).toMatchObject({ sku: expect.stringMatching(/^DEMO-SATIN-BOMBER-/), photo: { src: expect.stringContaining("satin-bomber"), cut: true } });
   });
 
   it("never sells more than there is, and names the size as a shopper knows it", async () => {
-    const summary = await summariseBag("kalo-dhaago.test", [{ piece: "boxy-tee", variant: "kd-v-001-xl", quantity: 5 }]);
+    const summary = await summariseBag("closet-nepal.test", [{ piece: "boxy-tee", variant: "kd-v-001-xl", quantity: 5 }]);
     const [line] = summary.lines;
     expect(line).toMatchObject({ size: "XL", asked: 5, quantity: line.available, most: line.available });
     expect(line.quantity).toBeLessThan(5);

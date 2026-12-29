@@ -61,7 +61,7 @@ async function restock() {
     const j = await r.json();
     return j.data ?? j;
   };
-  const { access } = await call("auth/login/", { email: "owner@kalo-dhaago.test", password: PASSWORD });
+  const { access } = await call("auth/login/", { email: "owner@closet-nepal.test", password: PASSWORD });
   const shop = (await call("warehouses/?is_default=true", undefined, access)).results.find((/** @type {any} */ w) => w.is_default);
   await call("inventory/adjust/", { warehouse_id: shop.id, variant_id: variant, quantity: "1", direction: "in", reason: "sandbox check" }, access);
 }
@@ -280,7 +280,7 @@ try {
   }
 
   const email = await order();
-  await login("owner@kalo-dhaago.test");
+  await login("owner@closet-nepal.test");
   check("an owner lands in their own shop", page.url().endsWith("/app/dashboard"));
   await page.goto(`${APP}/platform/shops`);
   await page.waitForURL("**/app/dashboard");

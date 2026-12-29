@@ -1,5 +1,5 @@
 """
-Seeds the sandbox database with Kalo Dhaago, from this repo's fixtures, only
+Seeds the sandbox database with Closet Nepal, from this repo's fixtures, only
 through the backend's own service layer: what an owner could enter today.
 Run by up.mjs. Prints one JSON line.
 """
@@ -38,8 +38,8 @@ from apps.tenants.services import TenantService  # noqa: E402
 from apps.warehouses.services import WarehouseService  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-world = json.loads((REPO / "src/worlds/fixtures/kalo-dhaago.json").read_text(encoding="utf8"))
-cat = json.loads((REPO / "src/lib/backend/fixtures/catalogue/kalo-dhaago.test.json").read_text(encoding="utf8"))
+world = json.loads((REPO / "src/worlds/fixtures/closet-nepal.json").read_text(encoding="utf8"))
+cat = json.loads((REPO / "src/lib/backend/fixtures/catalogue/closet-nepal.test.json").read_text(encoding="utf8"))
 
 # the exact read-only permissions BACKEND_UPGRADE.md 0.1 asks for
 PERMISSIONS = [
@@ -64,7 +64,7 @@ def user(email, password):
     return u
 
 
-owner = user("owner@kalo-dhaago.test", os.environ["SANDBOX_OWNER_PASSWORD"])
+owner = user("owner@closet-nepal.test", os.environ["SANDBOX_OWNER_PASSWORD"])
 tenant = TenantService.create_tenant(name=world["brand"]["name"], owner=owner, currency="NPR", country="NP", timezone="Asia/Kathmandu")
 business = BusinessProfileService.create_profile(tenant=tenant)
 update_business_profile(tenant=tenant, business=business, actor=owner, fields={
@@ -96,7 +96,7 @@ tenant.settings = {**(tenant.settings or {}), "fashion_space": {
 tenant.save(update_fields=["settings"])
 
 bot_password = os.environ["SANDBOX_BOT_PASSWORD"]
-bot = user("storefront-bot@kalo-dhaago.test", bot_password)
+bot = user("storefront-bot@closet-nepal.test", bot_password)
 membership = TenantService.add_member(tenant=tenant, user=bot)
 role = RoleService.create_custom_role(tenant=tenant, name="Storefront (read only)", permission_codes=PERMISSIONS)
 TenantMembershipRole.objects.create(membership=membership, role=role)
@@ -204,7 +204,7 @@ for code, label in (("xl", "XL"), ("s", "S"), ("m", "M")):
 
 credential, secret = create_store_credential(store=create_store(business=business, name=world["brand"]["name"], domain=world["host"]))
 
-ShopCourier.objects.create(tenant=tenant, courier="pickndrop", is_active=True, pickup_address="Kalo Dhaago, Jhamsikhel Road")
+ShopCourier.objects.create(tenant=tenant, courier="pickndrop", is_active=True, pickup_address="Closet Nepal, Jhamsikhel Road")
 
 # whoever runs the platform, and a second, empty shop for them to tell apart from the first
 User.objects.filter(pk=user("platform@sandbox.test", os.environ["SANDBOX_OWNER_PASSWORD"]).pk).update(is_superuser=True)

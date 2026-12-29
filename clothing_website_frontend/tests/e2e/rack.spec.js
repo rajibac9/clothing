@@ -1,4 +1,4 @@
-// The Rack as kalo-dhaago's home (ADR 0022–0024; :3132, the build as shipped):
+// The Rack as closet-nepal's home (ADR 0022–0024; :3132, the build as shipped):
 // one rail per kind of garment, hung with cut-out photos, bought from the wall
 // beside it; stepped by drag, keys and knots, never in the way of page scroll;
 // real cloth where there is a GPU, the same rail in CSS where there isn't;
@@ -18,6 +18,8 @@ const tag = (page, id) => rail(page, id).locator("li[data-on] [data-tag]");
 /** @param {import("@playwright/test").Page} page */
 async function open(page) {
   await page.goto(HOME);
+  // the closet is the first screen (closet.spec.js); the rails follow it
+  await rail(page, "jackets").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
   await expect(rail(page, "jackets")).toHaveAttribute("data-live", "");
 }
 
@@ -91,7 +93,7 @@ test("without JS: every rail is flat and every piece can be ordered", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the first screen sells: garment, price, sizes, Add to Bag, WhatsApp; the bag receives it", async ({ page }, info) => {
+test("a rail's screen sells: garment, price, sizes, Add to Bag, WhatsApp; the bag receives it", async ({ page }, info) => {
   test.skip(info.project.name === "phone-nojs", "needs JS");
   await open(page);
   const t = tag(page, "jackets");
@@ -103,7 +105,7 @@ test("the first screen sells: garment, price, sizes, Add to Bag, WhatsApp; the b
   expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await t.locator("input[data-size='M']").check({ force: true });
   await add.click();
-  await expect(page.getByRole("link", { name: "Bag 1 piece" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Kinds of clothes" }).getByRole("link", { name: "Bag 1 piece" })).toBeInViewport();
   await page.goto(`${HOME}bag`);
   await expect(page.locator("main")).toContainText("Leather biker jacket");
 });
@@ -229,10 +231,11 @@ test("a vertical swipe scrolls the page, a sideways one moves the rail", async (
     }
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
+  const top = await page.evaluate(() => scrollY);
   await swipe(0, -220);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 100);
   await expect(tag(page, "jackets")).toContainText("01 / 05");
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.evaluate((y) => scrollTo(0, y), top);
   await swipe(-150, 0);
   await expect(tag(page, "jackets")).not.toContainText("01 / 05");
 });

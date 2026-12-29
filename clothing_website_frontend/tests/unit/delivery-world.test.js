@@ -24,7 +24,7 @@ describe("codNote", () => {
 
 /** @param {(w: any) => void} mutate */
 function errorsAfter(mutate) {
-  const w = structuredClone(/** @type {any} */ (FIXTURE_WORLDS["kalo-dhaago.test"]));
+  const w = structuredClone(/** @type {any} */ (FIXTURE_WORLDS["closet-nepal.test"]));
   mutate(w);
   return validateWorld(w).errors.join("\n");
 }
@@ -40,7 +40,7 @@ describe("validateWorld: delivery, policy, contact", () => {
     expect(errorsAfter((w) => w.delivery.zones.push({ ...w.delivery.zones[0] }))).toMatch(/unique/);
   });
   it("warns (does not fail) without delivery data", () => {
-    const w = structuredClone(/** @type {any} */ (FIXTURE_WORLDS["kalo-dhaago.test"]));
+    const w = structuredClone(/** @type {any} */ (FIXTURE_WORLDS["closet-nepal.test"]));
     delete w.delivery;
     const r = validateWorld(w);
     expect(r.ok).toBe(true);
