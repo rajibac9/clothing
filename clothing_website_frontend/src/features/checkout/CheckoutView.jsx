@@ -21,40 +21,16 @@ import { bagReference, getArea, getBag, getServerBag, replaceBag, setArea, subsc
 import { AreaPicker } from "./AreaPicker.jsx";
 import { Field } from "./Field.jsx";
 import { PinMap } from "./PinMap.jsx";
+import { post, TIMEOUT_MS } from "./post.js";
 import styles from "./CheckoutView.module.css";
 
 /** @typedef {import("@/lib/contracts.js").QuoteDTO} QuoteDTO */
 /** @typedef {import("@/lib/contracts.js").DeliveryDistrict} DeliveryDistrict */
-/** @typedef {{ error: string, message?: string, fields?: Record<string, string> }} Refusal */
+/** @typedef {import("./post.js").Refusal} Refusal */
 
-const TIMEOUT_MS = 20_000;
 const FIELDS = ["name", "phone", "email", "municipality", "ward", "tole", "landmark", "note"];
 /** Where a district's map opens when nothing closer is known. @type {[number, number]} */
 const KATHMANDU = [27.7083, 85.3206];
-
-/**
- * @param {string} path @param {unknown} body
- * @returns {Promise<any>}
- * @throws {Refusal}
- */
-async function post(path, body) {
-  /** @type {Response} */
-  let res;
-  try {
-    res = await fetch(`/api/checkout/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    throw { error: "offline" };
-  }
-  const json = await res.json().catch(() => ({ error: "unavailable" }));
-  if (!res.ok) throw json;
-  return json;
-}
 
 /** The area kept from last time, as "branch\narea". @param {DeliveryDistrict[] | null} districts @param {string | null} kept */
 function placeOf(districts, kept) {
@@ -82,6 +58,19 @@ function newKey() {
   return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
 }
 
+/** @typedef {QuoteDTO["paymentMethods"][number]} Way */
+const first = (/** @type {Way} */ way) => Number(way.payNow) > 0;
+/** @type {Record<Way["code"], { name: string, says: (way: Way) => string }>} */
+const WAYS = {
+  cod: {
+    name: "Cash on delivery",
+    says: (way) => (first(way) ? `${formatNPR(way.payNow)} now for the delivery, by QR code. ${formatNPR(way.payLater)} to the rider when it arrives.` : "You pay when it arrives."),
+  },
+  fonepay: { name: "Pay now by QR code", says: () => "Scan one code with your bank or wallet app. Nothing to pay at the door." },
+  advance: { name: "Pay before delivery", says: () => "Nothing to pay now. The shop calls, tells you how to pay, and sends it when your payment has arrived." },
+  esewa: { name: "eSewa", says: () => "Coming soon" },
+};
+
 /** What to tell the shopper when the backend's own words are not enough. @type {Record<string, string>} */
 const SAYS = {
   offline: "We couldn’t reach the shop. Check your connection and try again: it will not order twice.",
@@ -105,6 +94,7 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
 
   const [quoted, setQuoted] = useState(/** @type {{ for: unknown, branch: string, quote: QuoteDTO } | null} */ (null));
   const [again, setAgain] = useState(0);
+  const [wanted, setWanted] = useState(/** @type {Way["code"] | null} */ (null));
   const [problem, setProblem] = useState(/** @type {Refusal | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
@@ -164,7 +154,8 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
 
   const quote = quoted?.quote ?? null;
   const fresh = quoted !== null && quoted.for === asked && quoted.branch === branch;
-  const pay = quote?.paymentMethods.find((m) => m.available)?.code ?? null; // the area decides how it is paid
+  const ways = place && quoted?.branch === branch ? quoted.quote.paymentMethods.filter((m) => m.available) : []; // the area decides how it can be paid
+  const pay = ways.find((m) => m.code === wanted) ?? ways[0] ?? null;
   const closed = fresh && quote?.problem === "checkout_closed";
   const lineTrouble = fresh && quote?.problem === "check_lines";
   const fields = problem?.fields ?? {};
@@ -191,7 +182,7 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
       proof.current = null;
       setSentTo(null);
     }
-    if (["total_changed", "check_lines", "payment_unavailable", "checkout_closed", "choose_area"].includes(e.error)) setAgain((n) => n + 1);
+    if (["total_changed", "pay_now_changed", "check_lines", "payment_unavailable", "checkout_closed", "choose_area"].includes(e.error)) setAgain((n) => n + 1);
     if (e.fields?.area) setAskAreas((n) => n + 1); // the courier's list has changed
     setProblem(e);
     const first = Object.keys(e.fields ?? {})[0];
@@ -224,7 +215,7 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
 
   const submit = (/** @type {React.FormEvent} */ event) => {
     event.preventDefault();
-    if (!quote?.total || !fresh || !place) return;
+    if (!quote?.total || !fresh || !place || !pay) return;
     const { email, name, phone, note, ...address } = typed();
     const total = quote.total;
     void during(async () => {
@@ -235,7 +226,7 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
       }
       key.current ||= newKey();
       const order = await post("place", {
-        key: key.current, emailProof: proof.current?.value, name, phone, note, total, lines, payment: pay,
+        key: key.current, emailProof: proof.current?.value, name, phone, note, total, lines, payment: pay.code, payNow: pay.payNow,
         address: { ...address, branch, area: place.area[0], pin },
       });
       setPlaced(true);
@@ -320,19 +311,16 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
             <fieldset className={styles.group}>
               <legend>How will you pay?</legend>
               <div className={styles.choices}>
-                {place ? (
-                <label className={styles.choice}>
-                  <input type="radio" name="payment" value={place.district.cod ? "cod" : "advance"} defaultChecked />
-                  <span>
-                    <b>{place.district.cod ? "Cash on delivery" : "Pay before delivery"}</b>
-                    <span className={styles.small}>
-                      {place.district.cod ? "You pay when it arrives." : "Nothing to pay now. The shop calls, tells you how to pay, and sends it when your payment has arrived."}
+                {ways.map((way) => (
+                  <label key={way.code} className={styles.choice}>
+                    <input type="radio" name="payment" value={way.code} checked={way === pay} onChange={() => setWanted(way.code)} />
+                    <span>
+                      <b>{WAYS[way.code].name}</b>
+                      <span className={styles.small}>{WAYS[way.code].says(way)}</span>
                     </span>
-                  </span>
-                </label>
-                ) : (
-                  <p className={styles.small}>Choose your area first: it decides how you can pay.</p>
-                )}
+                  </label>
+                ))}
+                {ways.length ? null : <p className={styles.small}>{place ? "Looking up how you can pay there…" : "Choose your area first: it decides how you can pay."}</p>}
                 <label className={styles.choice} data-soon="">
                   <input type="radio" name="payment" value="esewa" disabled />
                   <span>
@@ -371,7 +359,7 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
         <div className={styles.go}>
           {closed ? null : (
             <button type="submit" className={styles.place} disabled={busy || !fresh || lineTrouble || (place !== null && !pay)}>
-              {busy ? "One moment…" : sentTo ? `Place the order · ${quote?.total ? formatNPR(quote.total) : ""}` : "Email me the code"}
+              {busy ? "One moment…" : sentTo ? `Place the order · ${quote?.total ? formatNPR(quote.total) : ""}${pay && first(pay) ? ", then pay" : ""}` : "Email me the code"}
             </button>
           )}
           {send ? (
@@ -410,6 +398,14 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
             <dd>{quote.delivery ? formatNPR(quote.delivery.fee) : "Choose your area"}</dd>
             <dt className={styles.total}>Total</dt>
             <dd className={styles.total}>{formatNPR(quote.total ?? quote.subtotal)}</dd>
+            {pay && first(pay) && Number(pay.payLater) > 0 ? (
+              <>
+                <dt>To pay now, by QR code</dt>
+                <dd>{formatNPR(pay.payNow)}</dd>
+                <dt>Cash for the rider</dt>
+                <dd>{formatNPR(pay.payLater)}</dd>
+              </>
+            ) : null}
             {taxLabel(vat) && quote.vatIncluded ? (
               <>
                 <dt className={styles.small}>13% VAT, already in the price</dt>

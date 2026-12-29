@@ -83,7 +83,7 @@ export const MIN_RETURN_DAYS = 7;
  *   closures?: Record<string, import("../lib/hours.js").Closure[]>,
  *   rooms?: { atelier?: { enabled: boolean } },
  *   secrets?: { enabled: boolean, items?: unknown[] },
- *   commerce: { enabled: boolean, vat?: boolean },
+ *   commerce: { enabled: boolean, vat?: boolean, payFirst?: "delivery" | null },
  *   legal?: { name?: string, pan?: string, docscpNo?: string | null },
  * }} World
  */
@@ -133,6 +133,7 @@ export function validateWorld(input) {
   }
   if (!isObject(w.commerce) || typeof w.commerce.enabled !== "boolean") errors.push("commerce.enabled: boolean required");
   if (isObject(w.commerce) && w.commerce.vat != null && typeof w.commerce.vat !== "boolean") errors.push("commerce.vat: boolean, or leave it out");
+  if (isObject(w.commerce) && w.commerce.payFirst != null && w.commerce.payFirst !== "delivery") errors.push('commerce.payFirst: "delivery", or leave it out');
   if (w.heroPiece != null && (typeof w.heroPiece !== "string" || !/^[a-z0-9][a-z0-9-]{0,119}$/.test(w.heroPiece))) {
     errors.push("heroPiece: a product slug, or null");
   }

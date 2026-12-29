@@ -31,7 +31,7 @@ export function RackHome({ world, host, departments }) {
       <section className={styles.end} aria-label="Delivery and the shop">
         <div className={styles.delivery}>
           <h2 className={styles.title}>To your door</h2>
-          <DeliveryTable zones={world.delivery?.zones} />
+          <DeliveryTable zones={world.delivery?.zones} payFirst={world.commerce.payFirst} />
           <p>
             Returns within {world.policy.returnDays} days of delivery.
           </p>

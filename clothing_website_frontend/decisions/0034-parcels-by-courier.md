@@ -24,6 +24,13 @@ One backend app, `apps/shipping`, with one small driver per courier (`apps/shipp
 - **Nothing real happens by accident.** Booking and pickups need `COURIERS_LIVE=True`, for the live server only. Tests and the sandbox use a courier on
   the same computer (`apps/shipping/tests/fake_courier.py`), whatever keys are in `.env`.
 
+## Changed on 2026-12-29, with Pick & Drop's own API pages
+- **Cancelling a Pick & Drop parcel cancels it with them.** If they refuse, it stays booked here. Nepal Can Move stays as decided above.
+- **A lost answer can be looked up** by our reference. Finding it settles the parcel; not finding it proves nothing, so it still waits for a person.
+- **The pickup address is one of theirs.** Only a platform admin sees that list and chooses, because it holds every shop's address, and no parcel can be
+  booked before one is chosen: with one shared account, the rider could go to another shop.
+- Their pages for webhooks and for the delivery price have not been read yet, and no page lists their status words.
+
 ## Consequences
 - The platform must pay each shop the cash collected for it. Nothing here does that sum yet.
 - The tracking link opens the courier's own page. What that page shows to whoever has the link is theirs to decide; we have not seen one.

@@ -144,6 +144,8 @@ export function createStorefrontDriver(env, deps = {}) {
       verifyCode: (host, body) => call(host, "checkout/email/verify/", { body, live: true }),
       place: (host, body) => call(host, "checkout/place/", { body, live: true }),
       order: (host, id) => call(host, `orders/${segment(id)}/`, { live: true }),
+      payCode: (host, id) => call(host, `orders/${segment(id)}/pay/`, { body: {}, live: true }),
+      payCheck: (host, id) => call(host, `orders/${segment(id)}/pay/`, { live: true }),
     },
   };
 }

@@ -9,6 +9,8 @@ from pathlib import Path
 from config.settings.development import *  # noqa: F401,F403
 from config.settings.development import LOGGING, MIDDLEWARE
 
+from apps.payments.tests.fake_fonepay import ACCOUNT
+
 ROOT = Path(os.environ["SANDBOX_DIR"])
 MEDIA_ROOT = PUBLIC_MEDIA_ROOT = ROOT / "media"
 PRIVATE_STORAGE_ROOT = ROOT / "private"
@@ -21,7 +23,10 @@ PICKNDROP_BASE_URL = "http://127.0.0.1:8045"
 PICKNDROP_API_KEY, PICKNDROP_API_SECRET = "key", "secret"
 NCM_BASE_URL = "http://127.0.0.1:8045/api"
 NCM_API_TOKEN = "ncm-token"
-CORS_ALLOWED_ORIGINS = ["http://localhost:5174"]  # the admin app, for scripts/sandbox/admin.mjs
+# Fonepay on this computer (apps/payments/tests/fake_fonepay.py): no code here can take money.
+FONEPAY_BASE_URL = "http://127.0.0.1:8046/api"
+FONEPAY_ACCOUNTS = {os.environ["SANDBOX_TENANT"]: ACCOUNT} if os.environ.get("SANDBOX_TENANT") else {}
+CORS_ALLOWED_ORIGINS = ["http://localhost:5174", "http://localhost:5175"]  # the admin app, for scripts/sandbox/admin.mjs and money.mjs
 MIDDLEWARE = [m for m in MIDDLEWARE if "debug_toolbar" not in m]
 LOGGING["handlers"].pop("file", None)
 for logger in LOGGING["loggers"].values():

@@ -175,7 +175,8 @@
     "enabled": false
   },
   "commerce": {
-    "enabled": true
+    "enabled": true,
+    "payFirst": "delivery"
   },
   "legal": {
     "name": "Tana Bana Textiles (fixture)",

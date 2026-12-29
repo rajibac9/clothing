@@ -6,8 +6,8 @@
 import { feeText } from "@/lib/delivery.js";
 import styles from "./Details.module.css";
 
-/** @param {{ zones: import("@/worlds/schema.js").DeliveryZone[] | undefined }} props */
-export function DeliveryTable({ zones }) {
+/** @param {{ zones: import("@/worlds/schema.js").DeliveryZone[] | undefined, payFirst?: "delivery" | null }} props payFirst: the fee is paid by QR code when ordering (ADR 0038) */
+export function DeliveryTable({ zones, payFirst = null }) {
   if (!zones?.length) return null;
   return (
     <table className={styles.table}>
@@ -33,7 +33,7 @@ export function DeliveryTable({ zones }) {
             </th>
             <td>{feeText(z)}</td>
             <td>{z.eta}</td>
-            <td>{z.cod ? "Yes" : "No, pay first"}</td>
+            <td>{z.cod ? (payFirst ? "Yes, after paying the fee" : "Yes") : "No, pay first"}</td>
           </tr>
         ))}
       </tbody>

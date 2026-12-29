@@ -197,7 +197,8 @@ Try it: `npm run sandbox` (needs PostgreSQL's binaries and the backend's virtual
 
 ### 3.8 From a WhatsApp message to a sales order
 
-With the `storefront` driver orders are placed on the website (§4). An order that comes by WhatsApp is entered by staff. The message holds what the ERP's sales order form
+With the `storefront` driver orders are placed on the website (§4). An order that comes by WhatsApp is entered by staff, today on Sales → Chat Order
+([ADR 0039](../decisions/0039-orders-from-a-chat.md)). The message holds what the ERP's sales order form
 asks for ([ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)):
 
 | In the message | In the ERP (Sales → New order) | Field |
@@ -228,6 +229,10 @@ Built 2026-12-28 ([ADR 0033](../decisions/0033-orders-on-the-site-and-one-backen
   `/api/checkout/{quote,email,verify,place}`, which adds the key. An order is never sent again by itself.
 - **Paying:** `cod` where the area takes cash at the door, otherwise `advance`: ordered on the site, paid to the shop after its call, and no parcel is
   booked before the payment is recorded ([ADR 0035](../decisions/0035-buy-on-the-site-first.md)).
+- **Paying by QR:** where the shop has a Fonepay account and its owner switched it on, `fonepay` takes the place of `advance`, and `cod` may ask for the
+  delivery fee first. Each way in a quote says `payNow` and `payLater`; the order sends the first back as `expected_pay_now`. Such an order is `unpaid`
+  until its money arrives: `POST orders/<id>/pay/` gives a code to show, `GET` asks whether it was paid. The browser uses `/api/checkout/{pay,paid}`
+  ([ADR 0038](../decisions/0038-pay-by-qr-and-the-delivery-fee-first.md)).
 - **Refresh:** the backend queues a signed `POST /api/revalidate` with each change (§7); `python manage.py storefront_worker` sends it, sends the
   emails and gives back stock nobody confirmed. It must be running.
 - **Owner side** (staff login, `X-Tenant-ID`): `GET/PATCH /settings/website/`, `/online-orders/` with `accept/` and `decline/`; `/shops/` for platform admins.

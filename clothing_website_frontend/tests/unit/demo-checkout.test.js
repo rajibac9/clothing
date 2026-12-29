@@ -46,6 +46,28 @@ describe("buying in a demo shop", () => {
     expect(JSON.stringify(first)).not.toMatch(/Sita|981|Patan|a@b/);
   });
 
+  it("a shop that asks for the delivery fee first: the order counts once the code is paid", async () => {
+    vi.useFakeTimers();
+    const QR = "tana-bana.test";
+    const lines = [{ variant_id: "tb-v-001-s", quantity: 1 }];
+    const asked = await shop.quote(QR, { lines, branch: "SATDOBATO" });
+    const [cod, qr] = asked?.paymentMethods ?? [];
+    expect(cod).toMatchObject({ code: "cod", available: true, payNow: "150.00", payLater: asked?.subtotal });
+    expect(qr).toMatchObject({ code: "fonepay", available: true, payNow: asked?.total, payLater: "0.00" });
+    const body = await order({ lines, expected_total: asked?.total });
+    await expect(shop.place(QR, body)).rejects.toMatchObject({ code: "pay_now_changed" });
+    const id = String((await shop.place(QR, { ...body, expected_pay_now: "150.00" }))?.id);
+    expect(await shop.order(QR, id)).toMatchObject({ stage: "unpaid", payNow: "150.00", confirmBy: null, paidSoFar: "0.00" });
+    vi.advanceTimersByTime(60_000);
+    expect(await shop.payCheck(QR, id)).toMatchObject({ stage: "unpaid" }); // no code was shown yet
+    expect(await shop.payCode(QR, id)).toMatchObject({ amount: "150.00", size: expect.any(Number), path: expect.stringMatching(/^(M\d+ \d+h\d+v1h-\d+z)+$/) });
+    expect(await shop.payCode(HOST, id)).toBeNull();
+    vi.advanceTimersByTime(7_000);
+    expect(await shop.payCheck(QR, id)).toMatchObject({ stage: "received", payNow: null, paid: false, paidSoFar: "150.00", leftToPay: asked?.subtotal });
+    await expect(shop.payCode(QR, id)).rejects.toMatchObject({ code: "not_waiting" });
+    vi.useRealTimers();
+  });
+
   it("lists the courier's areas with what this shop charges there", async () => {
     const mine = await shop.areas(HOST);
     const fees = (/** @type {typeof mine} */ rows, /** @type {string} */ name) => new Set(rows?.find((d) => d.name === name)?.branches.map((b) => b.fee));

@@ -1,7 +1,8 @@
 /**
  * POST /api/checkout/place → OrderDTO. The same `key` sent twice is one order,
  * so a double tap or a retry after a lost answer is safe. `total` is what the
- * shopper saw: if it has changed, nothing is ordered.
+ * shopper saw, and `payNow` what they pay by QR first: if either has changed,
+ * nothing is ordered.
  */
 
 import { checkoutPost, linesOf } from "@/lib/checkout-request.js";
@@ -19,6 +20,7 @@ export const POST = (request) =>
       lines: linesOf(body),
       payment_method: body?.payment,
       expected_total: body?.total,
+      expected_pay_now: body?.payNow ?? "0.00",
       note: body?.note ?? "",
     });
   });

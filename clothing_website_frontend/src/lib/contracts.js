@@ -138,11 +138,12 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
 
 /**
  * What a bag costs, worked out by the server. `total` is null until an area is chosen.
+ * `payNow` is paid by QR before the order counts, `payLater` the rest (ADR 0038).
  * @typedef {{
  *   currency: string, lines: QuoteLine[], subtotal: string,
  *   delivery: { code: string, label: string, fee: string, eta: string, cod: boolean } | null,
  *   total: string | null, vatIncluded: string | null,
- *   paymentMethods: { code: "cod" | "advance" | "esewa", available: boolean, comingSoon: boolean }[],
+ *   paymentMethods: { code: "cod" | "fonepay" | "advance" | "esewa", available: boolean, comingSoon: boolean, payNow: string, payLater: string }[],
  *   canOrder: boolean,
  *   problem: "checkout_closed" | "check_lines" | "choose_area" | null
  * }} QuoteDTO
@@ -150,15 +151,19 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
 
 /**
  * An order on its own private page: never a phone number or an address.
+ * `unpaid` waits for `payNow` by QR until `holdUntil`, then goes away by itself.
  * @typedef {{
- *   id: string, number: string, stage: "received" | "accepted" | "sent" | "cancelled" | "expired",
- *   placedAt: string, confirmBy: string | null, currency: string,
+ *   id: string, number: string, stage: "unpaid" | "received" | "accepted" | "sent" | "cancelled" | "expired",
+ *   placedAt: string, confirmBy: string | null, holdUntil: string | null, currency: string,
  *   lines: { name: string, sku: string, quantity: number, price: string, total: string }[],
  *   subtotal: string, delivery: { label: string, fee: string, eta: string },
- *   vatIncluded: string | null, total: string, paymentMethod: "cod" | "advance" | "esewa", paid: boolean,
+ *   vatIncluded: string | null, total: string, paymentMethod: "cod" | "fonepay" | "advance" | "esewa", paid: boolean,
+ *   payNow: string | null, paidSoFar: string, leftToPay: string,
  *   tracking: { courier: string, url: string | null, state: "moving" | "delivered" | "returned" } | null
  * }} OrderDTO
  */
+
+/** A QR code to pay with: `path` is an SVG path on a square of `size`, a quiet edge included. @typedef {{ amount: string, expiresAt: string, size: number, path: string }} PayCode */
 
 /**
  * Buying on the site. The `storefront` driver has it, and the demo shops play it (`demoCode`: no email goes out). Refusals are thrown
@@ -170,6 +175,8 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  *   verifyCode(host: string, body: { email: string, code: string }): Promise<{ emailProof: string, expiresIn: number } | null>,
  *   place(host: string, body: Record<string, unknown>): Promise<OrderDTO | null>,
  *   order(host: string, id: string): Promise<OrderDTO | null>,
+ *   payCode(host: string, id: string): Promise<PayCode | null>,
+ *   payCheck(host: string, id: string): Promise<OrderDTO | null>,
  * }} Checkout
  */
 

@@ -7,6 +7,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getOrder, getWorld } from "@/lib/api-server.js";
+import { PayByQr } from "@/features/checkout/PayByQr.jsx";
+import { luminance } from "@/lib/contrast.js";
 import { formatNPR } from "@/lib/npr.js";
 import { waLink } from "@/lib/whatsapp.js";
 import bag from "../../bag/page.module.css";
@@ -18,17 +20,29 @@ export const metadata = { title: "Your order", robots: { index: false, follow: f
 
 /** Still to be paid before it is sent. @param {OrderDTO} o */
 const owes = (o) => o.paymentMethod === "advance" && !o.paid;
+/** Some money has arrived, and is still with the shop. @param {OrderDTO} o */
+const gave = (o) => Number(o.paidSoFar) > 0;
 
 /** @type {Record<OrderDTO["stage"], { title: string, says: (o: OrderDTO) => string }>} */
 const STAGES = {
+  unpaid: {
+    title: "One step left: pay by QR code",
+    says: (o) => `${o.paymentMethod === "cod" ? "Pay for the delivery now, and the rest when it arrives." : "Pay now, and nothing at the door."} Your pieces are kept for you${o.holdUntil ? ` until ${hour(o.holdUntil)}` : ""}.`,
+  },
   received: {
     title: "We have your order",
-    says: (o) => `The shop will call you to confirm it${owes(o) ? " and tell you how to pay" : ""}${o.confirmBy ? `, by ${when(o.confirmBy)}` : ""}. Your pieces are kept for you until then.`,
+    says: (o) => `${gave(o) ? `Your payment of ${formatNPR(o.paidSoFar)} has arrived. ` : ""}The shop will call you to confirm it${owes(o) ? " and tell you how to pay" : ""}${o.confirmBy ? `, by ${when(o.confirmBy)}` : ""}. Your pieces are kept for you until then.`,
   },
   accepted: { title: "Your order is confirmed", says: (o) => `${owes(o) ? "It is sent when your payment has arrived. Delivery then takes" : "The shop is getting it ready. Delivery takes"} ${o.delivery.eta || "a few days"}.` },
-  sent: { title: "Your order is on its way", says: (o) => (o.paymentMethod === "cod" ? `Please keep ${formatNPR(o.total)} ready for the rider.` : "It is already paid.") },
-  cancelled: { title: "This order was cancelled", says: (o) => `${o.paymentMethod === "advance" ? "If you had already paid, the shop returns it." : "Nothing was charged."} You are welcome to order again.` },
-  expired: { title: "This order was not confirmed in time", says: () => "So it was cancelled, and nothing was charged. You are welcome to order again." },
+  sent: { title: "Your order is on its way", says: (o) => (o.paymentMethod === "cod" && !o.paid ? `Please keep ${formatNPR(o.leftToPay)} ready for the rider.` : "It is already paid.") },
+  cancelled: {
+    title: "This order was cancelled",
+    says: (o) => `${gave(o) ? `The shop returns the ${formatNPR(o.paidSoFar)} you paid.` : o.paymentMethod === "cod" ? "You have nothing to pay." : "If you had already paid, the shop returns it."} You are welcome to order again.`,
+  },
+  expired: {
+    title: "This order ran out of time",
+    says: (o) => `It was not confirmed or paid in time, so it was cancelled. ${gave(o) ? `Your ${formatNPR(o.paidSoFar)} arrived after that, and the shop returns it.` : "You have nothing to pay."} You are welcome to order again.`,
+  },
 };
 /** Once a courier has it, the parcel knows more than the order. @type {Record<string, (typeof STAGES)["sent"]>} */
 const PARCEL = {
@@ -39,13 +53,16 @@ const STEPS = /** @type {const} */ ([["received", "Ordered"], ["accepted", "Conf
 
 /** @param {OrderDTO} o */
 function totalLabel(o) {
-  if (o.stage === "cancelled" || o.stage === "expired" || o.tracking?.state === "delivered") return "Total";
+  if (["unpaid", "cancelled", "expired"].includes(o.stage) || o.tracking?.state === "delivered") return "Total";
   if (o.paymentMethod === "cod" && !o.paid) return "Cash to pay on delivery";
   return owes(o) ? "To pay before it is sent" : "Total, paid";
 }
 
 /** @param {string} iso */
 const when = (iso) => new Intl.DateTimeFormat("en-GB", { weekday: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kathmandu" }).format(new Date(iso));
+
+/** @param {string} iso */
+const hour = (iso) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kathmandu" }).format(new Date(iso));
 
 /** @param {{ params: Promise<{ site: string, id: string }> }} props */
 export default function OrderPage({ params }) {
@@ -92,12 +109,19 @@ async function Order({ params }) {
   // only a courier ever tells us it arrived
   const steps = parcel ? [...STEPS, /** @type {const} */ (["delivered", "Delivered"])] : STEPS;
   const at = parcel?.state === "delivered" ? 3 : parcel?.state === "returned" ? -1 : STEPS.findIndex(([code]) => code === order.stage);
+  const split = gave(order) && !order.paid && at >= 0 && parcel?.state !== "delivered"; // part of it is paid, the rest is still to come
   const ask = waLink(world.contact.whatsapp, `Namaste ${world.brand.name}, about my order ${order.number}:`);
   return (
     <>
       <p className="mono">{order.number}</p>
-      <h1 className={bag.title}>{stage.title}</h1>
-      <p className={styles.lede}>{stage.says(order)}</p>
+      {/* read out when a payment changes it */}
+      <div role="status" className={styles.stage}>
+        <h1 className={bag.title}>{stage.title}</h1>
+        <p className={styles.lede}>{stage.says(order)}</p>
+      </div>
+      {order.stage === "unpaid" ? (
+        <PayByQr order={order.id} number={order.number} turned={luminance(world.tokens.ink) > luminance(world.tokens.ground)} demo={world.demo === true} />
+      ) : null}
       {world.demo ? <p>This is a demo shop: nothing was really ordered, and nobody will call.</p> : null}
       {at >= 0 ? (
         <ol className={styles.steps} aria-label="Where it is">
@@ -128,9 +152,21 @@ async function Order({ params }) {
           <span>Delivery, {order.delivery.label}</span>
           <span>{formatNPR(order.delivery.fee)}</span>
         </li>
+        {split ? (
+          <>
+            <li>
+              <span>Total</span>
+              <span>{formatNPR(order.total)}</span>
+            </li>
+            <li>
+              <span>Already paid</span>
+              <span>{formatNPR(order.paidSoFar)}</span>
+            </li>
+          </>
+        ) : null}
         <li className={styles.total}>
           <span>{totalLabel(order)}</span>
-          <span>{formatNPR(order.total)}</span>
+          <span>{formatNPR(split ? order.leftToPay : order.total)}</span>
         </li>
       </ul>
       {ask ? (

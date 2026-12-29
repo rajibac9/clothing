@@ -15,6 +15,15 @@ import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
+/** A page in the admin app's menu. Its group may be closed. */
+async function openMenu(page, group, name) {
+  const menu = page.getByRole("navigation");
+  // A count may follow the name: "Website Orders 1 waiting for a call".
+  const head = menu.getByRole("button", { name: new RegExp(`^${group}`) });
+  if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
+  await menu.getByRole("link", { name: new RegExp(`^${name}( \\d|$)`) }).click();
+}
+
 const DIR = resolve(import.meta.dirname, "../../.sandbox");
 const ADMIN = resolve(import.meta.dirname, "../../../clothing/clothing_admin_frontend");
 const APP = "http://localhost:5174";
@@ -182,13 +191,24 @@ try {
     await restock();
     await shopper.context().close();
     await dialog.getByRole("link", { name: "Open the sales order" }).click();
-    await page.getByRole("button", { name: "Delivery", exact: true }).or(page.getByRole("tab", { name: "Delivery", exact: true })).click();
+    await page.getByRole("tab", { name: "Delivery", exact: true }).click();
     const same = main.getByRole("region", { name: "Parcel" });
     await same.getByText("Delivered", { exact: true }).waitFor();
     check("the sales order shows the same parcel, and its stock has gone out", (await same.innerText()).includes(number) && (await main.innerText()).includes("Fulfilled"));
     await shot("sales-order");
 
     await start();
+    await courier({ answer: "lost" });
+    await book.click();
+    await parcel.getByText("Needs a check").waitFor();
+    await courier({});
+    await parcel.getByRole("button", { name: "Look for it there" }).click();
+    await parcel.getByText("Booked", { exact: true }).waitFor();
+    check("a parcel whose answer was lost is found there by our reference", /PND-\d+/.test(await parcel.innerText()));
+    await parcel.getByRole("button", { name: "Cancel the parcel" }).click();
+    await parcel.getByRole("button", { name: "Yes, cancel the parcel" }).click();
+    check("cancelling it cancels it with the courier, and it can be sent again", await until(async () => book.isEnabled()));
+
     await courier({ answer: "silence" });
     await book.click();
     await parcel.getByText("Needs a check").waitFor();
@@ -202,8 +222,8 @@ try {
     await book.click();
     await parcel.getByText("Booked", { exact: true }).waitFor();
     check("after looking, it can be sent again", true);
-    await parcel.getByRole("button", { name: "Cancelled with them" }).click();
-    await parcel.getByRole("button", { name: "Yes, Pick & Drop cancelled it" }).click();
+    await parcel.getByRole("button", { name: "Cancel the parcel" }).click();
+    await parcel.getByRole("button", { name: "Yes, cancel the parcel" }).click();
     await until(async () => dialog.getByRole("button", { name: "Cancel order" }).isEnabled());
     await dialog.getByRole("button", { name: "Cancel order" }).click();
     await page.getByRole("button", { name: "Cancel the order" }).click();
@@ -214,7 +234,7 @@ try {
     check("paid before delivery: it can't be sent until the payment is recorded", (await book.count()) === 0 && (await dialog.innerText()).includes("To be paid before you send it"));
     await shot("advance");
     await dialog.getByRole("link", { name: "Open the sales order" }).click();
-    await page.getByRole("button", { name: /Bills & Receipts/ }).or(page.getByRole("tab", { name: /Bills & Receipts/ })).first().waitFor();
+    await page.getByRole("tab", { name: /Bills & Receipts/ }).waitFor();
     await page.getByRole("button", { name: "Record Payment" }).click();
     await page.waitForURL("**/app/payments/*");
     await page.getByRole("button", { name: "Record Payment" }).click();
@@ -224,7 +244,7 @@ try {
     await page.goto(`${APP}/app/ecommerce/orders`);
     await page.getByPlaceholder(/Name, phone/).fill(prepaid);
     // the list opens on the orders waiting for a call: this one waits to be sent
-    await page.getByRole("tab", { name: /send/i }).or(page.getByRole("button", { name: /to send/i })).first().click();
+    await page.getByRole("tab", { name: /^To send/ }).click();
     await page.getByPlaceholder(/Name, phone/).fill(prepaid);
     const paidRow = page.getByRole("row").filter({ hasText: "Sita Example" });
     await until(async () => (await paidRow.count()) === 1);
@@ -257,7 +277,7 @@ try {
   await login("owner@kalo-dhaago.test");
   check("an owner is not shown other shops", (await page.getByRole("link", { name: "All Shops" }).count()) === 0);
 
-  await page.getByRole("link", { name: "Orders", exact: true }).last().click();
+  await openMenu(page, "Sell", "Website Orders");
   await page.waitForURL("**/ecommerce/orders");
   await page.getByPlaceholder(/Name, phone/).fill(email);
   const row = page.getByRole("row").filter({ hasText: "Sita Example" });
@@ -314,7 +334,7 @@ try {
   await page.goto(`${APP}/app/products`);
   await page.getByPlaceholder(/Search by style/).fill("Rani");
   await page.getByRole("row").filter({ hasText: "Rani" }).first().click();
-  await page.getByRole("button", { name: "Website", exact: true }).or(page.getByRole("tab", { name: "Website", exact: true })).click();
+  await page.getByRole("tab", { name: "Website", exact: true }).click();
   const shown = page.getByRole("switch", { name: "Show on the website" });
   check("the product says it is on the website", (await shown.getAttribute("aria-checked")) === "true");
   await shot("product");
@@ -353,12 +373,17 @@ try {
     const button = shop(name).getByRole("button");
     await button.waitFor();
     if ((await button.innerText()) === "Open") await button.click();
-    await page.getByRole("link", { name: "Website", exact: true }).click();
+    await openMenu(page, "Online Store", "Website");
     await page.getByRole("heading", { name: "Look" }).waitFor();
   };
   await open("Kalo Dhaago");
   const number = await page.getByLabel("WhatsApp number").inputValue();
-  await page.getByRole("link", { name: "Couriers", exact: true }).click();
+  await openMenu(page, "Delivery", "Couriers");
+  const collects = page.getByLabel("Where the rider collects").first();
+  await until(async () => (await collects.locator("option").count()) > 2);
+  check("and picks this shop's pickup address from the courier's own list", (await collects.locator("option").allInnerTexts()).includes("Jhamsikhel") && (await collects.inputValue()) === "Kalo Dhaago, Jhamsikhel Road");
+  await shot("couriers-platform");
+  await accessible("the platform admin's couriers page");
   await page.getByRole("switch").last().click();
   const from = page.getByLabel(/branch your parcels start from/);
   await from.fill((await from.inputValue()) === "TINKUNE" ? "pokhara" : "tinkune");
@@ -375,7 +400,7 @@ try {
   await page.getByRole("heading", { name: "Look" }).waitFor();
   check("a reload stays in the shop that was open", (await page.getByLabel("WhatsApp number").inputValue()) === "");
 
-  await page.getByRole("link", { name: "Stores", exact: true }).click();
+  await openMenu(page, "Online Store", "Stores");
   await page.getByRole("button", { name: "Connect Store" }).click();
   await page.getByLabel("Store Name").fill("Empty Shop");
   await page.getByLabel("Domain").fill("https://www.empty-shop.test/home");

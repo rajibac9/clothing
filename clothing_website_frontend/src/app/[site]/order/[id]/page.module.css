@@ -1,3 +1,8 @@
+.stage {
+  display: grid;
+  gap: inherit;
+}
+
 .lede {
   max-width: 38ch;
   font-size: var(--fs-lede);

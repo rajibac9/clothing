@@ -112,7 +112,7 @@ export function PieceDetails({ piece, world }) {
             Delivery
           </h2>
           <div className={styles.scroll}>
-            <DeliveryTable zones={world.delivery.zones} />
+            <DeliveryTable zones={world.delivery.zones} payFirst={world.commerce.payFirst} />
           </div>
         </section>
       ) : null}

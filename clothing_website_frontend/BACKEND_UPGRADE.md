@@ -9,6 +9,8 @@ backend does not do today. Garment photos (front, back, close-ups) have their ow
 > **Partly:** 1.9 (the shopper's order page is there; invoice PDF and return requests are not) and 2.2 (still JSON only: shop-front photo, secrets,
 > size chart, swatch colour, light side).
 > **Couriers** ([ADR 0034](decisions/0034-parcels-by-courier.md)): built; waiting for Pick & Drop to link the key to a vendor account, and for a Nepal Can Move token.
+> **Money** (ADRs [0037](decisions/0037-the-riders-cash.md), [0038](decisions/0038-pay-by-qr-and-the-delivery-fee-first.md), [0039](decisions/0039-orders-from-a-chat.md)): built. The couriers' cash
+> matched to orders, Fonepay QR and the delivery fee first (1.8; waiting for a merchant account and its document), chat orders, a source on every order.
 > **Still to do, in order:** cloud photo storage (0.4, 2.3), a real server with email,
 > eSewa (1.8), SMS codes. **Not now:** P3, a database per shop. The text below is the original request, kept for its reasons.
  The frontend keeps building against

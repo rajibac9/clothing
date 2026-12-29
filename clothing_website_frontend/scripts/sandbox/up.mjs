@@ -95,6 +95,7 @@ const env = {
   DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1",
   DJANGO_LOG_LEVEL: "WARNING",
   STOREFRONT_REVALIDATE_SECRET: secrets.webhook,
+  SANDBOX_TENANT: "",
   POSTGRES_DB: "sandbox",
   POSTGRES_USER: "sandbox",
   POSTGRES_PASSWORD: "sandbox",
@@ -141,11 +142,16 @@ if (fresh) {
   console.log(`▸ ${seeded.products} products`);
 }
 
+// the shop whose QR payments go to the Fonepay on this computer: see sandbox_settings.py
+env.SANDBOX_TENANT = /^ERP_TENANT_ID=(.+)$/m.exec(readFileSync(join(DIR, "erp.env"), "utf8"))?.[1] ?? "";
+if (!fresh) manage("migrate", "--no-input", "-v", "0"); // the backend may have grown since
+
 const server = spawn(PYTHON, [join(BACKEND, "manage.py"), "runserver", "--noreload", `127.0.0.1:${API_PORT}`], { cwd: DIR, env, stdio: "inherit" });
 const worker = spawn(PYTHON, [join(BACKEND, "manage.py"), "storefront_worker"], { cwd: DIR, env, stdio: "inherit" });
 // a courier that never sends a rider: see sandbox_settings.py
 const courier = spawn(PYTHON, [join(BACKEND, "apps/shipping/tests/fake_courier.py"), "8045"], { cwd: DIR, env, stdio: "inherit" });
-const helpers = [worker, courier];
+const bank = spawn(PYTHON, [join(BACKEND, "apps/payments/tests/fake_fonepay.py"), "8046"], { cwd: DIR, env, stdio: "inherit" });
+const helpers = [worker, courier, bank];
 server.on("exit", (code) => { helpers.forEach((h) => h.kill()); stop(code ?? 0); });
 for (const s of /** @type {const} */ (["SIGINT", "SIGTERM"])) process.on(s, () => { helpers.forEach((h) => h.kill()); server.kill(); stop(0); });
 console.log(`✓ backend sandbox on http://127.0.0.1:${API_PORT} (settings for the site: .sandbox/storefront.env)`);

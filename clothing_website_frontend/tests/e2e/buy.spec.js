@@ -168,3 +168,48 @@ test("the buttons fit: Buy now leads, WhatsApp stays in reach and is big enough 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+// tana-bana (:3131) asks for the delivery fee by QR code first; its codes pay themselves
+for (const all of [false, true]) {
+  test(all ? "paying it all by QR code: nothing is left for the door" : "cash on delivery with the fee first: a code to pay, then an order like any other", async ({ page }, info) => {
+    test.skip(info.project.name === "phone-nojs", "needs JS");
+    await maps(page);
+    await page.goto("http://localhost:3131/piece/dhaka-kurta-set");
+    await page.locator("main form label:has(input[type='radio'][data-size]:enabled)").first().click();
+    await page.getByRole("button", { name: "Buy now" }).first().click();
+    await page.getByLabel("Find your area").fill("satdobat");
+    await page.getByRole("option", { name: /^Satdobato/ }).first().click();
+    const cash = page.getByRole("radio", { name: /Cash on delivery/ });
+    await expect(cash).toBeChecked();
+    await expect(cash.locator("..")).toContainText("NPR 150 now for the delivery, by QR code.");
+    await expect(total(page)).toContainText("Cash for the rider");
+    if (all) await page.getByRole("radio", { name: /Pay now by QR code/ }).check();
+    await expect(total(page).getByText("Cash for the rider")).toHaveCount(all ? 0 : 1);
+    await fill(page);
+    await page.getByRole("button", { name: /^Place the order · NPR [\d,]+, then pay$/ }).click();
+
+    await expect(page.getByRole("heading", { name: "One step left: pay by QR code" })).toBeVisible();
+    const code = page.getByRole("img", { name: /^QR code to pay NPR/ });
+    await expect(code).toBeVisible();
+    if (!all) await expect(code).toHaveAccessibleName("QR code to pay NPR 150");
+    // a scanner needs dark on light, and an unbroken quiet edge
+    const [ink, ground] = await code.evaluate((svg) => {
+      const light = (/** @type {string} */ c) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).reduce((sum, n) => sum + Number(n), 0);
+      return [light(getComputedStyle(svg).color), light(getComputedStyle(/** @type {HTMLElement} */ (svg.parentElement)).backgroundColor)];
+    });
+    expect(ink).toBeLessThan(150);
+    expect(ground).toBeGreaterThan(600);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    const saved = page.waitForEvent("download");
+    if (info.project.name === "desktop") {
+      await page.getByRole("button", { name: "Save the code as a picture" }).click();
+      expect((await saved).suggestedFilename()).toMatch(/^DEMO-\d+\.png$/);
+    } else saved.catch(() => {});
+
+    await expect(page.getByRole("heading", { name: "We have your order" })).toBeVisible({ timeout: 20_000 });
+    const main = page.locator("main:visible");
+    await expect(main).toContainText(/Your payment of NPR [\d,]+ has arrived\./);
+    await expect(main).toContainText(all ? "Total, paid" : "Cash to pay on delivery");
+    if (!all) await expect(main).toContainText("Already paid");
+  });
+}

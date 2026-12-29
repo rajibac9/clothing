@@ -50,7 +50,7 @@ export default async function VisitPage({ params }) {
           <h2 id="delivery" className={styles.sub}>
             Or we bring it to you
           </h2>
-          <DeliveryTable zones={world.delivery.zones} />
+          <DeliveryTable zones={world.delivery.zones} payFirst={world.commerce.payFirst} />
         </section>
       ) : null}
       <JsonLd data={shopLd(world)} />
