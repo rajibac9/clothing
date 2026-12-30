@@ -18,7 +18,7 @@ import { knownHosts } from "./lib/sites.js";
 
 /** First path segments that exist under src/app/[site]. */
 export const ROOMS = new Set([
-  "", "atelier", "bag", "checkout", "collection", "credits", "gallery", "icon.svg", "order", "piece", "rack", "robots.txt", "sitemap.xml", "studio", "visit",
+  "", "atelier", "bag", "checkout", "collection", "credits", "delivery", "gallery", "icon.svg", "order", "piece", "rack", "robots.txt", "shop", "sitemap.xml", "studio", "visit",
 ]);
 
 /**

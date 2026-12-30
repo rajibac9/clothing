@@ -8,6 +8,8 @@ import Link from "next/link";
 import { getWorld } from "@/lib/api-server.js";
 import { sellsOnSite } from "@/lib/delivery.js";
 import { CheckoutView } from "@/features/checkout/CheckoutView.jsx";
+import { rackDepartments } from "@/lib/rack-data.js";
+import { KindsRail } from "@/sections/rack/KindsRail.jsx";
 import styles from "../bag/page.module.css";
 
 /**
@@ -23,14 +25,16 @@ export const metadata = { title: "Checkout", robots: { index: false }, alternate
 
 /** @param {{ params: Promise<{ site: string }> }} props */
 export default async function CheckoutPage({ params }) {
-  const world = await getWorld((await params).site);
+  const { site } = await params;
+  const world = await getWorld(site);
   if (!world) return null;
+  const kinds = world.story === "c-rack" ? await rackDepartments(site) : [];
 
   return (
     <main id="main" className={`frame ${styles.bag}`}>
       <h1 className={styles.title}>Checkout</h1>
       {sellsOnSite(world) ? (
-        <CheckoutView brand={world.brand.name} whatsapp={world.contact.whatsapp} vat={world.commerce.vat !== false} map={MAP} />
+        <CheckoutView brand={world.brand.name} whatsapp={world.contact.whatsapp} vat={world.commerce.vat !== false} map={MAP} empty={kinds.length ? <KindsRail kinds={kinds} /> : null} />
       ) : (
         <p>
           This shop takes its orders by message. <Link href="/bag">Open the bag</Link> and send it from there.

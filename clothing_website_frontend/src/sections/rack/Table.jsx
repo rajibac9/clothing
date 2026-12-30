@@ -70,7 +70,7 @@ function Thing({ piece, front, eager }) {
  *           host: string, side?: "left" | "right", first?: boolean }} props as Rail
  */
 export function Table({ department, world, host, side = "left", first = false }) {
-  const { id, name, pieces, unhung } = department;
+  const { id, name, pieces } = department;
   const seats = seatsFor(pieces.length);
   return (
     <section
@@ -120,7 +120,7 @@ export function Table({ department, world, host, side = "left", first = false })
         })}
       </ol>
 
-      <Stepping name={name} pieces={pieces} unhung={unhung} on="on the table" />
+      <Stepping kind={department} on="on the table" />
       <RackEngine stage="table" />
     </section>
   );

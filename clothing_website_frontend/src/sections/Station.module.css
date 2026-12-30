@@ -206,6 +206,12 @@
   cursor: pointer;
 }
 
+.tools > [data-sides] {
+  padding-inline: 0.55rem;
+  border: 1px solid var(--hairline-strong);
+  background: var(--ground);
+}
+
 .station[data-hung] .railed {
   cursor: zoom-in;
 }

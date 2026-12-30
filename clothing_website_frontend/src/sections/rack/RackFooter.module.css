@@ -123,14 +123,6 @@
   min-height: var(--tap);
 }
 
-.links a {
-  text-decoration: none;
-}
-
-.links a:hover {
-  text-decoration: underline;
-}
-
 /* ---------- the name, standing on the end of the page ---------- */
 
 .wordmark {
@@ -156,9 +148,15 @@
   font-size: var(--fs-small);
 }
 
-.last [lang="ne"] {
-  font-size: 1.1rem;
-  font-weight: 600;
+.owner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mark {
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 .last a {

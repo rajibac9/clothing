@@ -3,11 +3,11 @@
   "host": "closet-nepal.test",
   "tokens": {
     "ground": "#e2e3de",
-    "ink": "#161d1a",
-    "stone": "#1f4d3d",
+    "ink": "#17191a",
+    "stone": "#26292b",
     "earth": "#c8452b"
   },
-  "baked": "2026-12-27",
+  "baked": "2026-12-30",
   "variants": {
     "phone": {
       "w": 900,
@@ -30,8 +30,8 @@
           "h": 0.36
         },
         "bytes": {
-          "avif": 14719,
-          "webp": 21456
+          "avif": 14433,
+          "webp": 22000
         }
       },
       "desk": {
@@ -44,8 +44,8 @@
           "h": 0.36
         },
         "bytes": {
-          "avif": 29538,
-          "webp": 44832
+          "avif": 29479,
+          "webp": 45886
         }
       }
     },
@@ -60,8 +60,8 @@
           "h": 0.36
         },
         "bytes": {
-          "avif": 14477,
-          "webp": 21308
+          "avif": 14615,
+          "webp": 21974
         }
       },
       "desk": {
@@ -74,15 +74,15 @@
           "h": 0.36
         },
         "bytes": {
-          "avif": 30338,
-          "webp": 47374
+          "avif": 30485,
+          "webp": 48662
         }
       }
     }
   },
   "bays": [
     {
-      "slug": "satin-bomber",
+      "slug": "leather-biker-jacket",
       "still": "0.800"
     },
     {
@@ -98,7 +98,7 @@
       "still": "0.800"
     },
     {
-      "slug": "trucker-denim-jacket",
+      "slug": "satin-bomber",
       "still": "0.800"
     },
     {

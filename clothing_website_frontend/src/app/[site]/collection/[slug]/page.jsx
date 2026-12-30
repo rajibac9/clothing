@@ -53,7 +53,8 @@ export default async function CollectionPage({ params }) {
 
   const pieces = (await Promise.all(col.pieces.map((p) => getPiece(site, p.slug)))).filter((p) => p !== null);
   const prices = pieces.map((p) => p.price).sort((a, b) => (toPaisa(a) < toPaisa(b) ? -1 : toPaisa(a) > toPaisa(b) ? 1 : 0));
-  const total = String(pieces.length).padStart(2, "0");
+  const shown = pieces.filter((p) => p.cutout || p.images.length); // a whole screen is for a photo; the list has them all
+  const total = String(shown.length).padStart(2, "0");
   const range = prices.length
     ? prices[0] === prices[prices.length - 1]
       ? formatNPR(prices[0])
@@ -77,7 +78,7 @@ export default async function CollectionPage({ params }) {
         {col.description ? <p className={styles.desc}>{col.description}</p> : null}
       </header>
 
-      {pieces.map((piece, i) => (
+      {shown.map((piece, i) => (
         <Station
           key={piece.slug}
           piece={piece}
@@ -92,12 +93,12 @@ export default async function CollectionPage({ params }) {
 
       <section className={`frame ${styles.end}`} aria-labelledby="whole-rail">
         <h2 id="whole-rail" className={styles.endTitle}>
-          {pieces.length > 0 ? "That’s the whole rail." : "Nothing on this rail yet."}
+          {pieces.length > 0 ? "Everything in this collection" : "Nothing here yet."}
         </h2>
         {pieces.length > 0 ? <IndexList pieces={pieces} /> : null}
         <p>
-          <Link href="/" className={styles.back}>
-            {pieces.length > 0 ? "Back to the door →" : "See what’s in the shop →"}
+          <Link href={world.story === "c-rack" ? "/shop" : "/"} className={styles.back}>
+            See everything in the shop
           </Link>
         </p>
       </section>

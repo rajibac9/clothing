@@ -15,6 +15,7 @@ import { widthOf } from "@/lib/letters.js";
 import { sized } from "@/ui/img.js";
 import { Price } from "@/ui/Price.jsx";
 import { Arrow, two } from "./Rail.jsx";
+import { kindHref } from "./departments.js";
 import styles from "./Closet.module.css";
 
 /** @typedef {import("@/lib/rack-data.js").StockedDepartment} Kind */
@@ -69,7 +70,7 @@ function Standing({ kind, y, z, size, apart, most }) {
   const pieces = kind.pieces.filter((p) => p.cutout).slice(0, most);
   const at = row(pieces.length, apart);
   return (
-    <Link href={`/#${kind.id}`} className={styles.stands} aria-label={`${kind.name}: see them all`} prefetch={false} draggable={false}>
+    <Link href={kindHref(kind)} data-rail={kind.id} className={styles.stands} aria-label={`${kind.name}: see them all`} prefetch={false} draggable={false}>
       {pieces.map((p, i) => {
         const cut = /** @type {import("@/lib/contracts.js").Cutout} */ (p.cutout);
         const turn = [9, -6, 7][i % 3];
@@ -178,11 +179,8 @@ export function Closet({ world, departments }) {
           )}
         </p>
         <p className={styles.ways}>
-          <a href="#rails" className={styles.go}>
+          <Link href="/shop" data-rail="rails" className={styles.go}>
             Shop the closet
-          </a>
-          <Link href="/visit" className={styles.visit}>
-            Visit the shop
           </Link>
         </p>
       </div>

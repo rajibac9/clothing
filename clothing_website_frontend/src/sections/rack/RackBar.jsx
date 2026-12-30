@@ -1,19 +1,22 @@
 /**
  * The bar of a Rack store, on every page (ADR 0041): what a shopper wants to know
- * first (cash on delivery, returns, is it open) on one painted line, then the name,
+ * first (cash on delivery, how soon, is it open) on one painted line, then the name,
  * the way to the clothes, and the bag.
  *
  * Shop opens the closet's kinds, hung on a bar (a native popover, so it works
  * without JavaScript; ADR 0027), and its own two doors open with it. The bar stays in
- * reach on inner pages; on the home the kinds take over (ADR 0026). Over the closet the name
- * is already on the wall in letters as tall as a door, so the bar says it in Nepali.
+ * reach on inner pages; on the home the kinds take over (ADR 0026). The logo is the shop's
+ * mark and its name; a kind goes to its rail on the home and to its own page elsewhere (ADR 0043).
  */
 
 import Link from "next/link";
 import { Suspense } from "react";
 import { BagCount } from "@/features/bag/BagCount.jsx";
 import { waLink } from "@/lib/whatsapp.js";
+import { Mark } from "@/ui/Mark.jsx";
+import { WhatsAppLogo } from "@/ui/WhatsAppLogo.jsx";
 import { BarState } from "../BarState.jsx";
+import { kindHref } from "./departments.js";
 import { KindsRail } from "./KindsRail.jsx";
 import styles from "./RackBar.module.css";
 
@@ -45,9 +48,7 @@ export function RackBar({ world, departments }) {
       <aside className={styles.facts} aria-label="Good to know">
         <ul>
           {cash.length ? <li>Cash on delivery{cash.length < zones.length ? ` in ${cash[0].label}` : ""}</li> : null}
-          <li>
-            Returns within {world.policy.returnDays} days
-          </li>
+          {zones[0]?.eta ? <li>At your door in {zones[0].eta}</li> : null}
           <li className={styles.now}>
             <span data-when="open">
               Shop open until <span className="clock-until" />
@@ -62,16 +63,9 @@ export function RackBar({ world, departments }) {
       </aside>
 
       <header className={styles.bar} data-bar>
-        <Link href="/" className={styles.mark}>
-          <span data-latin>{world.brand.name}</span>
-          {world.brand.nameNe ? (
-            <>
-              {" "}
-              <span data-script lang="ne">
-                {world.brand.nameNe}
-              </span>
-            </>
-          ) : null}
+        <Link href="/" className={styles.logo}>
+          <Mark path={world.brand.mark} className={styles.mark} />
+          <span>{world.brand.name}</span>
         </Link>
 
         <nav aria-label="Shop" className={styles.nav}>
@@ -80,19 +74,17 @@ export function RackBar({ world, departments }) {
             Shop
           </button>
           {/* a browser without popovers */}
-          <Link href="/#rails" className={`${styles.link} ${styles.plain}`}>
+          <Link href="/shop" className={`${styles.link} ${styles.plain}`}>
             Shop
           </Link>
           {departments.slice(0, NAMED).map((d) => (
-            <Link key={d.id} href={`/#${d.id}`} className={`${styles.link} ${styles.kind}`} prefetch={false}>
+            <Link key={d.id} href={kindHref(d)} data-rail={d.id} className={`${styles.link} ${styles.kind}`} prefetch={false}>
               {d.name}
             </Link>
           ))}
-          <Link href="/visit" className={`${styles.link} ${styles.visit}`}>
-            Visit
-          </Link>
           {wa ? (
             <a href={wa} rel="noopener" className={`${styles.link} ${styles.ask}`}>
+              <WhatsAppLogo />
               Ask on WhatsApp
             </a>
           ) : null}
@@ -101,6 +93,11 @@ export function RackBar({ world, departments }) {
 
         <nav id="shop-menu" popover="auto" className={styles.menu} aria-label="Shop by kind">
           <KindsRail kinds={departments} />
+          <p className={styles.every}>
+            <Link href="/shop" prefetch={false}>
+              See everything
+            </Link>
+          </p>
         </nav>
         <Suspense fallback={null}>
           <BarState />

@@ -8,6 +8,7 @@ import { sized } from "@/ui/img.js";
 import { sellsOnSite } from "./delivery.js";
 import { formatNPR } from "./npr.js";
 import { toPaisa } from "./money.js";
+import { kindHref } from "@/sections/rack/departments.js";
 
 /** @typedef {import("@/worlds/schema.js").World} World */
 /** @typedef {import("./contracts.js").PieceDTO} PieceDTO */
@@ -43,9 +44,9 @@ function cash(world) {
 /** The cheapest of some pieces. @param {{ price: string }[]} pieces */
 const lowest = (pieces) => pieces.reduce((/** @type {string | null} */ low, p) => (low === null || toPaisa(p.price) < toPaisa(low) ? p.price : low), null);
 
-/** @param {{ image?: import("./contracts.js").Img | null, cutout?: import("./contracts.js").Cutout | null, name: string } | null | undefined} piece @returns {Photo | null} */
+/** @param {{ image?: import("./contracts.js").Img | null, images?: import("./contracts.js").Img[], cutout?: import("./contracts.js").Cutout | null, name: string } | null | undefined} piece @returns {Photo | null} */
 export function photoOf(piece) {
-  const img = piece?.image ?? piece?.cutout;
+  const img = piece?.image ?? piece?.images?.[0] ?? piece?.cutout;
   return img && piece ? { url: sized(img.url, 1200), alt: img.alt || piece.name } : null;
 }
 
@@ -122,5 +123,35 @@ export function visitMeta(world) {
     title: `Visit the shop in ${list([...new Set(world.locations.map((l) => l.city))])}`,
     description: describe([`${world.brand.name}, ${shop.street}, ${shop.city}.`, "Opening hours, phone and the way there.", world.delivery?.zones.length ? "Delivery fees and times." : null, cash(world)]),
     path: "/visit",
+  });
+}
+
+/** @param {World} world @param {{ name: string, pieces: PieceDTO[] }[]} kinds @param {Photo | null} image */
+export function shopMeta(world, kinds, image) {
+  return pageMeta(world, {
+    title: "Shop",
+    description: describe([`${list(kinds.slice(0, 5).map((k, i) => (i ? k.name.toLowerCase() : k.name)))} from ${world.brand.name}, ${world.locations[0].city}.`, cash(world)]),
+    path: "/shop",
+    image,
+  });
+}
+
+/** @param {World} world @param {import("./rack-data.js").Kind} kind @param {Photo | null} image */
+export function kindMeta(world, kind, image) {
+  const n = kind.pieces.length;
+  return pageMeta(world, {
+    title: kind.name,
+    description: describe([`${n} ${n === 1 ? "piece" : "pieces"} from ${formatNPR(/** @type {string} */ (lowest(kind.pieces)))} at ${world.brand.name}, ${world.locations[0].city}.`, cash(world)]),
+    path: kindHref(kind),
+    image,
+  });
+}
+
+/** @param {World} world */
+export function deliveryMeta(world) {
+  return pageMeta(world, {
+    title: "Delivery and returns",
+    description: describe([...(world.delivery?.zones ?? []).map((z) => `${z.label}: ${z.eta}.`), cash(world), `Returns within ${world.policy.returnDays} days.`]),
+    path: "/delivery",
   });
 }

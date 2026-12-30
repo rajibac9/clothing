@@ -1,6 +1,6 @@
 # 0041: The Rack's home opens with a closet, and the shop's name stands at both ends
 
-- Status: Accepted. Amends [0026](0026-you-move-the-clothes-answer.md) (one thing now moves once on arrival, and the home has a three.js scene) and [0027](0027-bar-bag-visit-and-orders-the-erp-can-take.md) (the bar).
+- Status: Accepted (the bar, its bag and the footer's links: [0043](0043-a-logo-and-an-address-for-everything.md)); since [0042](0042-people-in-the-clothes-open-the-home.md) the closet opens the home only of a shop without photos of people in its clothes. The bar and footer stand. Amends [0026](0026-you-move-the-clothes-answer.md) (one thing now moves once on arrival, and the home has a three.js scene) and [0027](0027-bar-bag-visit-and-orders-the-erp-can-take.md) (the bar).
 - Date: 2026-12-29
 - Deciders: founder ("navbar footer and hero section ... catches eye of the customer and the hero section should be of 3d", "a nepal retail shop name closet nepal"), engineering
 

@@ -135,8 +135,11 @@ describe("what owners really enter", () => {
 
   it("a back without a front is not a cut-out, and no back is null", () => {
     const media = validatePieceMeta({}).meta.media;
-    expect(mapImages([row("/media/b.webp", "cutout-back: Tee", 0)], MEDIA, "Tee", media)).toEqual({ images: [], details: [], cutout: null });
+    expect(mapImages([row("/media/b.webp", "cutout-back: Tee", 0)], MEDIA, "Tee", media)).toEqual({ images: [], details: [], cutout: null, worn: null });
     expect(mapImages([row("/media/c.webp", "cutout: Tee", 0)], MEDIA, "Tee", media).cutout?.back).toBeNull();
+    // somebody wearing it is an ordinary photo too, and the first one stands in the line (ADR 0042)
+    const { images: photos, worn } = mapImages([row("/media/w.webp", "worn: Tee, on Asha", 0), row("/media/v.webp", "worn: Tee", 1)], MEDIA, "Tee", media);
+    expect([worn?.url, worn?.alt, photos.length]).toEqual(["/media/w.webp", "Tee, on Asha", 2]);
   });
 
   it("a photo that says its own role needs no caption; an unknown role changes nothing", () => {

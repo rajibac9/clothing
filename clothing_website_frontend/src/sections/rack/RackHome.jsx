@@ -8,6 +8,7 @@
 import { DeliveryTable } from "@/sections/DeliveryTable.jsx";
 import { VisitCard } from "@/sections/VisitCard.jsx";
 import { Closet, closetPieces } from "./Closet.jsx";
+import { Looks } from "./Looks.jsx";
 import { KindsNav } from "./KindsNav.jsx";
 import { Orbit } from "./Orbit.jsx";
 import { Rail } from "./Rail.jsx";
@@ -16,14 +17,18 @@ import styles from "./RackHome.module.css";
 
 /**
  * @param {{ world: import("@/worlds/schema.js").World, host: string,
- *           departments: import("@/lib/rack-data.js").StockedDepartment[] }} props
+ *           departments: import("@/lib/rack-data.js").StockedDepartment[], looks: import("@/lib/contracts.js").PieceDTO[] }} props
+ *   looks = people photographed in the clothes: with enough of them the home opens on them (ADR 0042), else on the closet (ADR 0041)
  */
-export function RackHome({ world, host, departments }) {
-  const opens = closetPieces(departments).length > 0;
+export function RackHome({ world, host, departments, looks }) {
+  const closet = !looks.length && closetPieces(departments).length > 0;
+  const opens = looks.length > 0 || closet;
   return (
     <>
-      {opens ? <Closet world={world} departments={departments} /> : <h1 className="visually-hidden">{world.brand.name}</h1>}
-      <KindsNav name={world.brand.name} kinds={departments.map(({ id, name }) => ({ id, name }))} />
+      {looks.length ? <Looks world={world} looks={looks} /> : null}
+      {closet ? <Closet world={world} departments={departments} /> : null}
+      {opens ? null : <h1 className="visually-hidden">{world.brand.name}</h1>}
+      <KindsNav name={world.brand.name} mark={world.brand.mark} kinds={departments.map(({ id, name, path }) => ({ id, name, path }))} />
 
       {departments.map((d, i) => {
         const Stage = d.wheel ? Orbit : d.stands ? Table : Rail;
@@ -34,9 +39,6 @@ export function RackHome({ world, host, departments }) {
         <div className={styles.delivery}>
           <h2 className={styles.title}>To your door</h2>
           <DeliveryTable zones={world.delivery?.zones} payFirst={world.commerce.payFirst} />
-          <p>
-            Returns within {world.policy.returnDays} days of delivery.
-          </p>
         </div>
         <VisitCard world={world} location={world.locations[0]} primary title="Or come try it on" />
       </section>

@@ -191,14 +191,11 @@ test("T0: the opening looks at the first niche through an arch", async ({ page }
   expect(box && box.width > 200 && box.height > 200).toBe(true);
 });
 
-test("story is store data: closet-nepal's home is the Rack, /rack points home; tana-bana keeps the Shutter", async ({ page, request }, info) => {
+test("story is store data: closet-nepal's home is the Rack; tana-bana keeps the Shutter", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "once");
   const kalo = await (await request.get(SITE)).text();
   expect(kalo).toContain("data-rack");
   expect(kalo).not.toContain("data-gallery");
-  const redirect = await request.get(`${SITE}rack`, { maxRedirects: 0 });
-  expect(redirect.status()).toBe(307);
-  expect(redirect.headers().location).toMatch(/\/$/);
 
   await page.goto(`${TANA}/`);
   await expect(page.locator("[data-walk]").first()).toBeAttached();

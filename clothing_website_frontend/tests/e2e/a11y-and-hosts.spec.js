@@ -20,7 +20,8 @@ test("skip link is the first tab stop and lands on main", async ({ page }, info)
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(page).toHaveURL(/\/piece\/boxy-tee$/); // and no "#" in the address (ADR 0043)
 });
 
 test("every interactive control is at least 44 px tall", async ({ page }, info) => {

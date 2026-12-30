@@ -1,49 +1,47 @@
-/* Front | Back (ADR 0029): one box, two halves, the ink slides to the side you see. */
+/* Front | Back (ADR 0029, 0043): two words, and a line under the side you see. */
 
 .sides {
-  position: relative;
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--ink);
-  background: var(--ground);
+  display: inline-flex;
+  gap: 0.35rem;
 }
 
 .sides[hidden] {
   display: none;
 }
 
-.sides::before {
-  content: "";
-  position: absolute;
-  inset: 0 50% 0 0;
-  background: var(--ink);
-  transition: translate var(--t-base) var(--ease);
-}
-
-.sides:has([data-side-button="back"][aria-pressed="true"])::before {
-  translate: 100%;
-}
-
 .sides button {
   position: relative;
-  min-width: 4.25rem;
+  min-width: var(--tap);
   min-height: var(--tap);
-  padding: 0 0.9rem;
+  padding: 0 0.35rem;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--ink-soft);
   font-size: var(--fs-small);
   cursor: pointer;
-  transition: color var(--t-base) var(--ease);
 }
 
+.sides button::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.6rem;
+  left: 0.35rem;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transition: transform var(--t-base) var(--ease);
+}
+
+.sides button:hover,
 .sides button[aria-pressed="true"] {
-  color: var(--ground);
+  color: var(--ink);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sides::before,
-  .sides button {
-    transition: none;
-  }
+.sides button[aria-pressed="true"]::after {
+  transform: none;
+}
+
+.sides button:focus-visible {
+  outline-offset: -3px;
 }

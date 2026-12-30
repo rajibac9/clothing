@@ -12,6 +12,7 @@ import "@/styles/grid.css";
 import "@/styles/print.css";
 
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { preload } from "react-dom";
 import { getWorld, getWorldIssue, listCollections, listSites } from "@/lib/api-server.js";
 import { rackDepartments } from "@/lib/rack-data.js";
@@ -23,6 +24,7 @@ import { SiteFooter } from "@/sections/SiteFooter.jsx";
 import { clockScript } from "@/lib/clock-script.js";
 import { devCleanScript } from "@/lib/dev-clean.js";
 import { sellsOnSite } from "@/lib/delivery.js";
+import { CleanLinks } from "@/ui/CleanLinks.jsx";
 import { TOKEN_KEYS } from "@/worlds/schema.js";
 
 /** @returns {Promise<{ site: string }[]>} */
@@ -100,6 +102,9 @@ export default async function SiteLayout({ children, params }) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
+        <Suspense fallback={null}>
+          <CleanLinks />
+        </Suspense>
         {departments ? <RackBar world={world} departments={departments} /> : <SiteBar world={world} rail={rail} />}
         {children}
         {departments ? <RackFooter world={world} departments={departments} /> : <SiteFooter world={world} rail={rail} />}

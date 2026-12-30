@@ -1,6 +1,7 @@
 /**
- * /rack: the Rack (ADR 0022, 0023) as a preview for a store with another home.
- * For a store whose home is the Rack it redirects there: one address for it.
+ * /rack, on a demo store only: the Rack (ADR 0022, 0023) as a shop without photos of
+ * people in its clothes gets it, opening on the closet (ADR 0041, 0042). A real
+ * shop whose home is the Rack is sent there: one address for it.
  */
 
 import { notFound, redirect } from "next/navigation";
@@ -15,14 +16,13 @@ export default async function RackPage({ params }) {
   const { site } = await params;
   const world = await getWorld(site);
   if (!world) return null; // the layout already 404s
-  if (world.story === "c-rack") redirect("/");
-  if (!world.demo) notFound(); // a preview for demo stores, not a page of a real shop
+  if (!world.demo) return world.story === "c-rack" ? redirect("/") : notFound(); // a preview, not a page of a real shop
   const departments = await rackDepartments(site);
   if (departments.length === 0) notFound();
 
   return (
     <main id="main">
-      <RackHome world={world} host={site} departments={departments} />
+      <RackHome world={world} host={site} departments={departments} looks={[]} />
     </main>
   );
 }

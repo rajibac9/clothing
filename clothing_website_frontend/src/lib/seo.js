@@ -117,6 +117,27 @@ export function collectionLd(col, world) {
 }
 
 /**
+ * JSON-LD for one kind of clothes: the pieces on its page, in order.
+ * @param {{ name: string, pieces: PieceDTO[] }} kind
+ * @param {string} path
+ * @param {World} world
+ */
+export function kindLd(kind, path, world) {
+  const base = `https://${world.host}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: kind.name,
+    url: `${base}${path}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: kind.pieces.length,
+      itemListElement: kind.pieces.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${base}/piece/${p.slug}` })),
+    },
+  };
+}
+
+/**
  * JSON-LD breadcrumbs, from the shop's door.
  * @param {World} world
  * @param {{ name: string, path: string }[]} trail
@@ -161,6 +182,9 @@ export function robotsTxt(world) {
  * @param {World} world
  */
 export function iconSvg(world) {
+  const board = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${world.tokens.ink}"/>`;
+  // the shop's own mark (ADR 0043), checked by the schema to be a path and nothing else
+  if (world.brand.mark) return `${board}<path transform="translate(10.9 10.2) scale(.68)" fill="${world.tokens.ground}" fill-rule="evenodd" d="${world.brand.mark}"/></svg>`;
   const letter = escapeXml([...world.brand.name.trim()][0]?.toUpperCase() ?? "");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${world.tokens.ink}"/><text x="32" y="33" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="40" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${world.tokens.ground}">${letter}</text></svg>`;
+  return `${board}<text x="32" y="33" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="40" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${world.tokens.ground}">${letter}</text></svg>`;
 }

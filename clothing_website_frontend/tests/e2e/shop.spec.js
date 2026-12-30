@@ -21,9 +21,10 @@ test("a rail asks for its stock in one request", async ({ page }, info) => {
   });
   await page.goto(HOME);
   await page.locator("#jackets").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" })); // below the closet
-  await expect.poll(() => asked.flat().length).toBeGreaterThan(1);
+  await expect.poll(() => asked.flat().length).toBeGreaterThan(7); // the opening, then the rail
   await page.waitForTimeout(500);
-  expect(asked[0]).toContain("leather-biker-jacket"); // the piece in front is in the first request
+  expect(asked.find((a) => a.includes("vinyl-trench-coat"))?.length).toBeGreaterThanOrEqual(7); // everybody in the opening at once
+  expect(asked.slice(0, 2).flat()).toContain("leather-biker-jacket"); // then the piece in front on the first rail
   expect(asked.length).toBeLessThanOrEqual(3);
   expect(new Set(asked.flat()).size).toBe(asked.flat().length);
 });
@@ -106,10 +107,11 @@ test("a page that isn't there is a real page, with and without JavaScript", asyn
   test.skip(!["phone", "phone-nojs"].includes(info.project.name), "phone");
   const res = await page.goto(`${HOME}nowhere`);
   expect(res?.status()).toBe(404);
-  await expect(page.getByRole("link", { name: "Go to the home page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We can’t find this page." })).toBeVisible();
+  await expect(page.locator("img[src='/icon.svg']")).toBeVisible(); // the shop's own mark
   for (const path of ["piece/not-ours", "collection/not-ours", "visit/not-ours"]) {
     await page.goto(HOME + path);
-    await expect(page.getByRole("heading", { name: "This isn’t on the rail." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We can’t find this page." })).toBeVisible();
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   }
 });

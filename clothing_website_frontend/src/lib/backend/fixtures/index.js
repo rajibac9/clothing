@@ -54,6 +54,7 @@ function summary(piece) {
     compareAt: piece.compareAt,
     image: piece.images[0] ?? null,
     cutout: piece.cutout,
+    worn: piece.worn ?? null,
   };
 }
 
@@ -94,6 +95,7 @@ export const fixturesDriver = {
     return {
       ...piece,
       kind: piece.kind ?? null,
+      worn: piece.worn ?? null,
       notes: { ...piece.notes, about: piece.notes.about ?? null },
       media: { ...piece.media, clipUrl: piece.media.clipUrl ?? null }, // older fixture pieces predate the clip field
       variants: piece.variants.map((v) => ({ ...v, ...stockFor(cat, v.id) })),

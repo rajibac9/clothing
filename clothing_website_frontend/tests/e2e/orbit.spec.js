@@ -88,7 +88,7 @@ test("dragging the wheel right rolls the next shoe up from the left; dragging a 
   await page.waitForTimeout(150);
   await page.mouse.up();
   await expect(tag(page)).toContainText("03 / 07");
-  await expect(page).toHaveURL(`${HOME}#footwear`);
+  await expect(page).toHaveURL(HOME);
 });
 
 test("a shoe beside it comes round; the one in focus opens its own page", async ({ page }, info) => {
@@ -97,7 +97,7 @@ test("a shoe beside it comes round; the one in focus opens its own page", async 
   await settled(page);
   await stage(page).locator("[data-thing]").nth(1).dispatchEvent("click");
   await expect(tag(page)).toContainText("Trail runner");
-  await expect(page).toHaveURL(`${HOME}#footwear`);
+  await expect(page).toHaveURL(HOME);
   await settled(page);
   await stage(page).locator("li[data-on] [data-thing]").click();
   await expect(page).toHaveURL(`${HOME}piece/trail-runner`);
@@ -187,7 +187,7 @@ test("a shoe's own page: it floats over the same circles, can be seen up close, 
   }
   const more = page.getByRole("region", { name: "More shoes" });
   await expect(more.getByRole("listitem")).toHaveCount(N - 1);
-  await expect(more.locator("a[href='/#footwear']")).toHaveCount(1);
+  await expect(more.locator("a[href='/shop/shoes']")).toHaveCount(1);
   if (info.project.name === "phone-nojs") return;
   const closer = page.getByRole("button", { name: /^Look closer/ });
   await closer.click();

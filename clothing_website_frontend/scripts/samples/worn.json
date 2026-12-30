@@ -1,0 +1,142 @@
+{
+ "$comment": "People wearing the clothes, cut out head to toe for the line the home opens with (ADR 0042). Read by scripts/samples/worn.py. `file` is the original in the raw folder; `tall` = this person's height against the others; `harden` = where the outline starts and how wide its soft edge is; `erase` polygons as fractions of the photo.",
+ "downloaded": "2026-12-30",
+ "pieces": {
+  "vinyl-trench-coat": {
+   "file": "p_10167132",
+   "category": "Red trench coat",
+   "harden": [
+    0.3,
+    0.6
+   ],
+   "credit": {
+    "source": "Pixabay",
+    "id": 10167132,
+    "page": "https://pixabay.com/photos/latex-woman-shoes-10167132/",
+    "author": "innamykytas",
+    "authorUrl": "https://pixabay.com/users/innamykytas-15196666/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "three-piece-suit": {
+   "file": "p_6060356",
+   "category": "Navy three-piece suit",
+   "credit": {
+    "source": "Pixabay",
+    "id": 6060356,
+    "page": "https://pixabay.com/photos/man-model-suit-tie-business-man-6060356/",
+    "author": "RoyalAnwar",
+    "authorUrl": "https://pixabay.com/users/RoyalAnwar-4597881/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "tulip-print-dress": {
+   "file": "p_6115105",
+   "category": "Printed dress",
+   "tall": 0.97,
+   "credit": {
+    "source": "Pixabay",
+    "id": 6115105,
+    "page": "https://pixabay.com/photos/woman-model-dress-elegant-female-6115105/",
+    "author": "chentusoul",
+    "authorUrl": "https://pixabay.com/users/chentusoul-8852559/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "camel-city-coat": {
+   "file": "p_6031405",
+   "category": "Camel coat",
+   "credit": {
+    "source": "Pixabay",
+    "id": 6031405,
+    "page": "https://pixabay.com/photos/model-portrait-woman-make-up-girl-6031405/",
+    "author": "OlcayErtem",
+    "authorUrl": "https://pixabay.com/users/OlcayErtem-2028938/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   },
+   "erase": [
+    [
+     [
+      0.3453,
+      0.5337
+     ],
+     [
+      0.3634,
+      0.5337
+     ],
+     [
+      0.3634,
+      0.541
+     ],
+     [
+      0.3453,
+      0.541
+     ]
+    ],
+    [
+     [
+      0.3004,
+      0.5366
+     ],
+     [
+      0.3118,
+      0.5366
+     ],
+     [
+      0.3118,
+      0.543
+     ],
+     [
+      0.3004,
+      0.543
+     ]
+    ]
+   ]
+  },
+  "folk-print-kurta": {
+   "file": "p_1808116",
+   "category": "Embroidered kurta",
+   "tall": 0.98,
+   "credit": {
+    "source": "Pixabay",
+    "id": 1808116,
+    "page": "https://pixabay.com/photos/fashion-model-image-glamour-woman-1808116/",
+    "author": "dynamic77creation",
+    "authorUrl": "https://pixabay.com/users/dynamic77creation-3712628/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "rust-leather-jacket": {
+   "file": "p_3541288",
+   "category": "Rust leather jacket",
+   "credit": {
+    "source": "Pixabay",
+    "id": 3541288,
+    "page": "https://pixabay.com/photos/fashion-style-boys-fashion-pose-3541288/",
+    "author": "Awaix_Mughal",
+    "authorUrl": "https://pixabay.com/users/Awaix_Mughal-2176461/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  },
+  "gold-satin-trousers": {
+   "file": "p_1746594",
+   "category": "Gold trousers",
+   "tall": 0.98,
+   "credit": {
+    "source": "Pixabay",
+    "id": 1746594,
+    "page": "https://pixabay.com/photos/fashion-show-fashion-catwalk-model-1746594/",
+    "author": "AhmadArdity",
+    "authorUrl": "https://pixabay.com/users/AhmadArdity-3112014/",
+    "licence": "Pixabay Content License",
+    "licenceUrl": "https://pixabay.com/service/license-summary/"
+   }
+  }
+ }
+}

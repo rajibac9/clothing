@@ -7,8 +7,9 @@
 
 import { garmentShape } from "@/lib/garment-kind.js";
 
-/** @typedef {{ id: string, name: string, shapes: import("@/lib/garment-kind.js").Shape[], stands?: true, wheel?: true }} Department
- *   stands = its things can't hang: they stand on the turning table (ADR 0030); wheel = on the big shoe wheel instead (ADR 0031) */
+/** @typedef {{ id: string, name: string, shapes: import("@/lib/garment-kind.js").Shape[], stands?: true, wheel?: true, path?: string }} Department
+ *   stands = its things can't hang: they stand on the turning table (ADR 0030); wheel = on the big shoe wheel instead (ADR 0031);
+ *   path = its word in the address, where that isn't its id (ADR 0043) */
 
 /** In the order the rails follow each other. @type {readonly Department[]} */
 export const DEPARTMENTS = Object.freeze([
@@ -17,14 +18,19 @@ export const DEPARTMENTS = Object.freeze([
   { id: "tees", name: "Tees & polos", shapes: ["tee", "polo"] },
   { id: "shirts", name: "Shirts", shapes: ["shirt"] },
   { id: "kurtas", name: "Kurtas", shapes: ["kurta"] },
-  { id: "drapes", name: "Saris & shawls", shapes: ["drape"] },
+  { id: "drapes", name: "Saris & shawls", shapes: ["drape"], path: "saris" },
   { id: "trousers", name: "Trousers", shapes: ["trousers", "shorts"] },
-  { id: "tailoring", name: "Coats & tailoring", shapes: ["blazer", "coat"] },
+  { id: "tailoring", name: "Coats & tailoring", shapes: ["blazer", "coat"], path: "coats" },
   { id: "dresses", name: "Dresses & skirts", shapes: ["dress", "jumpsuit", "skirt"] },
   { id: "sets", name: "Sets", shapes: [] },
-  { id: "footwear", name: "Shoes", shapes: ["footwear"], stands: true, wheel: true },
-  { id: "accessories", name: "Bags & accessories", shapes: ["bag", "accessory"], stands: true },
+  { id: "footwear", name: "Shoes", shapes: ["footwear"], stands: true, wheel: true, path: "shoes" },
+  { id: "accessories", name: "Bags & accessories", shapes: ["bag", "accessory"], stands: true, path: "bags" },
 ]);
+
+/** @param {{ id: string, path?: string }} d */
+export const kindPath = (d) => d.path ?? d.id;
+/** The kind's own page (ADR 0043). @param {{ id: string, path?: string }} d */
+export const kindHref = (d) => `/shop/${kindPath(d)}`;
 
 const SET = /tracksuit|co-?ord|\bset\b/i;
 

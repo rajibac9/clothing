@@ -1,0 +1,67 @@
+/* The shop's own pages: everything, and one kind at a time (ADR 0043). */
+
+.shop {
+  padding-bottom: clamp(3.5rem, 11vh, 7rem);
+  overflow-x: clip;
+}
+
+.head {
+  display: grid;
+  gap: 0.6rem;
+  padding: clamp(1.75rem, 6vh, 3.5rem) var(--gutter) clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.crumbs {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-block: -0.75rem;
+}
+
+.title {
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.sum {
+  color: var(--ink-soft);
+}
+
+.rows {
+  padding-top: clamp(2.25rem, 6vh, 3.5rem);
+}
+
+.kind + .kind {
+  margin-top: clamp(3.5rem, 10vh, 6rem);
+}
+
+.kindHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 var(--gutter) 1rem;
+}
+
+.kindTitle {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}

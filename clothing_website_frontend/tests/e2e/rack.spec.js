@@ -7,7 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const HOME = "http://localhost:3132/";
-/** Pieces on the rails; four more have no cut-out yet and are linked beside them. */
+/** Pieces on the rails; those with no cut-out yet are on their kind's own page (shop-pages.spec.js). */
 const HUNG = 33;
 /** What can't hang: 7 shoes on the wheel (orbit.spec.js), 8 things on the table (table.spec.js). */
 const STANDING = 15;
@@ -33,7 +33,7 @@ test("each kind hangs on its own rail, the whole catalogue once", async ({ reque
   expect(new Set(slugs).size).toBe(HUNG + STANDING);
   // every piece is a real photo, and nothing is drawn
   expect(html.match(/data-(?:cloth|shoe)-photo="true"/g)).toHaveLength(HUNG + STANDING);
-  for (const slug of ["dhaka-overshirt", "cargo-trouser", "camel-overcoat", "tiered-maxi-dress"]) expect(html).toContain(`href="/piece/${slug}"`);
+  for (const [kind, n] of /** @type {const} */ ([["jackets", 6], ["shirts", 7], ["coats", 10]])) expect(html).toMatch(new RegExp(`aria-label="See all ${n} [^"]+"[^>]*href="/shop/${kind}"`));
 });
 
 test("the photo in front is fetched at the size it is shown, no larger and no smaller", async ({ page }, info) => {

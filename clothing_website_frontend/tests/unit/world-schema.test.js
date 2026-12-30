@@ -31,6 +31,14 @@ describe("fixture worlds", () => {
   });
 });
 
+describe("a shop's logo mark (ADR 0043)", () => {
+  it("is one SVG path; a shop can do without", () => {
+    expect(validateWorld({ ...base(), brand: { name: "X", mark: "M2 2h60v60H2z" } }).ok).toBe(true);
+    expect(validateWorld({ ...base(), brand: { name: "X" } }).ok).toBe(true);
+    for (const mark of ['M0 0"/><script>', "url(#x)", "", 7, `M${"0 ".repeat(3000)}`]) expect(validateWorld({ ...base(), brand: { name: "X", mark } }).errors.join()).toContain("brand.mark");
+  });
+});
+
 describe("validateWorld rejects", () => {
   /** @param {(w: any) => void} mutate */
   const errorsAfter = (mutate) => {

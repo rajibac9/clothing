@@ -14,7 +14,7 @@ const SCENE_ONLY_PATTERNS = [
   // two public surfaces: B's engine, and the Gallery demo's own entry (ADR 0019),
   // kept apart so B's pages never bundle the Gallery island
   {
-    group: ["@/scenes/*", "!@/scenes/index.js", "!@/scenes/gallery", "@/scenes/gallery/*", "!@/scenes/gallery/index.js", "!@/scenes/studio", "@/scenes/studio/*", "!@/scenes/studio/index.js", "!@/scenes/rack", "@/scenes/rack/*", "!@/scenes/rack/index.js", "!@/scenes/closet", "@/scenes/closet/*", "!@/scenes/closet/index.js"],
+    group: ["@/scenes/*", "!@/scenes/index.js", "!@/scenes/gallery", "@/scenes/gallery/*", "!@/scenes/gallery/index.js", "!@/scenes/studio", "@/scenes/studio/*", "!@/scenes/studio/index.js", "!@/scenes/rack", "@/scenes/rack/*", "!@/scenes/rack/index.js", "!@/scenes/closet", "@/scenes/closet/*", "!@/scenes/closet/index.js", "!@/scenes/looks", "@/scenes/looks/*", "!@/scenes/looks/index.js"],
     message: "Import the engine only through @/scenes/index.js (or the Gallery / Studio / Rack / Closet through their own index.js).",
   },
 ];

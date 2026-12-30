@@ -101,7 +101,8 @@ describe("search and sharing", () => {
     expect(robotsTxt(world)).toContain("Sitemap: https://closet-nepal.test/sitemap.xml");
     expect(robotsTxt({ ...world, demo: true })).toBe("User-agent: *\nDisallow: /\n");
     expect(sitemapXml("a.test", ["/", "/piece/a&b"])).toContain("<loc>https://a.test/piece/a&#38;b</loc>");
-    expect(iconSvg(world)).toContain(">C</text>");
+    expect(iconSvg(world)).toContain(`d="${world.brand.mark}"`); // the shop's own mark (ADR 0043)
+    expect(iconSvg({ ...world, brand: { name: "Closet Nepal" } })).toContain(">C</text>"); // or its letter
     expect(iconSvg({ ...world, brand: { name: "<b>" } })).not.toContain("><</text>");
   });
 });

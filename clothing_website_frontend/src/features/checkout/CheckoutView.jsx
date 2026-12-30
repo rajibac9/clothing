@@ -80,9 +80,9 @@ const SAYS = {
 };
 
 /**
- * @param {{ brand: string, whatsapp: string, vat: boolean, map: { tiles: string, credit: { text: string, href: string } } }} props
+ * @param {{ brand: string, whatsapp: string, vat: boolean, map: { tiles: string, credit: { text: string, href: string } }, empty?: React.ReactNode }} props
  */
-export function CheckoutView({ brand, whatsapp, vat, map }) {
+export function CheckoutView({ brand, whatsapp, vat, map, empty = null }) {
   const router = useRouter();
   const bag = useSyncExternalStore(subscribe, getBag, getServerBag);
   const kept = useSyncExternalStore(subscribe, getArea, () => null);
@@ -146,9 +146,14 @@ export function CheckoutView({ brand, whatsapp, vat, map }) {
   }
   if (bag.length === 0) {
     return (
-      <p>
-        Nothing in the bag yet. <Link href="/">Back to the clothes →</Link>
-      </p>
+      <>
+        <p>Nothing in the bag yet.</p>
+        {empty ?? (
+          <p>
+            <Link href="/">See the clothes</Link>
+          </p>
+        )}
+      </>
     );
   }
 

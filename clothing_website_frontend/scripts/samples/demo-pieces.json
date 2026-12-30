@@ -875,6 +875,118 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "front-row",
+      "name": "Front row",
+      "description": "Whole outfits, worn head to toe.",
+      "pieces": [
+        {
+          "photo": "vinyl-trench-coat",
+          "slug": "vinyl-trench-coat",
+          "name": "Vinyl trench coat",
+          "price": "14500.00",
+          "colour": [
+            "RED",
+            "Signal red",
+            "#c8200f"
+          ],
+          "sizes": "S M L",
+          "composition": "Coated fabric, belted",
+          "fit": "long",
+          "plinth": "High shine, a storm flap and a belt you tie, not buckle."
+        },
+        {
+          "photo": "three-piece-suit",
+          "slug": "three-piece-suit",
+          "name": "Three-piece suit",
+          "price": "26500.00",
+          "colour": [
+            "NVY",
+            "Navy",
+            "#254a86"
+          ],
+          "sizes": "38 40 42 44",
+          "composition": "Woven suiting, lined",
+          "fit": "slim",
+          "plinth": "Jacket, waistcoat and trousers, sold together."
+        },
+        {
+          "photo": "tulip-print-dress",
+          "slug": "tulip-print-dress",
+          "name": "Tulip print dress",
+          "price": "7800.00",
+          "colour": [
+            "TUL",
+            "Blue tulip",
+            "#1f8fb8"
+          ],
+          "sizes": "XS S M L",
+          "composition": "Light printed weave",
+          "fit": "loose",
+          "plinth": "Painted tulips on a skirt with room to turn."
+        },
+        {
+          "photo": "camel-city-coat",
+          "slug": "camel-city-coat",
+          "name": "Single-breasted coat",
+          "price": "16800.00",
+          "colour": [
+            "CML",
+            "Camel",
+            "#a8713f"
+          ],
+          "sizes": "M L XL",
+          "composition": "Brushed coating",
+          "fit": "regular",
+          "plinth": "To the knee, two buttons, straight pockets."
+        },
+        {
+          "photo": "folk-print-kurta",
+          "slug": "folk-print-kurta",
+          "name": "Folk print kurta",
+          "price": "4900.00",
+          "colour": [
+            "PUR",
+            "Purple",
+            "#8f2d9b"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Striped weave, printed yoke and hem",
+          "fit": "straight",
+          "plinth": "Flowers at the yoke, the cuffs and the hem."
+        },
+        {
+          "photo": "rust-leather-jacket",
+          "slug": "rust-leather-jacket",
+          "name": "Rust leather jacket",
+          "price": "17200.00",
+          "colour": [
+            "RST",
+            "Rust",
+            "#a8523d"
+          ],
+          "sizes": "S M L XL",
+          "composition": "Leather, lined",
+          "fit": "regular",
+          "plinth": "A stand collar and stitched panels at the shoulder."
+        },
+        {
+          "photo": "gold-satin-trousers",
+          "slug": "gold-satin-trousers",
+          "name": "Gathered satin trousers",
+          "price": "8200.00",
+          "colour": [
+            "GLD",
+            "Old gold",
+            "#a97c2e"
+          ],
+          "sizes": "XS S M L",
+          "composition": "Heavy satin",
+          "fit": "tapered",
+          "plinth": "Gathered at the waist, narrow at the ankle."
+        }
+      ]
     }
   ],
   "tana-bana.test": [

@@ -23,8 +23,9 @@ const COLOUR_LITERAL_ALLOW = new Set([
 const LAW3_RELAXED = (/** @type {string} */ file) => file.replace(/\\/g, "/").startsWith("src/sections/studio/");
 /** The Rack (ADR 0022, 0024) may use two gradients, both light: the pool of daylight on its wall and the round of its steel bar.
  * The table (ADR 0030) has one, the round of its steel hoop, and is an ellipse: a circle seen from the front, not a rounded corner.
- * The shoe wheel (ADR 0031) has two: the soft shadow behind a shoe and the round of its ridged wheel. */
-const GRADIENT_ALLOW = new Set(["src/sections/rack/Rail.module.css", "src/sections/rack/Disc.module.css", "src/sections/rack/ShoeFloor.module.css", "src/sections/rack/Orbit.module.css"]);
+ * The shoe wheel (ADR 0031) has two: the soft shadow behind a shoe and the round of its ridged wheel.
+ * The line of people (ADR 0042) has one: the haze at the feet of its hills. */
+const GRADIENT_ALLOW = new Set(["src/sections/rack/Rail.module.css", "src/sections/rack/Disc.module.css", "src/sections/rack/ShoeFloor.module.css", "src/sections/rack/Orbit.module.css", "src/sections/rack/Looks.module.css"]);
 const ROUND_ALLOW = new Set(["src/sections/rack/Disc.module.css", "src/sections/rack/ShoeFloor.module.css", "src/sections/rack/Orbit.module.css"]);
 const RELAXED_WHY = new Set(["gradient (law 3)", "backdrop-filter / glass blur (law 3)", "box-shadow other than var(--contact-shadow)", "border-radius above 2px (DESIGN_SYSTEM §3)"]);
 

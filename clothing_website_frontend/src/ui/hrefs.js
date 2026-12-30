@@ -2,6 +2,7 @@
  * Outbound links built from owner data (phone numbers, addresses).
  */
 
+import { googleDirections } from "@/lib/maps.js";
 import { normaliseWhatsAppNumber } from "@/lib/whatsapp.js";
 
 /**
@@ -27,13 +28,12 @@ export function viberHref(phone) {
 }
 
 /**
- * Directions: the owner's map pin, else an OpenStreetMap search for the
- * shop's public address.
+ * Directions to a shop: to its map pin, else to its public address. The branch's own
+ * name is left out: Google may not know it, the street it does.
  * @param {import("@/worlds/schema.js").Location} loc
  * @returns {string}
  */
 export function directionsHref(loc) {
   if (loc.mapUrl) return loc.mapUrl;
-  const q = [loc.name, loc.street, loc.city, "Nepal"].filter(Boolean).join(", ");
-  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(q)}`;
+  return googleDirections([loc.street, loc.city, "Nepal"].filter(Boolean).join(", "));
 }

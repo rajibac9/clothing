@@ -34,4 +34,4 @@ A good description says what it is, what it is made of and who it is for, in abo
 ## Known limits
 
 - A piece that is gone shows "not found" and tells Google to drop it, but answers with status 200 instead of 404: cached pages can't change their status.
-- Each kind on the home page (`/#footwear`) is a place on one page, not a page of its own. Collections are the pages Google can list.
+- An address that no page of the shop has answers with a real 404.

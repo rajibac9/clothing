@@ -17,6 +17,7 @@ import Link from "next/link";
 import { codNote, sellsOnSite } from "@/lib/delivery.js";
 import { isOneSize, normaliseWhatsAppNumber, pieceMessage, waLink } from "@/lib/whatsapp.js";
 import { Price } from "@/ui/Price.jsx";
+import { WhatsAppLogo } from "@/ui/WhatsAppLogo.jsx";
 import { viberHref } from "@/ui/hrefs.js";
 import { DockIsland } from "./DockIsland.jsx";
 import styles from "./Dock.module.css";
@@ -160,7 +161,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
           </a>
         ) : (
           <button type="submit" className={`${styles.primary} ${styles.chat}`} title="Order on WhatsApp">
-            <ChatIcon />
+            <WhatsAppLogo />
             <span>Order on WhatsApp</span>
           </button>
         )}
@@ -170,7 +171,7 @@ export function Dock({ piece, world, host, indexLabel = null, linkName = true })
   );
 }
 
-/** A speech bubble with a phone in it: seen only once WhatsApp is the small button. */
+/** A speech bubble with a phone in it: seen only once Viber is the small button. */
 function ChatIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -53,6 +53,13 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  */
 
 /**
+ * The piece on a person, a real photograph cut out head to toe on the frame of
+ * scripts/samples/worn.py (960x1240, the floor at y = 1216). With five or more of them
+ * a store opens with a line of people (ADR 0042). `small` is a 600 px wide copy.
+ * @typedef {Img & { small?: string | null }} Worn
+ */
+
+/**
  * @typedef {{
  *   id: string, sku: string, size: string | null, colour: string | null,
  *   price: string, compareAt: string | null,
@@ -78,7 +85,7 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  *   id: string, slug: string, name: string, nameNe: string | null, kind?: string | null,
  *   collection: { slug: string, name: string } | null,
  *   price: string, compareAt: string | null, taxInclusive: true,
- *   images: Img[], cutout: Cutout | null, details: Img[],
+ *   images: Img[], cutout: Cutout | null, worn?: Worn | null, details: Img[],
  *   sizes: SizeOpt[], colours: ColourOpt[], variants: VariantDTO[],
  *   preorder: boolean,
  *   notes: PieceNotes,
@@ -92,7 +99,7 @@ export const FORBIDDEN_DTO_KEYS = Object.freeze([
  * @typedef {{
  *   id: string, slug: string, name: string, nameNe: string | null, kind?: string | null,
  *   price: string, compareAt: string | null,
- *   image: Img | null, cutout: Cutout | null
+ *   image: Img | null, cutout: Cutout | null, worn?: Worn | null
  * }} PieceSummary
  */
 

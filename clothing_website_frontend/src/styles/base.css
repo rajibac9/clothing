@@ -51,6 +51,11 @@ button {
   outline-offset: 3px;
 }
 
+/* where a link on the page took you: the keyboard goes along, nothing to press there */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 h1,
 h2,
 h3 {

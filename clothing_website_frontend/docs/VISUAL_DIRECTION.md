@@ -4,7 +4,7 @@ The look and motion of the Rack, Closet Nepal's home (story `c-rack`). Decided i
 [ADR 0026](../decisions/0026-you-move-the-clothes-answer.md); the bar, bag and visit page in
 [ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md); a garment's back in
 [ADR 0028](../decisions/0028-own-photos-and-all-the-way-round.md) and [0029](../decisions/0029-front-and-back-you-can-see.md); the table for shoes and bags in
-[ADR 0030](../decisions/0030-what-cannot-hang-stands.md), the shoe wheel in [0031](../decisions/0031-shoes-on-the-big-wheel.md); the closet that opens the home, today's bar and the footer in [0041](../decisions/0041-the-closet-hero.md). Tokens, type and layout stay in
+[ADR 0030](../decisions/0030-what-cannot-hang-stands.md), the shoe wheel in [0031](../decisions/0031-shoes-on-the-big-wheel.md); the line of people that opens the home in [0042](../decisions/0042-people-in-the-clothes-open-the-home.md); the closet that opens it for a shop without photos of people, today's bar and the footer in [0041](../decisions/0041-the-closet-hero.md); the logo, the graphite, the shop's own pages and where Front | Back is in [0043](../decisions/0043-a-logo-and-an-address-for-everything.md); the sun, the words beside the people and today's mark in [0044](../decisions/0044-the-opening-sells.md). Tokens, type and layout stay in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 **The idea in one line:** a quiet wall, daylight from a window, real clothes on one steel bar. They hang still until you
@@ -23,7 +23,7 @@ Open `http://localhost:3140/` and try, in this order:
 1. Wait for the closet's doors, then move the mouse, press its arrows, or drag the clothes along. Click the one in front.
 1. Scroll slowly, then fast. The clothes glide in, then swing one after another.
 2. Move the mouse across a garment. It brushes aside.
-3. Press **Back** under the red leather jacket. It turns round on its hook.
+3. Press **Back** over the red leather jacket's name. It turns round on its hook.
 4. Drag the rail, or use its arrows.
 5. Press Add to Bag. The garment you took gives a tug.
 6. Click a garment. It carries over to its own page.
@@ -183,5 +183,5 @@ In order of what a shopper would notice most. New features and the colour direct
 Done since this list began: the bag and visit pages, and room in the home page's JavaScript
 ([ADR 0027](../decisions/0027-bar-bag-visit-and-orders-the-erp-can-take.md)).
 
-Not planned, on purpose: scroll-locked camera scenes, background music, AI-made clothes, a walk-through 3D shop as the home (the closet that opens it, [ADR 0041](../decisions/0041-the-closet-hero.md), is one thing you turn, not a place you walk).
+Not planned, on purpose: scroll-locked camera scenes, background music, AI-made clothes, a walk-through 3D shop as the home (what opens it, [ADR 0042](../decisions/0042-people-in-the-clothes-open-the-home.md) or [0041](../decisions/0041-the-closet-hero.md), is one scene you turn, not a place you walk).
 [ADR 0026](../decisions/0026-you-move-the-clothes-answer.md) says why for the scenes and the shop.

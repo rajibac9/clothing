@@ -1,21 +1,23 @@
-// The closet the Rack's home opens with, and the store's name at both ends of the
-// page (ADR 0041; :3132, the build as shipped).
+// The closet a Rack home opens with when the shop has no photos of people in its clothes
+// (ADR 0041, 0042), and the store's name at both ends of the page (:3132, the build as shipped).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const HOME = "http://localhost:3132/";
+/** The demo's home as such a shop gets it. */
+const CLOSET = `${HOME}rack`;
 /** @param {import("@playwright/test").Page} page */
 const closet = (page) => page.locator("[data-closet]");
 /** @param {import("@playwright/test").Page} page */
 const tag = (page) => closet(page).locator("[data-tag][data-on]");
 /** @param {import("@playwright/test").Page} page */
 async function open(page) {
-  await page.goto(HOME);
+  await page.goto(CLOSET);
   await expect(closet(page)).toHaveAttribute("data-live", "");
 }
 
 test("the first screen: the name, the closet, a garment with its price, and the way to all of them", async ({ page }) => {
-  await page.goto(HOME);
+  await page.goto(CLOSET);
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toHaveText("Closet Nepal");
   await expect(h1).toHaveCount(1);
@@ -56,7 +58,7 @@ test("the arrows, the keys and a drag bring the next garment; a click on it open
   await page.mouse.move(x - box.width * 0.2, y + 3, { steps: 10 });
   await page.mouse.up();
   await expect(tag(page)).not.toContainText("02 / 07");
-  await expect(page).toHaveURL(HOME); // a drag opens nothing
+  await expect(page).toHaveURL(CLOSET); // a drag opens nothing
   await page.waitForTimeout(1200);
   const front = closet(page).locator("[data-hung][data-on]");
   const href = await front.getAttribute("href");
@@ -86,7 +88,7 @@ test("with a GPU it is drawn lit, stays lit as you turn the clothes, and nothing
   await expect(tag(page)).toContainText("02 / 07");
   await expect(closet(page)).toHaveAttribute("data-lit", "");
   // leaving the page gives the GPU back
-  await closet(page).getByRole("link", { name: "Visit the shop" }).click();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Try it on in the shop" }).click();
   await expect(page).toHaveURL(`${HOME}visit`);
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -103,7 +105,7 @@ test("reduced motion: the doors already stand open and the next garment is simpl
   expect(at).toEqual([0, "0.00deg"]);
 });
 
-test("the footer: an empty hanger for each kind leads to its rail, and the name fits the page", async ({ page }, info) => {
+test("the footer: an empty hanger for each kind leads to its page, and the name fits the page", async ({ page }) => {
   await page.goto(`${HOME}visit`);
   const foot = page.locator("[data-rack-footer]");
   await expect(foot.getByRole("navigation", { name: "Something for every hanger" }).getByRole("link")).toHaveCount(9);
@@ -115,8 +117,8 @@ test("the footer: an empty hanger for each kind leads to its rail, and the name 
   expect(fits).toBeGreaterThan(0.85);
   expect(fits).toBeLessThanOrEqual(1);
   await foot.getByRole("link", { name: /^Shirts/ }).click();
-  await expect(page).toHaveURL(`${HOME}#shirts`);
-  if (info.project.name !== "phone-nojs") await expect(page.locator("#shirts")).toBeInViewport();
+  await expect(page).toHaveURL(`${HOME}shop/shirts`);
+  await expect(page.getByRole("heading", { level: 1, name: "Shirts" })).toBeVisible();
 });
 
 test("the home passes axe with the closet open", async ({ page }, info) => {

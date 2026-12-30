@@ -1,6 +1,6 @@
 # 0029: Front | Back, on the home rail and the piece page
 
-- Status: Accepted. Extends [0028](0028-own-photos-and-all-the-way-round.md); amends the sources in [0018](0018-licensed-stock-samples-for-demo-stores.md).
+- Status: Accepted (the switch's place and look: [0043](0043-a-logo-and-an-address-for-everything.md)). Extends [0028](0028-own-photos-and-all-the-way-round.md); amends the sources in [0018](0018-licensed-stock-samples-for-demo-stores.md).
 - Date: 2026-12-28
 - Deciders: founder ("the clothes' other side, the back side, are not visible … start a direction to show it also"), engineering
 

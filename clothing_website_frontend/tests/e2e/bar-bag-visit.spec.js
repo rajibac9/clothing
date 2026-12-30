@@ -22,14 +22,14 @@ test("Shop opens every kind from any page, with and without JavaScript", async (
   await page.goto(`${HOME}visit`);
   await expect(menu(page)).toBeHidden();
   await shop(page).click();
-  await expect(menu(page).getByRole("link")).toHaveCount(9);
+  await expect(menu(page).getByRole("link")).toHaveCount(10); // nine kinds, and everything
   await expect(menu(page).getByRole("link", { name: "Shirts, 7 pieces" })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await expect(menu(page)).toBeHidden();
   await shop(page).click();
   await menu(page).getByRole("link", { name: "Shirts, 7 pieces" }).click();
-  await expect(page).toHaveURL(`${HOME}#shirts`);
-  await expect(page.locator("#shirts")).toBeInViewport();
+  await expect(page).toHaveURL(`${HOME}shop/shirts`);
+  await expect(page.getByRole("heading", { level: 1, name: "Shirts" })).toBeVisible();
   if (info.project.name !== "phone-nojs") await expect(menu(page)).toBeHidden();
 });
 
@@ -40,9 +40,9 @@ test("the bar says where you are, stays in reach on inner pages, and leaves the 
   await page.evaluate(() => scrollTo(0, 700));
   await expect(bar).toBeInViewport({ ratio: 1 });
   await expect(bar.locator("[aria-current]")).toHaveCount(0);
-  await bar.getByRole("link", { name: "Visit" }).click();
-  await expect(page).toHaveURL(`${HOME}visit`);
-  await expect(bar.getByRole("link", { name: "Visit" })).toHaveAttribute("aria-current", "page");
+  await bar.getByRole("link", { name: /^Bag/ }).click();
+  await expect(page).toHaveURL(`${HOME}bag`);
+  await expect(bar.getByRole("link", { name: /^Bag/ })).toHaveAttribute("aria-current", "page");
   await bar.getByRole("link", { name: "Closet Nepal" }).click();
   await expect(page).toHaveURL(HOME);
   await page.evaluate(() => scrollTo(0, 700));
@@ -85,6 +85,9 @@ test("the visit page marks today and has the way there on the first screen", asy
   await page.clock.setFixedTime(new Date("2026-12-28T05:00:00Z")); // a Monday, 10:45 in Kathmandu
   await page.goto(`${HOME}visit`);
   await expect(page.locator("main").getByRole("link", { name: "Get directions" })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("main").getByRole("link", { name: "Get directions" })).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\//);
+  await expect(page.locator('a[href*="openstreetmap"]')).toHaveCount(0);
+  await expect(page.locator("[data-bar] a", { hasText: "Ask on WhatsApp" }).locator("svg")).toHaveCount(1);
   await expect(page.getByRole("row", { name: /Mon 10:00–19:30/i })).toBeVisible();
   if (info.project.name === "phone-nojs") return;
   const weight = (/** @type {RegExp} */ day) => page.getByRole("row", { name: day }).locator("td").last().evaluate((c) => getComputedStyle(c).fontWeight);

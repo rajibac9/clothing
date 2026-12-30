@@ -17,6 +17,7 @@ import { Dock } from "@/features/dock/Dock.jsx";
 import { RackEngine, slot } from "@/scenes/rack/index.js";
 import { imgSources, SHADOW_WIDTH, sized } from "@/ui/img.js";
 import { Sides } from "@/ui/Sides.jsx";
+import { kindHref } from "./departments.js";
 import styles from "./Rail.module.css";
 
 /**
@@ -90,11 +91,26 @@ function Garment({ piece, front, eager }) {
 }
 
 /**
- * Under the shop: previous, a mark per piece, next; and the pieces with no
- * cut-out photo yet, as links. The rail and the table share it.
- * @param {{ name: string, pieces: import("@/lib/contracts.js").PieceDTO[], unhung: import("@/lib/contracts.js").PieceSummary[], on?: string }} props
+ * All of a kind on its own page (ADR 0043): also those with no cut-out photo yet, which can't hang here.
+ * @param {{ kind: import("@/lib/rack-data.js").StockedDepartment, className?: string }} props
  */
-export function Stepping({ name, pieces, unhung, on = "on the rail" }) {
+export function SeeAll({ kind, className }) {
+  const count = kind.pieces.length + kind.unhung.length;
+  return count > 1 ? (
+    <p className={className}>
+      <Link href={kindHref(kind)} prefetch={false} aria-label={`See all ${count} ${kind.name.toLowerCase()}`}>
+        See all {count}
+      </Link>
+    </p>
+  ) : null;
+}
+
+/**
+ * Under the shop: previous, a mark per piece, next; and the way to all of them. The rail and the table share it.
+ * @param {{ kind: import("@/lib/rack-data.js").StockedDepartment, on?: string }} props
+ */
+export function Stepping({ kind, on = "on the rail" }) {
+  const { name, pieces } = kind;
   return (
     <>
       {pieces.length > 1 ? (
@@ -112,19 +128,7 @@ export function Stepping({ name, pieces, unhung, on = "on the rail" }) {
           </button>
         </div>
       ) : null}
-      {unhung.length ? (
-        <p className={styles.also}>
-          Also here:{" "}
-          {unhung.map((p, i) => (
-            <span key={p.slug}>
-              {i ? ", " : ""}
-              <Link href={`/piece/${p.slug}`} prefetch={false}>
-                {p.name}
-              </Link>
-            </span>
-          ))}
-        </p>
-      ) : null}
+      <SeeAll kind={kind} className={styles.also} />
     </>
   );
 }
@@ -135,7 +139,7 @@ export function Stepping({ name, pieces, unhung, on = "on the rail" }) {
  *   side = where the front garment hangs; first = the page's opening rail (stock loads at once)
  */
 export function Rail({ department, world, host, side = "left", first = false }) {
-  const { id, name, pieces, unhung } = department;
+  const { id, name, pieces } = department;
   const n = pieces.length;
   return (
     <section
@@ -172,16 +176,15 @@ export function Rail({ department, world, host, side = "left", first = false }) 
                 </span>
               </Link>
 
-              {piece.cutout?.back ? <Sides name={piece.name} className={styles.sides} photo={imgSources(piece.cutout.back, FRONT)} /> : null}
-
               <div className={styles.tag} data-tag data-block data-slot={first && i === 0 ? "hero" : undefined}>
                 <div className={styles.card}>
-                  <p className={styles.index}>
+                  <div className={styles.index}>
                     <span>
                       {two(i + 1)} / {two(n)}
                     </span>
                     {colour ? <span>{piece.colours.length > 1 ? `${piece.colours.length} colours` : colour.name}</span> : null}
-                  </p>
+                    {piece.cutout?.back ? <Sides name={piece.name} className={styles.sides} photo={imgSources(piece.cutout.back, FRONT)} /> : null}
+                  </div>
                   <Dock piece={piece} world={world} host={host} />
                 </div>
               </div>
@@ -190,7 +193,7 @@ export function Rail({ department, world, host, side = "left", first = false }) 
         })}
       </ol>
 
-      <Stepping name={name} pieces={pieces} unhung={unhung} />
+      <Stepping kind={department} />
       <RackEngine />
     </section>
   );

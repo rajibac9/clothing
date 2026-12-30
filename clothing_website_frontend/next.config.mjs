@@ -14,6 +14,7 @@ const nextConfig = {
   partialPrefetching: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  devIndicators: false, // the page while we work on it is the page a shopper sees
   // uploaded photos are resized on the way out (src/ui/img.js); only our own /media/ files
   images: {
     localPatterns: [{ pathname: "/media/**", search: "" }],

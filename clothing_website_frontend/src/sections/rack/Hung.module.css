@@ -1,0 +1,172 @@
+/* Rows of clothes on steel bars (ADR 0043). No boxes round them: the bar holds a row together. */
+
+.rows {
+  --cols: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(1.75rem, 5vh, 3rem) clamp(0.75rem, 2.4vw, 2.5rem);
+  margin: 0;
+  padding: 0.75rem var(--gutter) 0;
+  list-style: none;
+  overflow-x: clip;
+}
+
+.rows li {
+  position: relative;
+}
+
+/* the bar runs off both sides of the page, 6% down the picture, through every hook */
+.rows li::before {
+  content: "";
+  position: absolute;
+  right: -100vw;
+  left: -100vw;
+  height: 3px;
+  background: var(--ink);
+}
+
+.piece {
+  position: relative;
+  display: grid;
+  align-content: start;
+  height: 100%;
+  text-decoration: none;
+}
+
+.piece:focus-visible {
+  outline-offset: 2px;
+}
+
+.spot {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 0.9rem;
+}
+
+.spot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+.rows[data-way="bar"] .spot {
+  margin-top: -7.5%; /* 6% of a 4:5 height: the hooks on the bar, at the top of the row */
+}
+
+.rows[data-way="bar"] img {
+  object-position: center top;
+  transform-origin: 50% 6%;
+}
+
+/* a shelf under them */
+.rows[data-way="shelf"] li::before {
+  content: none;
+}
+
+.rows[data-way="shelf"] .spot::before {
+  content: "";
+  position: absolute;
+  right: -100vw;
+  bottom: 0;
+  left: -100vw;
+  height: 3px;
+  background: var(--ink);
+}
+
+.rows[data-way="shelf"] .spot {
+  aspect-ratio: 1 / 0.92;
+}
+
+.rows[data-low] .spot {
+  aspect-ratio: 1 / 0.64;
+}
+
+/* 92% down a square picture is where the thing touches the shelf */
+.rows[data-way="shelf"] img {
+  position: absolute;
+  inset: auto 0 0;
+  height: auto;
+  aspect-ratio: 1;
+  translate: 0 8%;
+}
+
+/* somebody wearing it, standing under the bar */
+.rows li[data-photo="worn"] img {
+  height: 91%;
+  margin-top: 11%;
+}
+
+/* no cut-out: the photo as a print, clipped to the bar */
+.rows li[data-photo="print"] .spot::after {
+  content: "";
+  position: absolute;
+  top: 5%;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 7%;
+  background: var(--ink);
+}
+
+.rows li[data-photo="print"] img {
+  height: 88%;
+  margin-top: 11%;
+  padding-inline: 8%;
+  object-fit: cover;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1.5rem;
+  height: 100%;
+  padding-top: 5%;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+
+.hanger {
+  width: 52%;
+  color: var(--ink);
+}
+
+.name {
+  font-size: var(--fs-body);
+  line-height: 1.25;
+}
+
+.piece:hover .name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.what {
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+
+.price {
+  margin-top: 0.35rem;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rows[data-way="bar"] li[data-photo="hangs"] .piece:hover img {
+    transform: perspective(900px) rotateY(-12deg) rotateZ(-1deg);
+  }
+}
+
+@media (min-width: 40rem) {
+  .rows {
+    --cols: 3;
+  }
+}
+
+@media (min-width: 64rem) {
+  .rows {
+    --cols: 4;
+  }
+}

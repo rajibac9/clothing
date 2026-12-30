@@ -39,6 +39,7 @@ test("the kinds stay on top, mark where you are, and carry the bag", async ({ pa
   const [n, r] = await Promise.all([nav.boundingBox(), page.locator("#shirts").boundingBox()]);
   await expect.poll(async () => Math.round((await page.locator("#shirts").boundingBox())?.y ?? -1)).toBe(Math.round((n?.y ?? 0) + (n?.height ?? 0)));
   expect(r).not.toBeNull();
+  await expect(page).toHaveURL(HOME); // no "#" (ADR 0043)
   // at the foot of the page you are at no rail
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(nav.locator("[aria-current]")).toHaveCount(0);
@@ -130,7 +131,7 @@ test("a piece page ends with the rest of its rail, with or without JavaScript", 
   const same = page.getByRole("region", { name: "Also on this rail" });
   await expect(same.getByRole("listitem")).toHaveCount(4);
   await expect(same.locator("a[href='/piece/satin-bomber']")).toHaveCount(0);
-  await expect(same.getByRole("link", { name: "All jackets" })).toHaveAttribute("href", "/#jackets");
+  await expect(same.getByRole("link", { name: "All jackets" })).toHaveAttribute("href", "/shop/jackets");
   await same.scrollIntoViewIfNeeded();
   await same.getByRole("link", { name: /Flannel check jacket/ }).click();
   await expect(page).toHaveURL(/piece\/flannel-check-jacket$/);

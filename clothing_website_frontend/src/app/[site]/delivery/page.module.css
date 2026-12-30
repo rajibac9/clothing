@@ -1,0 +1,48 @@
+.page {
+  row-gap: clamp(2rem, 6vh, 3.5rem);
+  padding-block: clamp(2.5rem, 8vh, 5rem) clamp(3.5rem, 11vh, 7rem);
+}
+
+.title {
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.parts > section {
+  display: grid;
+  gap: 1rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.parts h2 {
+  font-size: var(--fs-lede);
+  letter-spacing: -0.02em;
+}
+
+.parts section > div {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+  overflow-x: auto;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+}
+
+.ways a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media (min-width: 64rem) {
+  .parts > section {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  }
+}

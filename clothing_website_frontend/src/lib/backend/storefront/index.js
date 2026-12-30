@@ -13,9 +13,9 @@ import { isShape } from "../../garment-kind.js";
 import { createStorefrontClient, StorefrontError } from "./http.js";
 import { readStores } from "./stores.js";
 
-const SUMMARY = ["id", "slug", "name", "nameNe", "price", "compareAt", "image", "cutout"];
+const SUMMARY = ["id", "slug", "name", "nameNe", "price", "compareAt", "image", "cutout", "worn"];
 const PIECE = [
-  "id", "slug", "name", "nameNe", "collection", "price", "compareAt", "taxInclusive", "images", "cutout", "details",
+  "id", "slug", "name", "nameNe", "collection", "price", "compareAt", "taxInclusive", "images", "cutout", "worn", "details",
   "sizes", "colours", "preorder", "notes", "media", "seo",
 ];
 const VARIANT = ["id", "sku", "size", "colour", "price", "compareAt", "status", "available"];

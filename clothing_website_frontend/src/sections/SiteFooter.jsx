@@ -74,7 +74,7 @@ export function SiteFooter({ world, rail }) {
               </span>
               <span className="mono">{summariseWeek(world.hours[loc.code])}</span>
               <a href={directionsHref(loc)} className={styles.branchLink} rel="noopener" target="_blank">
-                Directions<span className="visually-hidden"> to the {loc.name} (opens a map)</span>
+                Directions<span className="visually-hidden"> to the {loc.name} (opens Google Maps)</span>
               </a>
             </li>
           ))}

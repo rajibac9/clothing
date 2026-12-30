@@ -66,6 +66,8 @@ clothing_website_frontend/
    │  ├─ [site]/collection/[slug]/        Gallery      /collection/[slug]
    │  ├─ [site]/piece/[slug]/             Plinth       /piece/[slug]
    │  ├─ [site]/atelier/                  Atelier      /atelier
+   │  ├─ [site]/shop/, shop/[kind]/        the shop       /shop, /shop/jackets (ADR 0043)
+   │  ├─ [site]/delivery/                 the shop       /delivery
    │  ├─ [site]/visit/                    Street       /visit
    │  ├─ [site]/bag/                      Counter      /bag
    │  ├─ [site]/back-room/                Back Room    (unlisted, noindex)

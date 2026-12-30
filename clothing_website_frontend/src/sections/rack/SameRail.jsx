@@ -7,11 +7,12 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { formatNPR } from "@/lib/npr.js";
 import { imgSources } from "@/ui/img.js";
+import { kindHref } from "./departments.js";
 import styles from "./SameRail.module.css";
 
 const SIZES = "(max-width: 63.99rem) 44vw, 17vw";
 
-/** @param {{ rail: { id: string, name: string, stands?: true, wheel?: true, pieces: import("@/lib/contracts.js").PieceSummary[] } | null }} props */
+/** @param {{ rail: { id: string, name: string, path?: string, stands?: true, wheel?: true, pieces: import("@/lib/contracts.js").PieceSummary[] } | null }} props */
 export function SameRail({ rail }) {
   if (!rail || rail.pieces.length === 0) return null;
   return (
@@ -20,7 +21,7 @@ export function SameRail({ rail }) {
         <h2 id="same-rail" className={styles.title}>
           {rail.wheel ? `More ${rail.name.toLowerCase()}` : rail.stands ? "Also on this table" : "Also on this rail"}
         </h2>
-        <Link href={`/#${rail.id}`} className={styles.all}>
+        <Link href={kindHref(rail)} className={styles.all}>
           All {rail.name.toLowerCase()}
         </Link>
       </header>

@@ -48,8 +48,9 @@ test("collection: one piece per screen, each with its own dock", async ({ page }
   test.skip(info.project.name === "desktop", "phone contract");
   await page.goto("/collection/winter-drop");
   const stations = page.locator("main section[aria-label]:has([data-garment])");
-  await expect(stations).toHaveCount(3);
-  for (let i = 0; i < 3; i++) {
+  await expect(stations).toHaveCount(1); // a whole screen is for a photo: the two without one are in the list below (ADR 0043)
+  await expect(page.getByRole("region", { name: "Everything in this collection" }).getByRole("listitem")).toHaveCount(3);
+  for (let i = 0; i < 1; i++) {
     const s = await stations.nth(i).boundingBox();
     expect(s?.height ?? 0).toBeGreaterThanOrEqual(780);
   }

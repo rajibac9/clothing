@@ -91,9 +91,24 @@
       ]
     },
     {
+      "slug": "front-row",
+      "name": "Front row",
+      "nameNe": null,
+      "description": "Whole outfits, worn head to toe.",
+      "pieces": [
+        "vinyl-trench-coat",
+        "three-piece-suit",
+        "tulip-print-dress",
+        "camel-city-coat",
+        "folk-print-kurta",
+        "rust-leather-jacket",
+        "gold-satin-trousers"
+      ]
+    },
+    {
       "slug": "winter-drop",
       "name": "Winter drop",
-      "nameNe": "जाडोको संग्रह",
+      "nameNe": null,
       "description": "Heavy cotton and dhaka, cut in Jhamsikhel.",
       "pieces": [
         "boxy-tee",
@@ -118,7 +133,7 @@
       "images": [
         {
           "url": "/assets/samples/hang/boxy-tee.webp",
-          "alt": "Boxy tee in Kalo (sample photo)",
+          "alt": "Boxy tee in black (sample photo)",
           "w": 1200,
           "h": 1500,
           "role": "front",
@@ -130,7 +145,7 @@
         "small": "/assets/samples/hang/boxy-tee-600.webp",
         "shadow": "/assets/samples/hang/boxy-tee-shadow.webp",
         "back": null,
-        "alt": "Boxy tee in Kalo (sample photo)",
+        "alt": "Boxy tee in black (sample photo)",
         "w": 1200,
         "h": 1500,
         "role": "cutout",
@@ -160,7 +175,7 @@
       "colours": [
         {
           "code": "BLK",
-          "name": "Kalo",
+          "name": "Black",
           "hex": "#1b1b1d"
         }
       ],
@@ -6213,6 +6228,808 @@
         "description": null,
         "keywordsNe": []
       }
+    },
+    {
+      "id": "demo-vinyl-trench-coat",
+      "slug": "vinyl-trench-coat",
+      "name": "Vinyl trench coat",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "14500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/vinyl-trench-coat.webp",
+          "alt": "Vinyl trench coat in signal red (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: innamykytas / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/vinyl-trench-coat.webp",
+        "small": "/assets/samples/worn/vinyl-trench-coat-600.webp",
+        "alt": "Vinyl trench coat in signal red (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RED",
+          "name": "Signal red",
+          "hex": "#c8200f"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-vinyl-trench-coat-s",
+          "sku": "DEMO-VINYL-TRENCH-COAT-S",
+          "size": "S",
+          "colour": "RED",
+          "price": "14500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-vinyl-trench-coat-m",
+          "sku": "DEMO-VINYL-TRENCH-COAT-M",
+          "size": "M",
+          "colour": "RED",
+          "price": "14500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-vinyl-trench-coat-l",
+          "sku": "DEMO-VINYL-TRENCH-COAT-L",
+          "size": "L",
+          "colour": "RED",
+          "price": "14500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "High shine, a storm flap and a belt you tie, not buckle.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Coated fabric, belted",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "long",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-three-piece-suit",
+      "slug": "three-piece-suit",
+      "name": "Three-piece suit",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "26500.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/three-piece-suit.webp",
+          "alt": "Three-piece suit in navy (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: RoyalAnwar / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/three-piece-suit.webp",
+        "small": "/assets/samples/worn/three-piece-suit-600.webp",
+        "alt": "Three-piece suit in navy (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "38",
+          "label": "38"
+        },
+        {
+          "code": "40",
+          "label": "40"
+        },
+        {
+          "code": "42",
+          "label": "42"
+        },
+        {
+          "code": "44",
+          "label": "44"
+        }
+      ],
+      "colours": [
+        {
+          "code": "NVY",
+          "name": "Navy",
+          "hex": "#254a86"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-three-piece-suit-38",
+          "sku": "DEMO-THREE-PIECE-SUIT-38",
+          "size": "38",
+          "colour": "NVY",
+          "price": "26500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-three-piece-suit-40",
+          "sku": "DEMO-THREE-PIECE-SUIT-40",
+          "size": "40",
+          "colour": "NVY",
+          "price": "26500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-three-piece-suit-42",
+          "sku": "DEMO-THREE-PIECE-SUIT-42",
+          "size": "42",
+          "colour": "NVY",
+          "price": "26500.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-three-piece-suit-44",
+          "sku": "DEMO-THREE-PIECE-SUIT-44",
+          "size": "44",
+          "colour": "NVY",
+          "price": "26500.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Jacket, waistcoat and trousers, sold together.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Woven suiting, lined",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "slim",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-tulip-print-dress",
+      "slug": "tulip-print-dress",
+      "name": "Tulip print dress",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "7800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/tulip-print-dress.webp",
+          "alt": "Tulip print dress in blue tulip (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: chentusoul / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/tulip-print-dress.webp",
+        "small": "/assets/samples/worn/tulip-print-dress-600.webp",
+        "alt": "Tulip print dress in blue tulip (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "TUL",
+          "name": "Blue tulip",
+          "hex": "#1f8fb8"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-tulip-print-dress-xs",
+          "sku": "DEMO-TULIP-PRINT-DRESS-XS",
+          "size": "XS",
+          "colour": "TUL",
+          "price": "7800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-tulip-print-dress-s",
+          "sku": "DEMO-TULIP-PRINT-DRESS-S",
+          "size": "S",
+          "colour": "TUL",
+          "price": "7800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-tulip-print-dress-m",
+          "sku": "DEMO-TULIP-PRINT-DRESS-M",
+          "size": "M",
+          "colour": "TUL",
+          "price": "7800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-tulip-print-dress-l",
+          "sku": "DEMO-TULIP-PRINT-DRESS-L",
+          "size": "L",
+          "colour": "TUL",
+          "price": "7800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Painted tulips on a skirt with room to turn.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Light printed weave",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "loose",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-camel-city-coat",
+      "slug": "camel-city-coat",
+      "name": "Single-breasted coat",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "16800.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/camel-city-coat.webp",
+          "alt": "Single-breasted coat in camel (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: OlcayErtem / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/camel-city-coat.webp",
+        "small": "/assets/samples/worn/camel-city-coat-600.webp",
+        "alt": "Single-breasted coat in camel (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "CML",
+          "name": "Camel",
+          "hex": "#a8713f"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-camel-city-coat-m",
+          "sku": "DEMO-CAMEL-CITY-COAT-M",
+          "size": "M",
+          "colour": "CML",
+          "price": "16800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-camel-city-coat-l",
+          "sku": "DEMO-CAMEL-CITY-COAT-L",
+          "size": "L",
+          "colour": "CML",
+          "price": "16800.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-camel-city-coat-xl",
+          "sku": "DEMO-CAMEL-CITY-COAT-XL",
+          "size": "XL",
+          "colour": "CML",
+          "price": "16800.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "To the knee, two buttons, straight pockets.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Brushed coating",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-folk-print-kurta",
+      "slug": "folk-print-kurta",
+      "name": "Folk print kurta",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "4900.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/folk-print-kurta.webp",
+          "alt": "Folk print kurta in purple (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: dynamic77creation / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/folk-print-kurta.webp",
+        "small": "/assets/samples/worn/folk-print-kurta-600.webp",
+        "alt": "Folk print kurta in purple (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "PUR",
+          "name": "Purple",
+          "hex": "#8f2d9b"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-folk-print-kurta-s",
+          "sku": "DEMO-FOLK-PRINT-KURTA-S",
+          "size": "S",
+          "colour": "PUR",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-folk-print-kurta-m",
+          "sku": "DEMO-FOLK-PRINT-KURTA-M",
+          "size": "M",
+          "colour": "PUR",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-folk-print-kurta-l",
+          "sku": "DEMO-FOLK-PRINT-KURTA-L",
+          "size": "L",
+          "colour": "PUR",
+          "price": "4900.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-folk-print-kurta-xl",
+          "sku": "DEMO-FOLK-PRINT-KURTA-XL",
+          "size": "XL",
+          "colour": "PUR",
+          "price": "4900.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Flowers at the yoke, the cuffs and the hem.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Striped weave, printed yoke and hem",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "straight",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-rust-leather-jacket",
+      "slug": "rust-leather-jacket",
+      "name": "Rust leather jacket",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "17200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/rust-leather-jacket.webp",
+          "alt": "Rust leather jacket in rust (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: Awaix_Mughal / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/rust-leather-jacket.webp",
+        "small": "/assets/samples/worn/rust-leather-jacket-600.webp",
+        "alt": "Rust leather jacket in rust (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        },
+        {
+          "code": "XL",
+          "label": "XL"
+        }
+      ],
+      "colours": [
+        {
+          "code": "RST",
+          "name": "Rust",
+          "hex": "#a8523d"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-rust-leather-jacket-s",
+          "sku": "DEMO-RUST-LEATHER-JACKET-S",
+          "size": "S",
+          "colour": "RST",
+          "price": "17200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-rust-leather-jacket-m",
+          "sku": "DEMO-RUST-LEATHER-JACKET-M",
+          "size": "M",
+          "colour": "RST",
+          "price": "17200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-rust-leather-jacket-l",
+          "sku": "DEMO-RUST-LEATHER-JACKET-L",
+          "size": "L",
+          "colour": "RST",
+          "price": "17200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-rust-leather-jacket-xl",
+          "sku": "DEMO-RUST-LEATHER-JACKET-XL",
+          "size": "XL",
+          "colour": "RST",
+          "price": "17200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "A stand collar and stitched panels at the shoulder.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Leather, lined",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "regular",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
+    },
+    {
+      "id": "demo-gold-satin-trousers",
+      "slug": "gold-satin-trousers",
+      "name": "Gathered satin trousers",
+      "nameNe": null,
+      "collection": {
+        "slug": "front-row",
+        "name": "Front row"
+      },
+      "price": "8200.00",
+      "compareAt": null,
+      "taxInclusive": true,
+      "images": [
+        {
+          "url": "/assets/samples/worn/gold-satin-trousers.webp",
+          "alt": "Gathered satin trousers in old gold (sample photo)",
+          "w": 960,
+          "h": 1240,
+          "role": "front",
+          "caption": "Sample photo: AhmadArdity / Pixabay"
+        }
+      ],
+      "cutout": null,
+      "worn": {
+        "url": "/assets/samples/worn/gold-satin-trousers.webp",
+        "small": "/assets/samples/worn/gold-satin-trousers-600.webp",
+        "alt": "Gathered satin trousers in old gold (sample photo)",
+        "w": 960,
+        "h": 1240,
+        "role": "other"
+      },
+      "details": [],
+      "sizes": [
+        {
+          "code": "XS",
+          "label": "XS"
+        },
+        {
+          "code": "S",
+          "label": "S"
+        },
+        {
+          "code": "M",
+          "label": "M"
+        },
+        {
+          "code": "L",
+          "label": "L"
+        }
+      ],
+      "colours": [
+        {
+          "code": "GLD",
+          "name": "Old gold",
+          "hex": "#a97c2e"
+        }
+      ],
+      "variants": [
+        {
+          "id": "demo-gold-satin-trousers-xs",
+          "sku": "DEMO-GOLD-SATIN-TROUSERS-XS",
+          "size": "XS",
+          "colour": "GLD",
+          "price": "8200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-gold-satin-trousers-s",
+          "sku": "DEMO-GOLD-SATIN-TROUSERS-S",
+          "size": "S",
+          "colour": "GLD",
+          "price": "8200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-gold-satin-trousers-m",
+          "sku": "DEMO-GOLD-SATIN-TROUSERS-M",
+          "size": "M",
+          "colour": "GLD",
+          "price": "8200.00",
+          "compareAt": null
+        },
+        {
+          "id": "demo-gold-satin-trousers-l",
+          "sku": "DEMO-GOLD-SATIN-TROUSERS-L",
+          "size": "L",
+          "colour": "GLD",
+          "price": "8200.00",
+          "compareAt": null
+        }
+      ],
+      "preorder": false,
+      "notes": {
+        "plinth": "Gathered at the waist, narrow at the ankle.",
+        "care": "Follow the care label.",
+        "fabric": {
+          "composition": "Heavy satin",
+          "gsm": null,
+          "origin": null
+        },
+        "fit": {
+          "profile": "tapered",
+          "modelNote": null,
+          "sizeTipOut": null,
+          "chart": null
+        }
+      },
+      "media": {
+        "turntableUrl": null,
+        "reelHlsUrl": null,
+        "clipUrl": null
+      },
+      "seo": {
+        "title": null,
+        "description": null,
+        "keywordsNe": []
+      }
     }
   ],
   "stock": {
@@ -6408,6 +7225,32 @@
     "demo-tan-clutch-one_size": 3,
     "demo-red-cap-one_size": 9,
     "demo-grey-messenger-bag-one_size": 2,
-    "demo-red-handbag-one_size": 5
+    "demo-red-handbag-one_size": 5,
+    "demo-vinyl-trench-coat-s": 3,
+    "demo-vinyl-trench-coat-m": 12,
+    "demo-vinyl-trench-coat-l": 0,
+    "demo-three-piece-suit-38": 5,
+    "demo-three-piece-suit-40": 1,
+    "demo-three-piece-suit-42": 9,
+    "demo-three-piece-suit-44": 4,
+    "demo-tulip-print-dress-xs": 7,
+    "demo-tulip-print-dress-s": 3,
+    "demo-tulip-print-dress-m": 12,
+    "demo-tulip-print-dress-l": 0,
+    "demo-camel-city-coat-m": 5,
+    "demo-camel-city-coat-l": 1,
+    "demo-camel-city-coat-xl": 9,
+    "demo-folk-print-kurta-s": 4,
+    "demo-folk-print-kurta-m": 7,
+    "demo-folk-print-kurta-l": 3,
+    "demo-folk-print-kurta-xl": 12,
+    "demo-rust-leather-jacket-s": 0,
+    "demo-rust-leather-jacket-m": 5,
+    "demo-rust-leather-jacket-l": 1,
+    "demo-rust-leather-jacket-xl": 9,
+    "demo-gold-satin-trousers-xs": 4,
+    "demo-gold-satin-trousers-s": 7,
+    "demo-gold-satin-trousers-m": 3,
+    "demo-gold-satin-trousers-l": 12
   }
 }

@@ -97,7 +97,7 @@ test("a drag turns it without opening anything, a click behind brings that one r
   await page.mouse.move(x - disc.width * 0.25, y + 4, { steps: 12 });
   await page.mouse.up();
   await expect(tag(page, "accessories")).not.toContainText("01 /");
-  await expect(page).toHaveURL(`${HOME}#accessories`);
+  await expect(page).toHaveURL(HOME);
   await expect(t).not.toHaveAttribute("data-dragging", "");
   await page.waitForTimeout(1200);
 
@@ -106,7 +106,7 @@ test("a drag turns it without opening anything, a click behind brings that one r
   await page.waitForTimeout(1200);
   await t.locator("[data-thing]").nth(1).dispatchEvent("click"); // standing behind, to the right
   await expect(tag(page, "accessories")).toContainText("02 / 08");
-  await expect(page).toHaveURL(`${HOME}#accessories`);
+  await expect(page).toHaveURL(HOME);
   await page.waitForTimeout(1200);
 
   const front = t.locator("li[data-on] [data-thing]");
@@ -233,7 +233,7 @@ test("its own page: it stands, can be seen up close, and the table it came from 
   const same = page.getByRole("region", { name: "Also on this table" });
   await expect(same.getByRole("listitem")).toHaveCount(7);
   await expect(same.locator("a[href='/piece/tooled-leather-bag']")).toHaveCount(0);
-  await expect(same.locator("a[href='/#accessories']")).toHaveCount(1);
+  await expect(same.locator("a[href='/shop/bags']")).toHaveCount(1);
   if (info.project.name === "phone-nojs") return;
   const closer = page.getByRole("button", { name: /^Look closer/ });
   await closer.click();

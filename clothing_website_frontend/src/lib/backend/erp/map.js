@@ -7,6 +7,8 @@
  */
 
 import { stockOf } from "../../contracts.js";
+import { googleDirections } from "../../maps.js";
+import { isMark } from "../../../worlds/schema.js";
 import { validatePieceMeta } from "./meta.js";
 
 const SIZE_CODES = new Set(["size"]);
@@ -58,13 +60,15 @@ export function mediaUrl(url, mediaOrigin) {
 }
 
 /** ProductImage.role → the caption that says the same today. A plain "photo" and an unknown role leave it to the caption. */
-const ROLES = new Map([["front", "cutout"], ["back", "cutout-back"], ["shadow", "cutout-shadow"], ["detail", "detail"]]);
+const ROLES = new Map([["front", "cutout"], ["back", "cutout-back"], ["shadow", "cutout-shadow"], ["detail", "detail"], ["worn", "worn"]]);
 
 /**
  * Split ProductImage rows by the alt-text convention: "cutout: …", "detail: …",
  * "cutout-back:" for the same garment from behind, and "cutout-shadow:" for
  * the soft wall shadow made with a cut-out. Helper
  * files ("cutout-small:", or any later "cutout-…:") are never shown as photos.
+ * "worn:" is somebody in the piece, cut out head to toe: an ordinary photo that can also
+ * stand in the line the home opens with (ADR 0042).
  * A row that says its own `role` needs no such caption (CHANGES_FOR_BACKEND.md, change 1).
  * @param {any[]} rows ProductImage: { image_url, alt_text, sort_order, is_primary, role? }
  * @param {string} mediaOrigin
@@ -82,6 +86,8 @@ export function mapImages(rows, mediaOrigin, name, media) {
   let shadow = null;
   /** @type {string | null} */
   let back = null;
+  /** @type {import("../../contracts.js").Worn | null} */
+  let worn = null;
 
   const sorted = [...(Array.isArray(rows) ? rows : [])].sort(
     (a, b) => Number(b.is_primary) - Number(a.is_primary) || (a.sort_order ?? 0) - (b.sort_order ?? 0),
@@ -90,7 +96,7 @@ export function mapImages(rows, mediaOrigin, name, media) {
     const url = mediaUrl(row.image_url, mediaOrigin);
     if (!url) continue;
     const alt = typeof row.alt_text === "string" ? row.alt_text : "";
-    const tag = /^(cutout(?:-[a-z]+)?|detail):\s*/i.exec(alt);
+    const tag = /^(cutout(?:-[a-z]+)?|detail|worn):\s*/i.exec(alt);
     const cleanAlt = (tag ? alt.slice(tag[0].length) : alt).trim() || name;
     const kind = ROLES.get(row.role) ?? tag?.[1].toLowerCase();
     if (kind === "cutout") cutoutImg ??= { url, alt: cleanAlt, w: null, h: null, role: "cutout" };
@@ -98,7 +104,10 @@ export function mapImages(rows, mediaOrigin, name, media) {
     else if (kind === "cutout-back") back ??= url;
     else if (kind?.startsWith("cutout-")) continue;
     else if (kind === "detail") details.push({ url, alt: cleanAlt, w: null, h: null, role: "detail", caption: cleanAlt });
-    else images.push({ url, alt: cleanAlt, w: null, h: null, role: images.length === 0 ? "front" : "other" });
+    else {
+      images.push({ url, alt: cleanAlt, w: null, h: null, role: images.length === 0 ? "front" : "other" });
+      if (kind === "worn") worn ??= images[images.length - 1];
+    }
   }
 
   const metaCutout = mediaUrl(media.cutoutUrl, mediaOrigin);
@@ -115,7 +124,7 @@ export function mapImages(rows, mediaOrigin, name, media) {
           aspect: null,
         }
       : null;
-  return { images, details, cutout };
+  return { images, details, cutout, worn };
 }
 
 /**
@@ -279,7 +288,7 @@ export function mapPiece({ product, matrix, variantRows, category, mediaOrigin, 
   const lowest = variants.reduce((min, v) => (lessThan(v.price, min) ? v.price : min), variants[0].price);
   const price = variants.some((v) => v.price === productPrice) ? productPrice : lowest;
   const compare = dec2(product.compare_at_price);
-  const { images, details, cutout } = mapImages(product.images, mediaOrigin, product.name, meta.media);
+  const { images, details, cutout, worn } = mapImages(product.images, mediaOrigin, product.name, meta.media);
   // the storefront note first, then what the ERP's own product form already holds
   const short = plainText(product.short_description, 600);
   const long = plainText(product.description, 3000);
@@ -301,6 +310,7 @@ export function mapPiece({ product, matrix, variantRows, category, mediaOrigin, 
       taxInclusive: true,
       images,
       cutout,
+      worn,
       details,
       sizes,
       colours,
@@ -333,7 +343,7 @@ export function mapPiece({ product, matrix, variantRows, category, mediaOrigin, 
  */
 export function mapSummary(product, mediaOrigin) {
   const { meta } = validatePieceMeta(product.metadata);
-  const { images, cutout } = mapImages(product.images, mediaOrigin, product.name, meta.media);
+  const { images, cutout, worn } = mapImages(product.images, mediaOrigin, product.name, meta.media);
   const price = /** @type {string} */ (dec2(product.selling_price));
   const compare = dec2(product.compare_at_price);
   return {
@@ -346,6 +356,7 @@ export function mapSummary(product, mediaOrigin) {
     compareAt: compare && lessThan(price, compare) ? compare : null,
     image: images[0] ?? null,
     cutout,
+    worn,
   };
 }
 
@@ -393,14 +404,14 @@ export function mapWorld({ host, tenant, business, settingsBusiness, ecommerce, 
         shopFrontPhoto: mediaUrl(extra.shop_front_photo, mediaOrigin),
         phone: extra.phone ?? b.phone ?? null,
         mapUrl: b.latitude && b.longitude && Number.isFinite(lat) && Number.isFinite(lng)
-          ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`
+          ? googleDirections(`${lat},${lng}`)
           : null,
       };
     });
 
   return {
     host,
-    brand: { name: settingsBusiness?.display_name || tenant?.name, nameNe: fs.brand?.name_ne ?? null },
+    brand: { name: settingsBusiness?.display_name || tenant?.name, nameNe: fs.brand?.name_ne ?? null, mark: isMark(fs.brand?.mark) ? fs.brand.mark : null },
     archetype: fs.archetype,
     tokens: fs.tokens,
     story: fs.story ?? "b-shutter",

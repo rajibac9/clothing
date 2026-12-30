@@ -10,7 +10,7 @@
   letter-spacing: -0.02em;
 }
 
-html[data-dressing="concrete"] .title {
+html[data-dressing="concrete"]:not([data-story="c-rack"]) .title {
   text-transform: lowercase;
 }
 

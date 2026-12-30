@@ -6,6 +6,7 @@
 
 import Link from "next/link";
 import { sized } from "@/ui/img.js";
+import { kindHref } from "./departments.js";
 import styles from "./KindsRail.module.css";
 
 /** @typedef {import("@/lib/rack-data.js").StockedDepartment} Kind */
@@ -20,7 +21,7 @@ export function KindsRail({ kinds }) {
         const count = k.pieces.length + k.unhung.length;
         return (
           <li key={k.id} className={styles.kind} data-stands={k.stands ? "" : undefined} style={/** @type {any} */ ({ "--i": i })}>
-            <Link href={`/#${k.id}`} className={styles.link} prefetch={false} aria-label={`${k.name}, ${count} ${count === 1 ? "piece" : "pieces"}`}>
+            <Link href={kindHref(k)} data-rail={k.id} className={styles.link} prefetch={false} aria-label={`${k.name}, ${count} ${count === 1 ? "piece" : "pieces"}`}>
               {photo ? (
                 <span className={styles.spot}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- plain <img>, untouched (law 4) */}

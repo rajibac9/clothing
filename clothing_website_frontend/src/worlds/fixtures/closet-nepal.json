@@ -2,13 +2,14 @@
   "host": "closet-nepal.test",
   "brand": {
     "name": "Closet Nepal",
-    "nameNe": "क्लोजेट नेपाल"
+    "nameNe": null,
+    "mark": "M30 4A28 28 0 0 0 30 60V55A14.5 23 0 0 1 30 9ZM34 4 55.5 36V4H60V60L38.5 28V60H34Z"
   },
   "archetype": "streetwear",
   "tokens": {
     "ground": "#e2e3de",
-    "ink": "#161d1a",
-    "stone": "#1f4d3d",
+    "ink": "#17191a",
+    "stone": "#26292b",
     "earth": "#c8452b"
   },
   "story": "c-rack",
@@ -34,7 +35,7 @@
       {
         "code": "valley",
         "label": "Kathmandu Valley",
-        "labelNe": "काठमाडौं उपत्यका",
+        "labelNe": null,
         "short": "Valley",
         "districts": ["Kathmandu", "Lalitpur", "Bhaktapur"],
         "fee": "100.00",
@@ -45,7 +46,7 @@
       {
         "code": "outside",
         "label": "Outside the Valley",
-        "labelNe": "उपत्यका बाहिर",
+        "labelNe": null,
         "short": "Outside",
         "fee": "150.00",
         "byArea": true,
@@ -129,7 +130,7 @@
     "enabled": true
   },
   "legal": {
-    "name": "Closet Nepal Pvt. Ltd. (fixture)",
+    "name": "Closet Nepal Pvt. Ltd.",
     "pan": "000000000",
     "docscpNo": null
   }

@@ -24,7 +24,7 @@ test("WhatsApp order carries piece, colour, size and price (works with JS off)",
   const url = new URL(urls[0]);
   expect(url.pathname).toBe("/9779800000001");
   const text = url.searchParams.get("text") ?? "";
-  expect(text).toContain("Boxy tee · Kalo · size S · NPR 2,450");
+  expect(text).toContain("Boxy tee · Black · size S · NPR 2,450");
   expect(text).toContain("https://closet-nepal.test/piece/boxy-tee");
 });
 
@@ -122,7 +122,7 @@ test("Add to Bag → bag → one WhatsApp message with server prices", async ({ 
   await expect.poll(() => urls.length).toBe(1);
   const text = new URL(urls[0]).searchParams.get("text") ?? "";
   expect(text).toContain("these 2 pieces");
-  expect(text).toContain("2 × Boxy tee · Kalo · size L · NPR 2,450 each");
+  expect(text).toContain("2 × Boxy tee · Black · size L · NPR 2,450 each");
   expect(text).toContain("Dhaka overshirt · Rust dhaka · size L · NPR 6,800");
 });
 

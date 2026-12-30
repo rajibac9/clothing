@@ -14,7 +14,7 @@ import { homeMeta, photoOf } from "@/lib/page-meta.js";
 import { getPlateSources } from "@/lib/story-plates.js";
 import { getGalleryT0 } from "@/lib/gallery-t0.js";
 import { galleryPieces } from "@/lib/gallery-pieces.js";
-import { rackDepartments } from "@/lib/rack-data.js";
+import { rackDepartments, wornPieces } from "@/lib/rack-data.js";
 import { siteLd } from "@/lib/seo.js";
 import { RackHome } from "@/sections/rack/RackHome.jsx";
 import { GalleryWalk } from "@/sections/GalleryWalk.jsx";
@@ -46,13 +46,13 @@ export default async function Home({ params }) {
   if (!world) return null; // the layout already 404s
 
   if (world.story === "c-rack") {
-    const departments = await rackDepartments(site);
+    const [departments, looks] = await Promise.all([rackDepartments(site), wornPieces(site)]);
     // an empty catalogue has nothing to hang: it gets the Shutter, never an empty rail
     if (departments.length > 0) {
       return (
         <main id="main">
           <JsonLd data={siteLd(world)} />
-          <RackHome world={world} host={site} departments={departments} />
+          <RackHome world={world} host={site} departments={departments} looks={looks} />
         </main>
       );
     }

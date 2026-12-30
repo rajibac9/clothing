@@ -343,8 +343,9 @@
 }
 
 .also a {
-  display: inline-block;
-  padding-block: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
 }
 
 /* ---------- phone and portrait: name, shoe, wheel, sizes, buttons ---------- */

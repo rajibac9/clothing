@@ -4,7 +4,7 @@
  * range. Shared by home (stores whose story is the Gallery) and /gallery.
  * A photo wider than 0.80 (w / h) doesn't hang (DESIGN_SYSTEM §4 "Wide
  * garments"): on a phone it can't reach 546 px without cropping more than 6% a
- * side. The piece still sells from its collection and its own page.
+ * side. Nor does somebody cut out of their photo (ADR 0042): a print has a background. The piece still sells from its collection and its own page.
  */
 
 import { getCollection, getPiece, listCollections } from "@/lib/api-server.js";
@@ -22,7 +22,7 @@ export async function galleryPieces(site) {
   const lists = [];
   for (const ref of refs) {
     const col = await getCollection(site, ref.slug);
-    lists.push((col?.pieces ?? []).filter((p) => p.image));
+    lists.push((col?.pieces ?? []).filter((p) => p.image && p.image.url !== p.worn?.url));
   }
 
   /** @type {import("@/lib/contracts.js").PieceDTO[]} */

@@ -11,7 +11,7 @@ Checked against the backend's code on 2026-12-28.
 
 ## The standard
 
-Every product has up to five kinds of photo. The kind decides where the shopper sees it.
+Every product has up to six kinds of photo. The kind decides where the shopper sees it.
 
 | Kind | Needed? | Where the shopper sees it | Caption today (`alt_text`) | `role` once change 1 is in |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Every product has up to five kinds of photo. The kind decides where the shopper 
 | **Back**, cut out | Wanted | On the hanger, with **Front \| Back** | `cutout-back: Red jacket` | `back` |
 | **Close-up** | Optional | Below the buy buttons | `detail: Collar` | `detail` |
 | **Ordinary photo** | Optional | Link previews; the piece itself only if there is no cut-out | anything else | `photo` |
+| **Worn**, cut out | Optional | In the line of people the home opens with; on the product's page if it has no other photo | `worn: Red jacket` | `worn` (not yet in the backend, change 8) |
 | **Shadow** | Optional: the site makes one | On the wall behind the garment | `cutout-shadow:` | `shadow` |
 
 A front and a back must match, or the garment jumps when it turns:
@@ -123,6 +124,31 @@ Send them ready sorted, so the site no longer works them out:
 ```
 
 `back` is `null` when there is no photo of it.
+
+### 8. People in the clothes
+
+- [ ] Backend and admin app
+
+The home opens with a line of people wearing the shop's clothes ([ADR 0042](decisions/0042-people-in-the-clothes-open-the-home.md)) as soon as **five**
+products have such a photo; until then it opens on the closet. To allow it:
+
+- a new role `worn` for a product image, chosen in the admin's Website tab like Front and Back;
+- in the storefront API, on both the list and the product: `"worn": { "url": "/media/…/worn.webp", "alt": "Red jacket", "w": 960, "h": 1240 }`, or `null`.
+  The photo is also sent in `images`, as an ordinary one.
+
+The file: one person, whole, from hair to shoes; 960 × 1240 px WebP with a transparent background; standing on the line y 1216; 1180 px tall.
+A real photo of a real person who has agreed to it, in the shop's real garment. `scripts/samples/worn.py` makes files to this standard.
+
+### 9. The shop's logo mark
+
+- [ ] Backend and admin app
+
+The site shows a shop's mark beside its name, in the browser's tab and in the footer ([ADR 0043](decisions/0043-a-logo-and-an-address-for-everything.md)).
+It reads `Tenant.settings.fashion_space.brand.mark`: **one SVG path** (the `d` of a single `<path>`, even-odd fill) on a 64 × 64 board, at most 4000 characters,
+nothing but path letters and numbers. It is drawn in the text's own colour, so it must work in one colour. Anything else, or nothing, and the shop's name stands alone.
+In the storefront API: `"brand": { "name": "…", "mark": "M23 13.5A9…" }`, or `null`.
+
+In the admin: a field for it in the shop's website settings. An upload that reads the path out of an SVG file is nicer than a text box.
 
 ## Not covered yet
 

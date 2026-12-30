@@ -175,7 +175,7 @@ describe("erp driver", () => {
     expect(result.errors).toEqual([]);
     expect(result.world?.locations.map((l) => l.code)).toEqual(["JHM"]);
     expect(result.world?.legal).toEqual({ name: "Closet Nepal Pvt. Ltd.", pan: "601234567", docscpNo: null });
-    expect(result.world?.locations[0].mapUrl).toContain("27.6789");
+    expect(result.world?.locations[0].mapUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=27\.6789/);
   });
 
   it("never guesses missing owner data: no frontage → invalid world", async () => {

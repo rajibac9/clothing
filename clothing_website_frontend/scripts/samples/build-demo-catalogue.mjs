@@ -22,6 +22,9 @@ const cutoutOf = (photo, alt) =>
     ? { url: photo.file, small: photo.small, shadow: photo.shadow ?? null, back: photo.back ?? null, alt, w: photo.w, h: photo.h, role: "cutout", lightSide: null, hookTipY: photo.store === "table" ? null : 0.05, aspect: photo.w / photo.h }
     : null;
 
+/** A person wearing it, head to toe (scripts/samples/worn.py; ADR 0042), or null. @param {any} photo @param {string} alt */
+const wornOf = (photo, alt) => (photo.worn ? { url: photo.file, small: photo.small, alt, w: photo.w, h: photo.h, role: "other" } : null);
+
 /** Raw available quantities, cycled so the demo shows in stock, low and gone. */
 const STOCK = [7, 3, 12, 0, 5, 1, 9, 4];
 
@@ -37,7 +40,7 @@ for (const host of Object.keys(spec).filter((k) => !k.startsWith("$"))) {
   const collections = [];
   for (const col of spec[host]) {
     for (const p of col.pieces) {
-      const photo = credits[`hang/${p.photo}`] ?? credits[`stand/${p.photo}`] ?? credits[p.photo];
+      const photo = credits[`hang/${p.photo}`] ?? credits[`stand/${p.photo}`] ?? credits[`worn/${p.photo}`] ?? credits[p.photo];
       if (!photo) throw new Error(`${host}/${p.slug}: no sample photo "${p.photo}" in CREDITS.json`);
       const [code, colourName, hex] = p.colour;
       const alt = `${p.name} in ${colourName.toLowerCase()} (${photo.clip ? "still from a sample film" : "sample photo"})`;
@@ -71,6 +74,7 @@ for (const host of Object.keys(spec).filter((k) => !k.startsWith("$"))) {
           },
         ],
         cutout: cutoutOf(photo, alt),
+        ...(photo.worn ? { worn: wornOf(photo, alt) } : {}),
         details: [],
         sizes: sizes.map((/** @type {string} */ s) => ({ code: s, label: s.replace("_", " ") })),
         colours: [{ code, name: colourName, hex }],

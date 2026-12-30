@@ -16,7 +16,7 @@ import { Dock } from "@/features/dock/Dock.jsx";
 import { RackEngine, ridges, seatsFor, stand } from "@/scenes/rack/index.js";
 import { imgSources } from "@/ui/img.js";
 import styles from "./Orbit.module.css";
-import { two } from "./Rail.jsx";
+import { SeeAll, two } from "./Rail.jsx";
 import rail from "./Rail.module.css";
 import { Circles, Shade } from "./ShoeFloor.jsx";
 
@@ -57,7 +57,7 @@ function Shoe({ piece, focus, eager }) {
  *           host: string, first?: boolean }} props as Rail
  */
 export function Orbit({ department, world, host, first = false }) {
-  const { id, name, pieces, unhung } = department;
+  const { id, name, pieces } = department;
   const n = pieces.length;
   const seats = seatsFor(n);
   return (
@@ -135,19 +135,7 @@ export function Orbit({ department, world, host, first = false }) {
         </div>
       ) : null}
 
-      {unhung.length ? (
-        <p className={styles.also}>
-          Also here:{" "}
-          {unhung.map((p, i) => (
-            <span key={p.slug}>
-              {i ? ", " : ""}
-              <Link href={`/piece/${p.slug}`} prefetch={false}>
-                {p.name}
-              </Link>
-            </span>
-          ))}
-        </p>
-      ) : null}
+      <SeeAll kind={department} className={styles.also} />
       <RackEngine stage="orbit" />
     </section>
   );

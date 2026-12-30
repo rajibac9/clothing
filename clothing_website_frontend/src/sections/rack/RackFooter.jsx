@@ -11,17 +11,10 @@ import { summariseWeek } from "@/lib/hours.js";
 import { widthOf } from "@/lib/letters.js";
 import { waLink } from "@/lib/whatsapp.js";
 import { directionsHref, telHref } from "@/ui/hrefs.js";
+import { Mark } from "@/ui/Mark.jsx";
+import { kindHref } from "./departments.js";
+import { Hanger } from "./Hanger.jsx";
 import styles from "./RackFooter.module.css";
-
-/** A wire hanger with nothing on it. */
-function Hanger() {
-  return (
-    <svg className={styles.hanger} viewBox="0 0 120 74" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M53 9.5a7.5 7.5 0 1 1 11 6.6c-2.6 1.4-4 3-4 6.4v6.5" />
-      <path d="M60 29 8.6 60.4c-4 2.5-2.4 8.6 2.4 8.6h98c4.8 0 6.4-6.1 2.4-8.6Z" />
-    </svg>
-  );
-}
 
 /**
  * @param {{ world: import("@/worlds/schema.js").World,
@@ -38,8 +31,8 @@ export function RackFooter({ world, departments }) {
         <ul style={/** @type {any} */ ({ "--n": departments.length })}>
           {departments.map((d) => (
             <li key={d.id}>
-              <Link href={`/#${d.id}`} prefetch={false}>
-                <Hanger />
+              <Link href={kindHref(d)} prefetch={false}>
+                <Hanger className={styles.hanger} />
                 <span className={styles.kind}>{d.name}</span>
                 <span className={styles.count}>
                   {d.pieces.length + d.unhung.length}
@@ -64,7 +57,7 @@ export function RackFooter({ world, departments }) {
                 {loc.landmark ? <span>{loc.landmark}</span> : null}
                 <span>{summariseWeek(world.hours[loc.code])}</span>
                 <a href={directionsHref(loc)} rel="noopener" target="_blank">
-                  Directions<span className="visually-hidden"> to the {loc.name} (opens a map)</span>
+                  Directions<span className="visually-hidden"> to the {loc.name} (opens Google Maps)</span>
                 </a>
               </li>
             ))}
@@ -99,8 +92,8 @@ export function RackFooter({ world, departments }) {
           <ul className={styles.links}>
             {near ? (
               <li>
-                <Link href="/#delivery">
-                  Delivery: {near.label} in {near.eta}
+                <Link href="/delivery">
+                  Delivery and returns
                 </Link>
               </li>
             ) : null}
@@ -113,14 +106,16 @@ export function RackFooter({ world, departments }) {
           </ul>
         </section>
 
-        <LegalBlock world={world} />
+        <LegalBlock world={world} returns={false} />
       </div>
 
       <p className={styles.wordmark} style={/** @type {any} */ ({ "--wide": widthOf(world.brand.name, -0.05) })}>
         {world.brand.name}
       </p>
       <div className={styles.last}>
-        {world.brand.nameNe ? <p lang="ne">{world.brand.nameNe}</p> : null}
+        <p className={styles.owner}>
+          <Mark path={world.brand.mark} className={styles.mark} />© {world.legal?.name ?? world.brand.name}
+        </p>
         {world.demo ? (
           <p data-demo>
             Sample photos and films of real clothes ·{" "}

@@ -65,7 +65,7 @@ export const MIN_RETURN_DAYS = 7;
 /**
  * @typedef {{
  *   host: string,
- *   brand: { name: string, nameNe?: string | null },
+ *   brand: { name: string, nameNe?: string | null, mark?: string | null },
  *   archetype: typeof ARCHETYPES[number],
  *   tokens: Record<typeof TOKEN_KEYS[number], string>,
  *   story: typeof STORIES[number],
@@ -92,6 +92,9 @@ export const MIN_RETURN_DAYS = 7;
  * @typedef {{ ok: boolean, errors: string[], warnings: string[], world: World | null }} WorldCheck
  */
 
+/** One SVG path and nothing else, whoever sent it. @param {unknown} v @returns {v is string} */
+export const isMark = (v) => typeof v === "string" && v.length <= 4000 && /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]*$/.test(v);
+
 /**
  * Validate a world config.
  * @param {unknown} input Raw world JSON.
@@ -108,6 +111,8 @@ export function validateWorld(input) {
 
   if (typeof w.host !== "string" || !/^[a-z0-9.-]+$/.test(w.host)) errors.push("host: lowercase hostname required");
   if (!isObject(w.brand) || !nonEmpty(w.brand.name)) errors.push("brand.name: required");
+  // the logo's mark: one SVG path on a 64 x 64 board, and nothing that could be anything else (ADR 0043)
+  if (isObject(w.brand) && w.brand.mark != null && !isMark(w.brand.mark)) errors.push("brand.mark: one SVG path on a 64 x 64 board");
   if (!ARCHETYPES.includes(w.archetype)) errors.push(`archetype: one of ${ARCHETYPES.join(", ")}`);
 
   checkTokens(w.tokens, errors);

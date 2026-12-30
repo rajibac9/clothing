@@ -127,6 +127,10 @@ test("the home rail: Front | Back turns the garment in front; it faces you again
   await expect(page.locator("#jackets")).toHaveAttribute("data-cloth", "", HUNG);
   await expect.poll(() => side(page, "#jackets")).toBe("front");
   await expect(sides(page)).toBeInViewport({ ratio: 1 });
+  // on the line over the name, clear of the kinds that stay on top (ADR 0043)
+  const [s, t] = await Promise.all([sides(page).boundingBox(), page.locator("#jackets li[data-on] [data-tag]").boundingBox()]);
+  expect(s?.x).toBeGreaterThanOrEqual(t?.x ?? Infinity);
+  expect((s?.x ?? Infinity) + (s?.width ?? 0)).toBeLessThanOrEqual((t?.x ?? 0) + (t?.width ?? 0) + 1);
   for (const name of /** @type {const} */ (["Front", "Back"])) expect((await button(page, name).boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await button(page, "Back").click();
   await pressed(page, "Back");

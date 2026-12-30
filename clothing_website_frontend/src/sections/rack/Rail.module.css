@@ -113,7 +113,7 @@
   color: var(--ink);
 }
 
-/* pieces of this kind with no cut-out photo yet */
+/* all of this kind, on its own page */
 .also {
   top: calc(5cqh + clamp(1.5rem, 2cqw, 2.1rem) * 1.1 + 0.35rem);
   font-size: var(--fs-small);
@@ -128,8 +128,10 @@
 }
 
 .also a {
-  display: inline-block;
-  padding-block: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-block: -0.5rem;
 }
 
 /* ---------- the rail ---------- */
@@ -309,28 +311,20 @@
 
 .index {
   display: flex;
+  align-items: center;
   gap: 1rem;
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
 }
 
-/* ---------- Front | Back, under the garment it turns ---------- */
+/* ---------- Front | Back, on the line over the name ---------- */
 
-.sides {
-  position: absolute;
-  z-index: 210;
-  left: var(--gutter);
-  bottom: 2cqh;
+.index .sides {
+  margin: -0.85rem 0 -0.85rem auto; /* 44 px to touch, one line to look at */
 }
 
-.rack[data-side="right"] .sides {
-  left: auto;
-  right: var(--gutter);
-}
-
-.rack:not([data-live]) .sides,
-.piece:not([data-on]) .sides {
+.rack:not([data-live]) .index .sides {
   visibility: hidden;
 }
 
@@ -519,19 +513,6 @@
     padding-inline: var(--gutter);
   }
 
-  /* standing on the line under "01 / 05": 36 px to look at, 44 px to touch */
-  .sides,
-  .rack[data-side="right"] .sides {
-    left: auto;
-    right: max(var(--gutter), calc((100cqw - 34rem) / 2));
-    bottom: calc(3.1rem + var(--tag-h) - 1.25rem);
-    height: 36px;
-  }
-
-  .sides button {
-    margin-block: -5px;
-  }
-
   .controls,
   .rack[data-side="right"] .controls {
     left: var(--gutter);
@@ -629,7 +610,7 @@
   }
 
   .stay,
-  .sides,
+  .index .sides,
   .controls {
     display: none;
   }
